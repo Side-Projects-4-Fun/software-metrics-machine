@@ -19,6 +19,7 @@ import type { LabelProps } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { TargetInfo } from '@/components/charts/TargetInfo';
 import { useLinkBuilder } from '@/components/providers/LinkBuilderContext';
+import { isFileComponent } from './component-filters';
 import { SonarqubeComponentChartData } from './types';
 
 interface SonarqubeComplexityHotspotsCardProps {
@@ -68,11 +69,6 @@ function truncateName(name: string): string {
     return name;
   }
   return `${name.slice(0, MAX_LABEL_LENGTH)}…`;
-}
-
-function isFileComponent(component: SonarqubeComponentChartData): boolean {
-  const componentType = component.type || component.qualifier;
-  return !componentType || componentType === 'FIL';
 }
 
 function HotspotTooltip({ active, payload }: HotspotTooltipProps): ReactElement | null {

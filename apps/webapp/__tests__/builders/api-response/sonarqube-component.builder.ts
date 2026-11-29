@@ -33,23 +33,8 @@ export class SonarqubeComponentBuilder {
     return this;
   }
 
-  withCognitiveComplexity(cognitiveComplexity: number): this {
-    this.data = { ...this.data, cognitiveComplexity };
-    return this;
-  }
-
   withNcloc(ncloc: number): this {
     this.data = { ...this.data, ncloc };
-    return this;
-  }
-
-  withCoverage(coverage: number): this {
-    this.data = { ...this.data, coverage };
-    return this;
-  }
-
-  withMaintainabilityRating(maintainabilityRating: number): this {
-    this.data = { ...this.data, maintainabilityRating };
     return this;
   }
 

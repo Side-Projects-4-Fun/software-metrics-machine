@@ -2,6 +2,7 @@ import { defaultFilters, parseDashboardFilters } from '@/components/filters/Dash
 import { sonarqubeAPI } from '@/server/api';
 import { ensureArray } from '@/server/utils/chartData';
 import SonarqubeComplexityHotspotsCard from '@/components/charts/sonarqube/SonarqubeComplexityHotspotsCard';
+import { isFileComponent } from '@/components/charts/sonarqube/component-filters';
 import SonarqubeComponentTreeTableCard from '@/components/charts/sonarqube/SonarqubeComponentTreeTableCard';
 import SonarqubeComponentTreeHistoryCard from '@/components/charts/sonarqube/SonarqubeComponentTreeHistoryCard';
 import SonarqubeMeasurementsTabbedCard from '@/components/charts/sonarqube/SonarqubeMeasurementsTabbedCard';
@@ -114,10 +115,7 @@ export default async function SonarqubePage({
   const tableData = [...components]
     .sort((a, b) => b.complexity - a.complexity)
     .slice(0, topEntries);
-  const fileTrendData = tableData.filter((item) => {
-    const componentType = item.type || item.qualifier;
-    return !componentType || componentType === 'FIL';
-  });
+  const fileTrendData = tableData.filter(isFileComponent);
   const fileTrendKey = fileTrendData.map((item) => item.key).join('|');
 
   return (
