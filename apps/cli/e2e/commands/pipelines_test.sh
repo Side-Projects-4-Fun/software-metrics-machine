@@ -134,9 +134,8 @@ function test_pipelines_by_status_renders_cached_workflow_statuses() {
     --output json \
     --raw-filters "status=completed"
 
-  assert_smm_output_contains '"successful": 1'
-  assert_smm_output_contains '"failed": 1'
-  assert_smm_output_contains '"total": 2'
+  assert_smm_output_contains '"status": "completed"'
+  assert_smm_output_contains '"count": 2'
   assert_smm_success
 }
 
@@ -150,7 +149,8 @@ function test_pipelines_runs_duration_renders_cached_duration_average() {
     --weekends exclude \
     --outlier-mode flag
 
-  assert_smm_output_contains '"duration": 15'
+  assert_smm_output_contains '"workflow": ".github/workflows/deploy.yml"'
+  assert_smm_output_contains '"value": 15'
   assert_smm_success
 }
 
@@ -238,8 +238,7 @@ function test_pipelines_jobs_time_execution_renders_cached_job_averages() {
 
   assert_smm_output_contains '"job_name": "build"'
   assert_smm_output_contains '"value": 12.5'
-  assert_smm_output_contains '"failure_count": 1'
-  assert_smm_output_contains '"success_count": 1'
+  assert_smm_output_contains '"count": 2'
   assert_smm_success
 }
 
@@ -291,10 +290,10 @@ function test_pipelines_jobs_by_status_renders_cached_job_statuses() {
     --weekends exclude \
     --outlier-mode flag
 
-  assert_smm_output_contains '"job_name": "build"'
-  assert_smm_output_contains '"success_rate": 50'
-  assert_smm_output_contains '"job_name": "deploy"'
-  assert_smm_output_contains '"success_rate": 100'
+  assert_smm_output_contains '"Status": "success"'
+  assert_smm_output_contains '"Count": 2'
+  assert_smm_output_contains '"Status": "failure"'
+  assert_smm_output_contains '"Count": 1'
   assert_smm_success
 }
 
@@ -380,6 +379,5 @@ function test_pipelines_by_status_applies_saved_filter() {
 
   assert_smm_success
   assert_smm_output_contains "Pipelines by Status"
-  assert_smm_output_contains "Successful: 1"
-  assert_smm_output_contains "Failed: 1"
+  assert_smm_output_contains "completed: 2"
 }

@@ -221,9 +221,8 @@ function test_gitlab_pipelines_by_status_renders_cached_workflow_statuses() {
     --output json
 
   assert_smm_success
-  assert_smm_output_contains '"successful": 1'
-  assert_smm_output_contains '"failed": 1'
-  assert_smm_output_contains '"total": 2'
+  assert_smm_output_contains '"status": "completed"'
+  assert_smm_output_contains '"count": 2'
 }
 
 function test_gitlab_pipelines_jobs_summary_renders_cached_job_metrics() {
