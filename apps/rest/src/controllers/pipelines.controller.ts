@@ -3,6 +3,7 @@ import { ApiTags } from '@nestjs/swagger';
 import {
   cleanMetricSamples,
   computeMetricSamples,
+  normalizeMatrixJobName,
   parseMetricCleaningOptions,
   PipelinesRepository,
   PipelinesService,
@@ -96,11 +97,16 @@ export class PipelinesController {
   ) {}
 
   @Get('/pipelines/summary')
-  async pipelineSummary(@Query() query: PipelineFiltersQuery): Promise<PipelineSummaryResponse> {
+  async pipelineSummary(
+    @Query() query: PipelineFiltersQuery,
+    @Query('method') methodRaw?: string
+  ): Promise<PipelineSummaryResponse> {
+    const method = normalizeMetricMethod(methodRaw);
     const runs = await this.loadRunsWithFilters(
       { ...query, includeJobs: false },
       { sort_by: { created_at: 'asc' } }
     );
+    const metrics = await this.pipelinesService.getMetrics(this.toServiceFilters(query), method);
 
     return {
       total_runs: runs.length,
@@ -108,22 +114,21 @@ export class PipelinesController {
       last_run: runs.length > 0 ? runs[runs.length - 1] : null,
       in_progress: runs.filter((run) => (run.status || '').toLowerCase() === 'in_progress').length,
       queued: runs.filter((run) => (run.status || '').toLowerCase() === 'queued').length,
+      successful_runs: runs.filter((run) => run.conclusion === 'success').length,
+      failed_runs: runs.filter((run) => run.conclusion === 'failure').length,
+      cancelled_runs: runs.filter((run) => run.conclusion === 'cancelled').length,
+      skipped_runs: runs.filter((run) => run.conclusion === 'skipped').length,
+      timed_out_runs: runs.filter((run) => run.conclusion === 'timed_out').length,
+      success_rate: metrics.successRate,
+      value: metrics.value,
+      value_formatted: formatDuration(metrics.value, 'minutes'),
+      method,
     };
   }
 
   @Get('/pipelines/by-status')
   async byStatus(@Query() query: PipelineFiltersQuery): Promise<PipelineByStatusResponse> {
-    const runs = await this.loadRunsWithFilters({ ...query, includeJobs: false });
-
-    const grouped = new Map<string, number>();
-    for (const run of runs) {
-      const key = run.status || 'unknown';
-      grouped.set(key, (grouped.get(key) || 0) + 1);
-    }
-
-    return Array.from(grouped.entries())
-      .map(([state, count]) => ({ status: state, count }))
-      .sort((a, b) => b.count - a.count);
+    return this.pipelinesService.getRunsByStatus(this.toServiceFilters(query));
   }
 
   @Get('/pipelines/jobs-by-status')
@@ -269,7 +274,7 @@ export class PipelinesController {
       const workflow = run.path || 'unknown';
       const jobs = run.jobs || [];
       for (const job of jobs) {
-        const name = (job.name || '').trim();
+        const name = normalizeMatrixJobName(job.name);
         if (!name) continue;
         const duration = this.pipelinesService.getDurationMinutes(job.startedAt, job.completedAt);
         if (duration === null) continue;
@@ -393,7 +398,7 @@ export class PipelinesController {
     for (const run of runs) {
       const jobs = run.jobs || [];
       for (const job of jobs) {
-        const name = (job.name || '').trim();
+        const name = normalizeMatrixJobName(job.name);
         if (!name) {
           continue;
         }
@@ -473,7 +478,7 @@ export class PipelinesController {
       const day = this.pipelinesService.getPeriodKey(runDate, 'day');
 
       for (const job of jobs) {
-        const name = (job.name || '').trim();
+        const name = normalizeMatrixJobName(job.name);
         if (!name) {
           continue;
         }

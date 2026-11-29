@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { IReadChangeRequestsRepository } from '..';
 import { ChangeRequestsService } from '..';
 import { ChangeRequestBuilder } from '../../../test/domain/domain-builders';
@@ -42,6 +42,10 @@ describe('ChangeRequestsService', () => {
       new TimeZoneProvider('UTC'),
       logger
     );
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('should calculate overall metrics', async () => {
@@ -171,7 +175,7 @@ describe('ChangeRequestsService', () => {
 
     expect(summary.total_change_requests).toBe(2);
     expect(summary.merged_change_requests).toBe(1);
-    expect(summary.closed_change_requests).toBe(2);
+    expect(summary.closed_change_requests).toBe(1);
     expect(summary.change_requests_without_conclusion).toBe(1);
     expect(summary.comments_per_change_request).toBe(1.5);
     expect(summary.labels).toEqual([{ label: 'bug', change_requests: 2 }]);
@@ -214,8 +218,24 @@ describe('ChangeRequestsService', () => {
     const metrics = await changeRequestsService.getMetricsByMonth();
 
     expect(metrics).toEqual([
-      expect.objectContaining({ period: '2025-01', count: 1, openDays: 2 }),
-      expect.objectContaining({ period: '2025-02', count: 1, openDays: 3 }),
+      expect.objectContaining({
+        period: '2025-01',
+        count: 1,
+        merged: 1,
+        closed: 0,
+        open: 0,
+        openDays: 2,
+        leadTime: 2,
+      }),
+      expect.objectContaining({
+        period: '2025-02',
+        count: 1,
+        merged: 1,
+        closed: 0,
+        open: 0,
+        openDays: 3,
+        leadTime: 3,
+      }),
     ]);
   });
 
@@ -246,8 +266,24 @@ describe('ChangeRequestsService', () => {
     expect(metrics).toEqual([
       // 2025-01-03 (Fri) is in ISO week 2025-W01 (the week containing Jan 4th);
       // 2025-01-08 (Wed) is in ISO week 2025-W02.
-      expect.objectContaining({ period: '2025-W01', count: 1, openDays: 2 }),
-      expect.objectContaining({ period: '2025-W02', count: 1, openDays: 2 }),
+      expect.objectContaining({
+        period: '2025-W01',
+        count: 1,
+        merged: 1,
+        closed: 0,
+        open: 0,
+        openDays: 2,
+        leadTime: 2,
+      }),
+      expect.objectContaining({
+        period: '2025-W02',
+        count: 1,
+        merged: 1,
+        closed: 0,
+        open: 0,
+        openDays: 2,
+        leadTime: 2,
+      }),
     ]);
   });
 
@@ -961,7 +997,7 @@ describe('ChangeRequestsService', () => {
       );
     });
 
-    it('should default to top 10 when top is omitted, and respect an explicit top value', async () => {
+    it('returns every author when top is omitted, and respects an explicit top value', async () => {
       const changeRequests = Array.from({ length: 12 }, (_, i) =>
         new ChangeRequestBuilder()
           .withId(i + 1)
@@ -981,13 +1017,16 @@ describe('ChangeRequestsService', () => {
       const defaultTop = await changeRequestsService.getReviewTime();
       const explicitTop = await changeRequestsService.getReviewTime(undefined, 3);
 
-      expect(defaultTop).toHaveLength(10);
+      expect(defaultTop).toHaveLength(12);
       expect(explicitTop).toHaveLength(3);
     });
   });
 
   describe('getOpenTimeBy', () => {
-    it('should fall back to createdAt for the end timestamp when a change request has neither mergedAt nor closedAt', async () => {
+    it('should measure still-open change requests up to now', async () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2025-01-03T00:00:00Z'));
+
       const stillOpenChangeRequest = new ChangeRequestBuilder()
         .withId(1)
         .withTitle('Still open')
@@ -1005,7 +1044,7 @@ describe('ChangeRequestsService', () => {
       const result = await changeRequestsService.getOpenTimeBy();
 
       expect(result).toEqual([
-        { period: expect.any(String), value: 0, method: 'average', outliers: undefined },
+        { period: expect.any(String), value: 2, method: 'average', outliers: undefined },
       ]);
     });
 
@@ -1364,7 +1403,7 @@ describe('ChangeRequestsService', () => {
       expect(result).toEqual([]);
     });
 
-    it('should group by author and respect the default and explicit top values', async () => {
+    it('groups by author and returns every author by default while respecting an explicit top value', async () => {
       const changeRequests = Array.from({ length: 12 }, (_, i) =>
         new ChangeRequestBuilder()
           .withId(i + 1)
@@ -1384,7 +1423,7 @@ describe('ChangeRequestsService', () => {
       const defaultTop = await changeRequestsService.getFirstCommentTime();
       const explicitTop = await changeRequestsService.getFirstCommentTime(undefined, 3);
 
-      expect(defaultTop).toHaveLength(10);
+      expect(defaultTop).toHaveLength(12);
       expect(explicitTop).toHaveLength(3);
       expect(defaultTop[0]).toMatchObject({
         value: 1,

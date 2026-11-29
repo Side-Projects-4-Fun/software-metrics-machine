@@ -207,7 +207,7 @@ export const METRIC_REFERENCES = {
     ],
   },
   'pl-job-status-counts': {
-    target: { operator: 'gt', value: 90, description: '> 90%' },
+    target: { operator: 'custom', value: 'No failures', description: 'No failures' },
     sources: [
       {
         label: 'Forsgren et al. (2018) — Accelerate (Elite: change failure rate < 5%)',
@@ -220,7 +220,7 @@ export const METRIC_REFERENCES = {
     ],
   },
   'cr-review-time': {
-    target: { operator: 'lt', value: 24, description: '< 24 hours' },
+    target: { operator: 'lt', value: 1, description: '< 1 day' },
     sources: [
       {
         label: 'Forsgren et al. (2018) — Accelerate review lead time benchmarks',
@@ -399,7 +399,11 @@ export const METRIC_REFERENCES = {
     ],
   },
   'sq-complexity': {
-    target: { operator: 'lt', value: 15, description: '< 15 per component' },
+    target: {
+      operator: 'custom',
+      value: 'Keep total complexity below an agreed project threshold',
+      description: 'Keep total complexity below an agreed project threshold',
+    },
     sources: [
       {
         label: 'McCabe (1976) — IEEE TSE "A Complexity Measure" (origin of cyclomatic complexity)',
@@ -426,6 +430,167 @@ export const METRIC_REFERENCES = {
       {
         label: 'Fowler (1999) — Refactoring: Improving the Design of Existing Code',
         url: 'https://www.amazon.com/dp/0201485672',
+      },
+    ],
+  },
+  'deployment-frequency': {
+    target: { operator: 'gte', value: 1, description: 'At least one deployment per period' },
+    sources: [
+      {
+        label:
+          'Forsgren, Humble & Kim (2018) — Accelerate: The Science of Lean Software and DevOps',
+        url: 'https://itrevolution.com/product/accelerate/',
+      },
+      {
+        label: 'DORA State of DevOps Report 2023 — Google Cloud',
+        url: 'https://cloud.google.com/devops',
+      },
+    ],
+  },
+  'lead-time': {
+    target: { operator: 'lt', value: 1440, description: '< 1 day' },
+    sources: [
+      {
+        label: 'Forsgren et al. (2018) — Accelerate DORA lead-time benchmarks',
+        url: 'https://itrevolution.com/product/accelerate/',
+      },
+    ],
+  },
+  'pipeline-duration': {
+    target: { operator: 'lt', value: 10, description: '< 10 min' },
+    sources: [
+      {
+        label: 'Forsgren et al. (2018) — Accelerate (Lead time elite benchmark: < 1 hour)',
+        url: 'https://itrevolution.com/product/accelerate/',
+      },
+      {
+        label: 'Vasilescu et al. (2015) — ESEC/FSE on CI quality and productivity outcomes',
+        url: 'https://doi.org/10.1145/2786805.2786850',
+      },
+    ],
+  },
+  'failure-rate': {
+    target: { operator: 'lt', value: 15, description: '< 15%' },
+    sources: [
+      {
+        label: 'Forsgren et al. (2018) — Accelerate (Elite: change failure rate < 5%)',
+        url: 'https://itrevolution.com/product/accelerate/',
+      },
+      {
+        label: 'DORA 2021 State of DevOps Report — change failure rate benchmarks',
+        url: 'https://cloud.google.com/devops',
+      },
+    ],
+  },
+  complexity: {
+    target: { operator: 'lt', value: 1000, description: '< 1000 total complexity' },
+    sources: [
+      {
+        label: 'McCabe (1976) — IEEE TSE "A Complexity Measure"',
+        url: 'https://doi.org/10.1109/TSE.1976.233837',
+      },
+    ],
+  },
+  duplication: {
+    target: { operator: 'lt', value: 5, description: '< 5% duplicated lines' },
+    sources: [
+      {
+        label: 'Juergens et al. (2009) — ICSE on "do code clones matter?"',
+        url: 'https://doi.org/10.1109/ICSE.2009.5070531',
+      },
+      {
+        label: 'Roy et al. (2009) — Science of Computer Programming on clone detection evaluation',
+        url: 'https://doi.org/10.1016/j.scico.2008.09.003',
+      },
+    ],
+  },
+  coverage: {
+    target: { operator: 'gte', value: 80, description: '>= 80% line coverage' },
+    sources: [
+      {
+        label:
+          'Nagappan, Ball & Murphy (2009) — MSR Tech Report on coverage and post-release defects',
+        url: 'https://www.microsoft.com/en-us/research/publication/test-coverage-and-post-release-defects-a-large-scale-empirical-study/',
+      },
+      {
+        label: 'El Emam et al. (2001) — JSS validation of OO design metrics and defect prediction',
+        url: 'https://doi.org/10.1016/S0164-1212(00)00104-7',
+      },
+    ],
+  },
+  'review-time': {
+    target: { operator: 'lt', value: 1, description: '< 1 day' },
+    sources: [
+      {
+        label:
+          'Bacchelli & Bird (2013) — ICSE on expectations and challenges of modern code review',
+        url: 'https://doi.org/10.1109/ICSE.2013.6606625',
+      },
+    ],
+  },
+  'review-participation': {
+    target: { operator: 'gte', value: 3, description: '>= 3 active reviewers' },
+    sources: [
+      {
+        label: 'Sadowski et al. (2018) — ICSE SEIP case study on modern code review at Google',
+        url: 'https://doi.org/10.1145/3183519.3183526',
+      },
+    ],
+  },
+  'pair-programming': {
+    target: { operator: 'gte', value: 30, description: '>= 30% paired commits' },
+    sources: [
+      {
+        label: 'Cockburn & Williams (2001) — Pair Programming Illuminated',
+        url: 'https://www.amazon.com/dp/0201713104',
+      },
+      {
+        label: 'Hannay et al. (2009) — IEEE TSE meta-analysis of pair programming effectiveness',
+        url: 'https://doi.org/10.1109/TSE.2009.35',
+      },
+    ],
+  },
+  'knowledge-distribution': {
+    target: { operator: 'gte', value: 60, description: '>= 60% knowledge distribution' },
+    sources: [
+      {
+        label: 'Bird et al. (2011) — FSE on ownership and software quality',
+        url: 'https://doi.org/10.1145/2025113.2025119',
+      },
+    ],
+  },
+  coupling: {
+    target: { operator: 'lt', value: 10, description: '< 10 average coupling degree' },
+    sources: [
+      {
+        label: 'Yourdon & Constantine (1979) — Structured Design: coupling and cohesion principles',
+        url: 'https://www.amazon.com/dp/0138544719',
+      },
+      {
+        label: 'El Emam et al. (2001) — JSS validation of OO design metrics',
+        url: 'https://doi.org/10.1016/S0164-1212(00)00104-7',
+      },
+    ],
+  },
+  ownership: {
+    target: { operator: 'lt', value: 40, description: '< 40% top-owner share' },
+    sources: [
+      {
+        label: 'Bird et al. (2011) — FSE on ownership and software quality',
+        url: 'https://doi.org/10.1145/2025113.2025119',
+      },
+    ],
+  },
+  components: {
+    target: {
+      operator: 'custom',
+      value: 'Track component count trend',
+      description: 'Track component count trend',
+    },
+    sources: [
+      {
+        label: 'ISO/IEC 25010 — Software product quality model (based on ISO/IEC 9126)',
+        url: 'https://iso25000.com/index.php/en/iso-25000-standards/iso-25010',
       },
     ],
   },

@@ -177,7 +177,11 @@ export interface MostCommentedChangeRequestData {
 export interface ChangeRequestsByTimeframe {
   period: string;
   count: number;
+  merged: number;
+  closed: number;
+  open: number;
   openDays: number;
+  leadTime: number;
   comments: number;
   method: MetricMethod;
   outliers?: {

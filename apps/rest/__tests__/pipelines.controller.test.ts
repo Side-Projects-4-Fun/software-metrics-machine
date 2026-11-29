@@ -767,6 +767,15 @@ describe('PipelinesController', () => {
         last_run: null,
         in_progress: 0,
         queued: 0,
+        successful_runs: 0,
+        failed_runs: 0,
+        cancelled_runs: 0,
+        skipped_runs: 0,
+        timed_out_runs: 0,
+        success_rate: 0,
+        value: 0,
+        value_formatted: '0 min',
+        method: 'average',
       });
     });
 
@@ -784,6 +793,15 @@ describe('PipelinesController', () => {
         last_run: lastRun,
         in_progress: 1,
         queued: 1,
+        successful_runs: 0,
+        failed_runs: 0,
+        cancelled_runs: 0,
+        skipped_runs: 0,
+        timed_out_runs: 0,
+        success_rate: 0,
+        value: 0,
+        value_formatted: '0 min',
+        method: 'average',
       });
     });
 
@@ -810,6 +828,31 @@ describe('PipelinesController', () => {
           sort_by: { created_at: 'asc' },
         })
       );
+    });
+
+    it('returns conclusion counts, success rate, and duration', async () => {
+      const { controller } = createController([
+        {
+          path: 'ci.yml',
+          createdAt: '2026-01-01T00:00:00Z',
+          conclusion: 'success',
+          jobs: [{ startedAt: '2026-01-01T00:00:00Z', completedAt: '2026-01-01T00:10:00Z' }],
+        },
+        {
+          path: 'ci.yml',
+          createdAt: '2026-01-02T00:00:00Z',
+          conclusion: 'failure',
+          jobs: [{ startedAt: '2026-01-02T00:00:00Z', completedAt: '2026-01-02T00:20:00Z' }],
+        },
+      ]);
+
+      const result = await controller.pipelineSummary({});
+
+      expect(result.successful_runs).toBe(1);
+      expect(result.failed_runs).toBe(1);
+      expect(result.success_rate).toBe(50);
+      expect(result.value).toBe(15);
+      expect(result.value_formatted).toBe('15 min');
     });
   });
 

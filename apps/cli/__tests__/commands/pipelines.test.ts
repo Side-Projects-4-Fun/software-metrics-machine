@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Command } from 'commander';
 import { commands } from '../../src';
-import { PipelineFactory, PipelineImplementation } from '@smmachine/core';
+import { PipelineFactory, PipelineImplementation, PipelinesService } from '@smmachine/core';
 import { DeploymentFrequencyService } from '@smmachine/core/domain/pipelines/services/deployment-frequency-service';
 
 describe('cli: Pipelines Commands', () => {
@@ -10,6 +10,7 @@ describe('cli: Pipelines Commands', () => {
   let fetchPipelinesMock: ReturnType<typeof vi.fn>;
   let fetchJobsMock: ReturnType<typeof vi.fn>;
   let dashboardMock: ReturnType<typeof vi.spyOn>;
+  let runsByStatusMock: ReturnType<typeof vi.spyOn>;
   let getLeadTimeMock: ReturnType<typeof vi.spyOn>;
 
   const getOutput = () =>
@@ -60,9 +61,31 @@ describe('cli: Pipelines Commands', () => {
         { period: '2026-07-02', workflow: 'release.yml', runs: 5 },
         { period: '2026-08-01', workflow: 'ci.yml', runs: 4 },
       ],
+      runs_duration: [
+        {
+          workflow: 'ci.yml',
+          value: 42,
+          method: 'average',
+          min_duration: 10,
+          max_duration: 90,
+          total_runs: 10,
+        },
+      ],
+      jobs_by_status: [],
+      jobs_time: [],
+      jobs_time_by_day: [],
+      jobs_duration_by_workflow: [],
+      jobs_reruns_by_day: [],
+      job_steps_time_by_day: [],
       jobs_summary: [],
       job_steps_time: [],
     } as never);
+
+    runsByStatusMock = vi.spyOn(PipelinesService.prototype, 'getRunsByStatus').mockResolvedValue([
+      { status: 'completed', count: 7 },
+      { status: 'in_progress', count: 2 },
+      { status: 'queued', count: 1 },
+    ]);
 
     vi.spyOn(
       DeploymentFrequencyService.prototype,
@@ -159,15 +182,16 @@ describe('cli: Pipelines Commands', () => {
   });
 
   describe('pipelines by-status', () => {
-    it('prints grouped status summary in text output', async () => {
+    it('prints runs grouped by status', async () => {
       await program.parseAsync(['pipelines', 'by-status'], { from: 'user' });
 
       const output = getOutput();
 
+      expect(runsByStatusMock).toHaveBeenCalled();
       expect(output).toContain('=== Pipelines by Status ===');
-      expect(output).toContain('✅ Successful: 7');
-      expect(output).toContain('❌ Failed: 2');
-      expect(output).toContain('📊 Total: 10');
+      expect(output).toContain('completed: 7');
+      expect(output).toContain('in_progress: 2');
+      expect(output).toContain('queued: 1');
     });
   });
 
@@ -273,7 +297,7 @@ describe('cli: Pipelines Commands', () => {
       expect(output).toContain('Total Runs: 10');
       expect(output).toContain('Successful Runs: 7');
       expect(output).toContain('Failed Runs: 2');
-      expect(output).toContain('Success Rate: 7000.0%');
+      expect(output).toContain('Success Rate: 70.0%');
       expect(output).toContain('Average Duration: 42 min');
     });
 
@@ -374,14 +398,13 @@ describe('cli: Pipelines Commands', () => {
           queued: 0,
         },
         runs_by: [],
-        jobs_summary: [
+        jobs_time: [
           {
             job_name: 'test',
-            total_runs: 4,
-            failure_count: 1,
-            success_rate: 75,
+            workflow_name: 'ci.yml',
             value: 30,
             method: 'average',
+            count: 4,
           },
         ],
         job_steps_time: [],
@@ -394,8 +417,6 @@ describe('cli: Pipelines Commands', () => {
       expect(output).toContain('=== AVERAGE Job Execution Times ===');
       expect(output).toContain('Job: test');
       expect(output).toContain('Total runs: 4');
-      expect(output).toContain('Failure count: 1');
-      expect(output).toContain('Success rate: 75');
       expect(output).toContain('Average Execution Time: 30 min');
     });
 
@@ -417,14 +438,13 @@ describe('cli: Pipelines Commands', () => {
           queued: 0,
         },
         runs_by: [],
-        jobs_summary: [
+        jobs_time: [
           {
             job_name: 'test',
-            total_runs: 4,
-            failure_count: 1,
-            success_rate: 75,
+            workflow_name: 'ci.yml',
             value: 20,
             method: 'median',
+            count: 4,
           },
         ],
         job_steps_time: [],
@@ -468,16 +488,9 @@ describe('cli: Pipelines Commands', () => {
           queued: 0,
         },
         runs_by: [],
-        jobs_summary: [
-          {
-            job_name: 'deploy',
-            success_count: 3,
-            success_rate: 75,
-            failure_count: 1,
-            failure_rate: 25,
-            value: 18,
-            method: 'average',
-          },
+        jobs_by_status: [
+          { Status: 'success', Count: 3 },
+          { Status: 'failure', Count: 1 },
         ],
         job_steps_time: [],
       } as never);
@@ -487,10 +500,8 @@ describe('cli: Pipelines Commands', () => {
       const output = getOutput();
 
       expect(output).toContain('=== Jobs by Status ===');
-      expect(output).toContain('Name: deploy');
-      expect(output).toContain('✅ Successful: 3, success rate: 75%');
-      expect(output).toContain('❌ Failed: 1, failure rate: 25%');
-      expect(output).toContain('Average duration: 18 min');
+      expect(output).toContain('success: 3');
+      expect(output).toContain('failure: 1');
     });
   });
 

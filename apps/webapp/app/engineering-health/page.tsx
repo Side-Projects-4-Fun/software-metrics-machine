@@ -452,20 +452,20 @@ function buildExecutiveSummary(data: EngineeringHealthEvaluation) {
 }
 
 const REFERENCE_KEYS_BY_METRIC: Record<string, string[]> = {
-  'deployment-frequency': ['pl-deployment-frequency'],
-  'lead-time': ['pl-deployment-frequency', 'pl-run-duration'],
-  'pipeline-duration': ['pl-run-duration'],
-  'failure-rate': ['pl-job-status-counts'],
-  'complexity': ['sq-complexity'],
-  'duplication': ['sq-duplication-density'],
-  'coverage': ['sq-coverage'],
-  'review-time': ['cr-review-time', 'cr-first-comment-time'],
-  'review-participation': ['cr-comments-by-author'],
-  'pair-programming': ['code-pairing-index'],
-  'knowledge-distribution': ['code-entity-ownership'],
-  'coupling': ['code-coupling'],
-  'ownership': ['code-entity-ownership'],
-  'components': ['sq-measurements'],
+  'deployment-frequency': ['deployment-frequency'],
+  'lead-time': ['lead-time'],
+  'pipeline-duration': ['pipeline-duration'],
+  'failure-rate': ['failure-rate'],
+  complexity: ['complexity'],
+  duplication: ['duplication'],
+  coverage: ['coverage'],
+  'review-time': ['review-time'],
+  'review-participation': ['review-participation'],
+  'pair-programming': ['pair-programming'],
+  'knowledge-distribution': ['knowledge-distribution'],
+  coupling: ['coupling'],
+  ownership: ['ownership'],
+  components: ['components'],
 };
 
 function buildReferencesById(catalog: MetricCatalogEntry[]): Map<string, SourceEntry[]> {

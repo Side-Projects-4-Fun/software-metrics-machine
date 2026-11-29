@@ -43,6 +43,15 @@ export const pipelineAPI = {
       last_run: { createdAt?: string; created_at?: string } | string | null;
       in_progress: number;
       queued: number;
+      successful_runs?: number;
+      failed_runs?: number;
+      cancelled_runs?: number;
+      skipped_runs?: number;
+      timed_out_runs?: number;
+      success_rate?: number;
+      value?: number;
+      value_formatted?: string;
+      method?: string;
     }>('/pipelines/summary', params),
 
   runsDuration: (params?: ApiParams) =>

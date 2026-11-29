@@ -172,6 +172,14 @@ export class PipelineDurationMetric extends TargetScopedDeliveryMetric {
   readonly id = 'pipeline-duration' as const;
   readonly category = 'delivery' as const;
 
+  async evaluate(input: EngineeringHealthEvaluationInput): Promise<MetricEvaluation[]> {
+    if (this.dependencies.deploymentTargets.length === 0) {
+      return [await this.evaluateForScope(input.current, input.previous)];
+    }
+
+    return super.evaluate(input);
+  }
+
   async calculate(input?: MetricCalculationInput): Promise<EngineeringHealthMetricValue> {
     const metrics = await this.dependencies.pipelinesService.getMetrics(toPipelineFilters(input));
 
@@ -199,6 +207,14 @@ export class PipelineDurationMetric extends TargetScopedDeliveryMetric {
 export class FailureRateMetric extends TargetScopedDeliveryMetric {
   readonly id = 'failure-rate' as const;
   readonly category = 'delivery' as const;
+
+  async evaluate(input: EngineeringHealthEvaluationInput): Promise<MetricEvaluation[]> {
+    if (this.dependencies.deploymentTargets.length === 0) {
+      return [await this.evaluateForScope(input.current, input.previous)];
+    }
+
+    return super.evaluate(input);
+  }
 
   async calculate(input?: MetricCalculationInput): Promise<EngineeringHealthMetricValue> {
     const metrics = await this.dependencies.pipelinesService.getMetrics(toPipelineFilters(input));

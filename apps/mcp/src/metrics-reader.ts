@@ -833,6 +833,10 @@ export class McpMetricsReader {
           this.timeZoneProvider
         );
         const bigOService = new BigOService(this.configuration);
+        const sonarqubeRepository = SonarqubeFactory.create(
+          this.configuration,
+          createLogger(this.configuration, 'SonarqubeRepository')
+        );
         const evaluationService = new CodeEvaluationService();
 
         const entityFilterOptions: CodeMaatEntityFilterOptions = {
@@ -849,6 +853,7 @@ export class McpMetricsReader {
           entityOwnership,
           pairing,
           bigOFiles,
+          sonarqubeComponents,
         ] = await Promise.all([
           codeRepository.getEntityChurn(entityFilterOptions),
           codeRepository.getFileCoupling({ ...entityFilterOptions, sortBy: 'degree' as const }),
@@ -860,6 +865,9 @@ export class McpMetricsReader {
           codeRepository.getEntityOwnership(entityFilterOptions),
           pairingService.getPairingIndex(filters).catch(() => null),
           bigOService.listFiles({ limit: 200 }).catch(() => []),
+          sonarqubeRepository
+            .loadComponentTree({ metrics: ['complexity', 'coverage'], depth: -1 })
+            .catch(() => []),
         ]);
 
         const dashboardData: CodeDashboardData = {
@@ -879,7 +887,9 @@ export class McpMetricsReader {
             })),
           },
           bigOFiles: Array.isArray(bigOFiles) ? bigOFiles : [],
-          crapMetrics: [],
+          crapMetrics: evaluationService.listCrapMetrics(
+            Array.isArray(sonarqubeComponents) ? sonarqubeComponents : []
+          ),
         };
 
         return evaluationService.evaluate(dashboardData);

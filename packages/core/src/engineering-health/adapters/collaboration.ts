@@ -152,7 +152,6 @@ export class KnowledgeDistributionMetric extends BaseMetric {
     const ownership = await this.dependencies.codemaatService.getEntityOwnership({
       ignoreFiles: toPatternString(input?.ignorePatterns),
       includeOnly: toPatternString(input?.includePatterns),
-      top: input?.top,
     });
 
     const byAuthor = new Map<string, number>();

@@ -95,7 +95,7 @@ every surface, omitting `visibility` means no filter (all 86 metrics); pass `pub
 | ID                             | Metric                       | What it measures                                                                                                 | Surface                                                             |
 | ------------------------------ | ---------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
 | `pl-summary`                   | Run summary                  | Total/in-progress/queued/successful/failed/cancelled/skipped/timed-out, success rate, duration (`value`), method | CLI `pipelines summary` · REST · MCP                                |
-| `pl-status-counts`             | Runs by status               | Run count per conclusion                                                                                         | CLI `by-status`                                                     |
+| `pl-status-counts`             | Runs by status               | Run count per run status                                                                                         | CLI `by-status` · REST                                              |
 | `pl-job-status-counts`         | Jobs by status               | Job count per status                                                                                             | CLI `jobs-by-status` · REST                                         |
 | `pl-run-duration`              | Run duration                 | Min/max/avg duration per workflow                                                                                | CLI `runs-duration` · REST                                          |
 | `pl-runs-over-time`            | Runs over time               | Runs per period per workflow                                                                                     | CLI `runs-by` · REST                                                |
@@ -134,8 +134,8 @@ every surface, omitting `visibility` means no filter (all 86 metrics); pass `pub
 | --------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
 | `sq-coverage`               | Coverage               | Line coverage %                                                                                                                                       | `fetch-measures` · REST `/sonarqube/quality`   |
 | `sq-maintainability-rating` | Maintainability        | `sqale_rating` (1–5)                                                                                                                                  | measures                                       |
-| `sq-reliability-rating`     | Reliability            | Reliability rating                                                                                                                                    | evaluation                                     |
-| `sq-security-rating`        | Security               | Security rating                                                                                                                                       | evaluation                                     |
+| `sq-reliability-rating`     | Reliability            | Reliability rating                                                                                                                                    | measures                                       |
+| `sq-security-rating`        | Security               | Security rating                                                                                                                                       | measures                                       |
 | `sq-complexity`             | Complexity             | Total cyclomatic complexity                                                                                                                           | measures                                       |
 | `sq-cognitive-complexity`   | Cognitive complexity   | Per-component cognitive complexity                                                                                                                    | component tree                                 |
 | `sq-duplication-density`    | Duplication            | `duplicated_lines_density` %                                                                                                                          | measures                                       |
@@ -153,7 +153,7 @@ every surface, omitting `visibility` means no filter (all 86 metrics); pass `pub
 | ID                              | Metric                   | What it measures                                                     | Surface                                        |
 | ------------------------------- | ------------------------ | -------------------------------------------------------------------- | ---------------------------------------------- |
 | `arch-snapshot`                 | Snapshot                 | Persisted architecture snapshot metadata                             | CLI `architecture generate` / `list-snapshots` |
-| `arch-summary`                  | Architecture summary     | Containers, edges, avg confidence, orphan nodes, most-connected, hub | `GET /architecture/summary` · MCP              |
+| `arch-summary`                  | Architecture summary     | Snapshot header with per-view node and edge counts                   | `GET /architecture/summary` · MCP              |
 | `arch-view`                     | C4 view                  | Context/container/component/code nodes + edges                       | CLI `export` · `GET /architecture/view` · MCP  |
 | `arch-container-count`          | Container count          | Number of containers                                                 | evaluation signal                              |
 | `arch-dependency-concentration` | Dependency concentration | Edge concentration                                                   | evaluation signal                              |
@@ -166,7 +166,7 @@ every surface, omitting `visibility` means no filter (all 86 metrics); pass `pub
 
 | ID            | Metric        | What it measures                              | Surface                                                       |
 | ------------- | ------------- | --------------------------------------------- | ------------------------------------------------------------- |
-| `issue-total` | Issue count   | Total issues for a window/status              | CLI `smm issues fetch` · REST `GET /api/metrics/issues` · MCP |
+| `issue-total` | Issue count   | Total issues for a window/status              | REST `GET /api/metrics/issues` · MCP                          |
 | `issue-list`  | Issue records | Raw issue rows backing the count              | internal                                                      |
 
 > Note: `smm issues fetch-comments` is a data-fetch operation, not a metric, and is not in the catalog.

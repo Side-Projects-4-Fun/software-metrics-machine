@@ -23,9 +23,9 @@ jest.mock('@/server/metric-catalog', () => ({
 }));
 
 const pipelineDurationReference = new MetricCatalogEntryBuilder()
-  .withId('pl-run-duration')
-  .withNamespace('pl')
-  .withLabel('Run duration')
+  .withId('pipeline-duration')
+  .withNamespace('eh')
+  .withLabel('Pipeline duration')
   .withDescription('Min/max/avg duration per workflow.')
   .withDirection('lower_is_better')
   .withTarget({ operator: 'lt', value: 10, description: '< 10 min' })

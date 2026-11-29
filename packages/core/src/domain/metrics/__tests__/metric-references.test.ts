@@ -17,8 +17,8 @@ describe('metric references', () => {
 
     expect(entry?.target).toEqual({
       operator: 'lt',
-      value: 24,
-      description: '< 24 hours',
+      value: 1,
+      description: '< 1 day',
     });
     expect(entry?.sources).toHaveLength(2);
     expect(entry?.sources?.[0].label).toContain('Accelerate');
@@ -40,8 +40,8 @@ describe('metric references', () => {
   });
 
   it('only references metric families that exist', () => {
-    expect(Object.keys(METRIC_REFERENCES)).toHaveLength(28);
-    expect(getMetricReference('cr-review-time')?.target.description).toBe('< 24 hours');
+    expect(Object.keys(METRIC_REFERENCES)).toHaveLength(42);
+    expect(getMetricReference('cr-review-time')?.target.description).toBe('< 1 day');
     expect(getMetricReference('eh' as never)).toBeUndefined();
   });
 

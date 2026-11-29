@@ -109,6 +109,28 @@ describe('CodeEvaluationController', () => {
       expect(result.signals.length).toBeGreaterThan(0);
     });
 
+    it('computes CRAP metrics from SonarQube component data', async () => {
+      const { controller, mockSonarqubeClient } = makeEmptyController();
+      (mockSonarqubeClient.fetchComponentTree as ReturnType<typeof vi.fn>).mockResolvedValue([
+        {
+          key: 'src/a.ts',
+          name: 'src/a.ts',
+          type: 'FIL',
+          qualifier: 'FIL',
+          measures: [
+            { metric: 'complexity', name: 'complexity', value: '10', formatter: 'INT' },
+            { metric: 'coverage', name: 'coverage', value: '50', formatter: 'PERCENT' },
+          ],
+        },
+      ]);
+
+      const result = await controller.evaluate();
+
+      expect(result.signals).toEqual(
+        expect.arrayContaining([expect.objectContaining({ id: 'complexity_hotspot' })])
+      );
+    });
+
     it('handles pairing service failure gracefully', async () => {
       const { controller, mockPairingService } = makeEmptyController();
       (mockPairingService.getPairingIndex as ReturnType<typeof vi.fn>).mockRejectedValue(

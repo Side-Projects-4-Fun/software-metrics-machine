@@ -279,7 +279,9 @@ export class ChangeRequestsService implements IChangeRequestsService {
   async getSummary(filters?: ChangeRequestFilters): Promise<ChangeRequestSummaryResponse> {
     const changeRequests = await this.filterChangeRequests(filters);
     const merged = changeRequests.filter((changeRequest) => Boolean(changeRequest.mergedAt)).length;
-    const closed = changeRequests.filter((changeRequest) => Boolean(changeRequest.closedAt)).length;
+    const closed = changeRequests.filter(
+      (changeRequest) => Boolean(changeRequest.closedAt) && !changeRequest.mergedAt
+    ).length;
     const open = changeRequests.filter(
       (changeRequest) => !changeRequest.closedAt && !changeRequest.mergedAt
     ).length;
@@ -444,7 +446,7 @@ export class ChangeRequestsService implements IChangeRequestsService {
       grouped.set(author, existing);
     }
 
-    const maxRows = top || 10;
+    const maxRows = top === undefined ? Number.POSITIVE_INFINITY : top;
     return Array.from(grouped.entries())
       .map(([author, values]) => {
         const cleaned = this.cleanChangeRequestSamples(values, filters?.cleaning);
@@ -474,13 +476,13 @@ export class ChangeRequestsService implements IChangeRequestsService {
     const changeRequests = await this.filterChangeRequests(filters);
     const mode = this.normalizeAggregation(aggregateBy);
     const grouped = new Map<string, Array<MetricSample<ChangeRequestMetricOutlierItem>>>();
+    const now = Date.now();
 
     for (const changeRequest of changeRequests) {
       const period = this.toPeriodKey(changeRequest.createdAt, mode);
       const start = this.toTimestamp(changeRequest.createdAt);
-      const end = this.toTimestamp(
-        changeRequest.mergedAt || changeRequest.closedAt || changeRequest.createdAt
-      );
+      const concludedAt = changeRequest.mergedAt || changeRequest.closedAt;
+      const end = concludedAt ? this.toTimestamp(concludedAt) : now;
       if (Number.isNaN(start) || Number.isNaN(end)) {
         continue;
       }
@@ -550,11 +552,20 @@ export class ChangeRequestsService implements IChangeRequestsService {
       cleaning
     );
     const comments = computeMetricSamples(cleanedComments.samples, method);
+    const roundedOpenDays = Math.round(openDays * 100) / 100;
 
     return {
       period,
       count: changeRequests.length,
-      openDays: Math.round(openDays * 100) / 100,
+      merged: changeRequests.filter((changeRequest) => Boolean(changeRequest.mergedAt)).length,
+      closed: changeRequests.filter(
+        (changeRequest) => Boolean(changeRequest.closedAt) && !changeRequest.mergedAt
+      ).length,
+      open: changeRequests.filter(
+        (changeRequest) => !changeRequest.closedAt && !changeRequest.mergedAt
+      ).length,
+      openDays: roundedOpenDays,
+      leadTime: roundedOpenDays,
       comments: Math.round(comments * 100) / 100,
       method,
       outliers: this.shouldExposeOutliers(cleaning)
@@ -741,7 +752,7 @@ export class ChangeRequestsService implements IChangeRequestsService {
     top?: number
   ): Promise<Array<{ author: string; count: number }>> {
     const changeRequests = await this.filterChangeRequests(filters);
-    const maxRows = top || 10;
+    const maxRows = top === undefined ? Number.POSITIVE_INFINITY : top;
     return this.extractCommentsByAuthor(changeRequests).slice(0, maxRows);
   }
 
@@ -793,7 +804,7 @@ export class ChangeRequestsService implements IChangeRequestsService {
       grouped.set(author, existing);
     }
 
-    const maxRows = top || 10;
+    const maxRows = top === undefined ? Number.POSITIVE_INFINITY : top;
     return Array.from(grouped.entries())
       .map(([author, values]) => {
         const cleaned = this.cleanChangeRequestSamples(values, filters?.cleaning);

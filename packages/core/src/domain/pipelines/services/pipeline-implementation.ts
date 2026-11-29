@@ -450,6 +450,9 @@ export class PipelineImplementation {
 
     for (const run of runs) {
       const workflowName = run.path;
+      const reruns = Math.max((run.runAttempt || 1) - 1, 0);
+      const runJobKeys = new Set<string>();
+
       for (const job of run.jobs || []) {
         const jobName = normalizeMatrixJobName(job.name);
         const key = `${workflowName || 'unknown'}::${jobName}`;
@@ -471,7 +474,10 @@ export class PipelineImplementation {
 
         const metrics = jobMetricsMap.get(key)!;
         metrics.totalRuns += 1;
-        metrics.rerunCount += Math.max((run.runAttempt || 1) - 1, 0);
+        if (!runJobKeys.has(key)) {
+          metrics.rerunCount += reruns;
+          runJobKeys.add(key);
+        }
 
         if (job.conclusion === 'success') {
           metrics.successCount += 1;

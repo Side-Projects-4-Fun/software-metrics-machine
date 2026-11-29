@@ -1005,6 +1005,42 @@ describe('PipelinesService', () => {
       expect(jobMetrics[0].rerunCount).toBe(2);
     });
 
+    it('should count reruns once per run even when the run contains several jobs', async () => {
+      const run = new PipelineRunBuilder()
+        .withId('run-attempt-2')
+        .withRunAttempt(2)
+        .withConclusion('success')
+        .withJobs([
+          new PipelineJobBuilder()
+            .withId('job-build')
+            .withName('build')
+            .withConclusion('success')
+            .build(),
+          new PipelineJobBuilder()
+            .withId('job-test')
+            .withName('test')
+            .withConclusion('success')
+            .build(),
+        ])
+        .build();
+
+      mockPipelineRepo = new PipelinesRepositoryBuilder().withPipelineRuns([run]).build();
+      pipelinesService = new PipelinesService(
+        mockPipelineRepo,
+        undefined,
+        logger,
+        new TimeZoneProvider('UTC')
+      );
+
+      const jobMetrics = await pipelinesService.getJobMetrics();
+
+      expect(jobMetrics).toHaveLength(2);
+      expect(jobMetrics[0].jobName).toBe('build');
+      expect(jobMetrics[0].rerunCount).toBe(1);
+      expect(jobMetrics[1].jobName).toBe('test');
+      expect(jobMetrics[1].rerunCount).toBe(1);
+    });
+
     it('should merge multiple runs producing the same job name into one entry', async () => {
       const runs = [
         jobRun('run-1', 'shared-job', 'success', { completedAt: '2025-01-01T08:05:00Z' }),

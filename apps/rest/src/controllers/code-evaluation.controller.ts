@@ -9,60 +9,6 @@ import {
 } from '@smmachine/core';
 import { PairingService } from '@smmachine/core/domain/code/pairing/pairing-service';
 
-function calculateCrapScore(complexity: number, coverage: number): number {
-  const normalizedCoverage = Math.min(Math.max(coverage, 0), 100) / 100;
-  const rawScore = complexity ** 2 * (1 - normalizedCoverage) ** 3 + complexity;
-  return Math.round(rawScore * 10) / 10;
-}
-
-interface SonarqubeRawComponentMeasure {
-  key: string;
-  name: string;
-  type?: string;
-  qualifier?: string;
-  measures: Array<{
-    key: string;
-    name: string;
-    metric?: string;
-    value: string | number;
-    formatter: string;
-  }>;
-}
-
-interface CrapMetricEntry {
-  name: string;
-  complexity: number;
-  coverage: number;
-  crap: number;
-}
-
-function metricValue(measures: SonarqubeRawComponentMeasure['measures'], metric: string): number {
-  const measure = measures.find((item) => item.metric === metric || item.name === metric);
-  const numeric = Number(measure?.value ?? 0);
-  return Number.isFinite(numeric) ? numeric : 0;
-}
-
-function isFileComponent(component: SonarqubeRawComponentMeasure): boolean {
-  const componentType = component.type || component.qualifier;
-  return !componentType || componentType === 'FIL';
-}
-
-function toCrapEntries(components: SonarqubeRawComponentMeasure[]): CrapMetricEntry[] {
-  return components
-    .filter(isFileComponent)
-    .map((component) => {
-      const complexity = metricValue(component.measures, 'complexity');
-      const coverage = metricValue(component.measures, 'coverage');
-      return {
-        name: component.name || component.key,
-        complexity,
-        coverage,
-        crap: calculateCrapScore(complexity, coverage),
-      };
-    })
-    .filter((entry) => entry.complexity > 0);
-}
-
 @ApiTags('Code Evaluation')
 @Controller()
 export class CodeEvaluationController {
@@ -150,7 +96,7 @@ export class CodeEvaluationController {
         }),
     ]);
 
-    const crapMetrics = toCrapEntries(sonarqubeComponents as SonarqubeRawComponentMeasure[]);
+    const crapMetrics = this.evaluationService.listCrapMetrics(sonarqubeComponents);
 
     const dashboardData: CodeDashboardData = {
       entityChurn: Array.isArray(entityChurn) ? entityChurn : [],

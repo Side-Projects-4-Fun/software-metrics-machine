@@ -304,7 +304,7 @@ export function createPipelinesCommands(program: SmmCommand): void {
           screen.keyValue('Total Runs', summary.total_runs);
           screen.keyValue('Successful Runs', summary.successful_runs);
           screen.keyValue('Failed Runs', summary.failed_runs);
-          screen.keyValue('Success Rate', `${(summary.success_rate * 100).toFixed(1)}%`);
+          screen.keyValue('Success Rate', `${summary.success_rate.toFixed(1)}%`);
           screen.keyValue('Average Duration', formatDuration(summary.value, 'minutes'));
         }
       } catch (error) {
@@ -326,27 +326,17 @@ export function createPipelinesCommands(program: SmmCommand): void {
       try {
         const merged = await resolveSavedFilterOptions(command, 'pipelines', options);
         screen.printLine('📊 Analyzing pipelines by status...');
-        const { pipelineImplementation } = createPipelineDependencies(command);
+        const { pipelineService } = createPipelineDependencies(command);
 
-        const { summary } = await pipelineImplementation.dashboard(buildPipelineFilters(merged));
+        const rows = await pipelineService.getRunsByStatus(buildPipelineFilters(merged));
 
         if (options.output === 'json') {
-          screen.printLine(
-            JSON.stringify(
-              {
-                successful: summary.successful_runs,
-                failed: summary.failed_runs,
-                total: summary.total_runs,
-              },
-              null,
-              2
-            )
-          );
+          screen.printLine(JSON.stringify(rows, null, 2));
         } else {
           screen.heading('Pipelines by Status');
-          screen.success(`Successful: ${summary.successful_runs}`);
-          screen.error(`Failed: ${summary.failed_runs}`);
-          screen.printLine(`📊 Total: ${summary.total_runs}`);
+          rows.forEach((row) => {
+            screen.printLine(`${row.status}: ${row.count}`);
+          });
         }
       } catch (error) {
         logger.error('Failed to analyze pipelines by status', error);
@@ -386,19 +376,25 @@ export function createPipelinesCommands(program: SmmCommand): void {
         screen.printLine(`⏱️  Analyzing pipeline run durations (${metricMethod})...`);
         const { pipelineImplementation } = createPipelineDependencies(command);
 
-        const { summary } = await pipelineImplementation.dashboard(buildPipelineFilters(merged));
+        const { runs_duration } = await pipelineImplementation.dashboard(
+          buildPipelineFilters(merged)
+        );
 
         if (options.output === 'json') {
-          screen.printLine(JSON.stringify({ duration: summary.value }, null, 2));
+          screen.printLine(JSON.stringify(runs_duration, null, 2));
         } else {
           screen.printLine(`\n=== ${metricMethod.toUpperCase()} Pipeline Run Durations ===\n`);
-          if (options.workflow) {
-            screen.printLine(`Workflow: ${options.workflow}`);
-          }
-          screen.printLine(
-            `${metricMethod.charAt(0).toUpperCase() + metricMethod.slice(1)} Duration: ${formatDuration(summary.value, 'minutes')}`
-          );
-          screen.printLine(`Total Runs: ${summary.total_runs}`);
+          runs_duration.forEach((item) => {
+            screen.printLine(`Workflow: ${item.workflow}`);
+            screen.printLine(`Total Runs: ${item.total_runs}`);
+            screen.printLine(
+              `${metricMethod.charAt(0).toUpperCase() + metricMethod.slice(1)} Duration: ${formatDuration(item.value, 'minutes')}`
+            );
+            screen.printLine(`Min Duration: ${formatDuration(item.min_duration, 'minutes')}`);
+            screen.printLine(`Max Duration: ${formatDuration(item.max_duration, 'minutes')}`);
+            printOutliers(screen, item.outliers);
+            screen.printLine('');
+          });
         }
       } catch (error) {
         logger.error('Failed to analyze pipeline run durations', error);
@@ -528,19 +524,15 @@ export function createPipelinesCommands(program: SmmCommand): void {
         screen.printLine(`⏱️  Analyzing job execution times (${metricMethod})...`);
         const { pipelineImplementation } = createPipelineDependencies(command);
 
-        const { jobs_summary } = await pipelineImplementation.dashboard(
-          buildPipelineFilters(merged)
-        );
+        const { jobs_time } = await pipelineImplementation.dashboard(buildPipelineFilters(merged));
 
         if (options.output === 'json') {
-          screen.printLine(JSON.stringify(jobs_summary, null, 2));
+          screen.printLine(JSON.stringify(jobs_time, null, 2));
         } else {
           screen.printLine(`\n=== ${metricMethod.toUpperCase()} Job Execution Times ===\n`);
-          jobs_summary.forEach((item) => {
+          jobs_time.forEach((item) => {
             screen.printLine(`Job: ${item.job_name}\n`);
-            screen.printLine(`Total runs: ${item.total_runs}`);
-            screen.printLine(`Failure count: ${item.failure_count}`);
-            screen.printLine(`Success rate: ${item.success_rate}`);
+            screen.printLine(`Total runs: ${item.count}`);
             screen.printLine(
               `${metricMethod.charAt(0).toUpperCase() + metricMethod.slice(1)} Execution Time: ${formatDuration(item.value, 'minutes')}`
             );
@@ -633,24 +625,16 @@ export function createPipelinesCommands(program: SmmCommand): void {
         screen.printLine('📊 Analyzing jobs by status...');
         const { pipelineImplementation } = createPipelineDependencies(command);
 
-        const { jobs_summary } = await pipelineImplementation.dashboard(
+        const { jobs_by_status } = await pipelineImplementation.dashboard(
           buildPipelineFilters(merged)
         );
 
         if (options.output === 'json') {
-          screen.printLine(JSON.stringify(jobs_summary, null, 2));
+          screen.printLine(JSON.stringify(jobs_by_status, null, 2));
         } else {
-          jobs_summary.forEach((item) => {
-            screen.printLine('\n=== Jobs by Status ===\n');
-            screen.printLine(`Name: ${item.job_name}`);
-            screen.printLine(
-              `✅ Successful: ${item.success_count}, success rate: ${item.success_rate}%`
-            );
-            screen.printLine(
-              `❌ Failed: ${item.failure_count}, failure rate: ${item.failure_rate}%`
-            );
-            screen.printLine(`Average duration: ${formatDuration(item.value, 'minutes')}`);
-            printOutliers(screen, item.outliers);
+          screen.heading('Jobs by Status');
+          jobs_by_status.forEach((item) => {
+            screen.printLine(`${item.Status}: ${item.Count}`);
           });
         }
       } catch (error) {

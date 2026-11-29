@@ -120,7 +120,7 @@ export const METRIC_IMPLEMENTATIONS = {
   'code-entity-effort': { service: 'CodemaatService', method: 'getEntityEffort' },
   'code-entity-ownership': { service: 'CodemaatService', method: 'getEntityOwnership' },
   'code-pairing-index': { service: 'PairingService', method: 'getPairingIndex' },
-  'code-crap': { service: 'CodeEvaluationService', method: 'evaluate' },
+  'code-crap': { service: 'CodeEvaluationService', method: 'listCrapMetrics' },
   'code-churn-history': { service: 'CodeMaatMetricsRepository', method: 'getCodeChurnHistory' },
   'code-coupling-history': {
     service: 'CodeMaatMetricsRepository',
@@ -146,8 +146,8 @@ export const METRIC_IMPLEMENTATIONS = {
 
   'sq-coverage': { service: 'SonarqubeRepository', method: 'loadAll' },
   'sq-maintainability-rating': { service: 'SonarqubeRepository', method: 'loadAll' },
-  'sq-reliability-rating': { service: 'SonarqubeEvaluationService', method: 'evaluate' },
-  'sq-security-rating': { service: 'SonarqubeEvaluationService', method: 'evaluate' },
+  'sq-reliability-rating': { service: 'SonarqubeRepository', method: 'loadAll' },
+  'sq-security-rating': { service: 'SonarqubeRepository', method: 'loadAll' },
   'sq-complexity': { service: 'SonarqubeRepository', method: 'loadAll' },
   'sq-cognitive-complexity': { service: 'SonarqubeRepository', method: 'loadComponentTree' },
   'sq-duplication-density': { service: 'SonarqubeRepository', method: 'loadAll' },

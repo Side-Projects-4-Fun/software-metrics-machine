@@ -83,9 +83,9 @@ export const METRIC_CATALOG = {
       evidence:
         'Change request records with author, labels, comments, and created/merged/closed timestamps.',
       formula:
-        'Aggregates open days (creation to merge/close, or now when still open), comments per change request, and lead time with the selected statistical method; includes label and comment summaries.',
+        'Aggregates open days for merged change requests (creation to merge), comments per change request, and lead time with the selected statistical method; includes label and comment summaries.',
       notation:
-        'open_days = days((merged_at ∨ closed_at ∨ now) − created_at); comments = Σ comments; lead_time = open_days',
+        'open_days = ceil(days(merged_at − created_at)); comments = Σ comments; lead_time = open_days',
     },
     shape: 'record',
     visibility: 'public',
@@ -141,14 +141,14 @@ export const METRIC_CATALOG = {
     namespace: 'cr',
     label: 'Review time',
     description:
-      'Days from change request creation to review, per author, using the selected statistical method.',
+      'Days from change request creation to merge or close, per author, using the selected statistical method.',
     unit: 'days',
     direction: 'lower_is_better',
     computation: {
       evidence:
         'Merged or closed change requests with created and merged/closed timestamps, grouped by author.',
       formula:
-        'Computes days from creation to merge/close per change request, groups the samples by author, and applies the selected method (average/median/p75/p90/p95/min/max).',
+        'Computes days from creation to merge/close per change request, groups the samples by author, and applies the selected method (average/median/p75/p90/p95/min/max) to every author unless a top limit is supplied.',
       notation:
         'review_days = ((merged_at ∨ closed_at) − created_at) ÷ 86 400 000; value(author) = method(review_days)',
     },
@@ -187,15 +187,14 @@ export const METRIC_CATALOG = {
   'cr-comments-per-cr': {
     namespace: 'cr',
     label: 'Comments per change request',
-    description:
-      'Number of comments per change request, using the selected statistical method and optional aggregation period.',
+    description: 'Number of comments per change request, using the selected statistical method.',
     unit: 'count',
     direction: 'higher_is_better',
     computation: {
       evidence: 'Change request records and their total comment counts.',
       formula:
-        'Collects comments per change request, optionally groups the samples by period, and applies the selected statistical method to the distribution.',
-      notation: 'value(period) = method({cr.comments})',
+        'Collects comments per change request and applies the selected statistical method to the distribution.',
+      notation: 'value = method({cr.comments})',
     },
     shape: 'distribution',
     visibility: 'public',
@@ -234,7 +233,7 @@ export const METRIC_CATALOG = {
     computation: {
       evidence: 'Change requests with comments and timestamps for creation and the first comment.',
       formula:
-        'Computes hours from creation to the earliest comment, groups samples by change request author, and applies the selected statistical method.',
+        'Computes hours from creation to the earliest comment, groups samples by change request author, and applies the selected statistical method to every author unless a top limit is supplied.',
       notation:
         't_first = (min(comment.created_at) − created_at) ÷ 3 600 000; value(author) = method(t_first)',
     },
@@ -358,13 +357,13 @@ export const METRIC_CATALOG = {
   'pl-status-counts': {
     namespace: 'pl',
     label: 'Runs by status',
-    description: 'Pipeline run count grouped by conclusion.',
+    description: 'Pipeline run count grouped by run status.',
     unit: 'count',
     direction: 'neutral',
     computation: {
-      evidence: 'Pipeline runs and their conclusion values.',
-      formula: 'Groups runs by conclusion and counts each group.',
-      notation: 'count(conclusion) = |{run: run.conclusion = conclusion}|',
+      evidence: 'Pipeline runs and their status values.',
+      formula: 'Groups runs by status (falling back to unknown) and counts each group.',
+      notation: 'count(status) = |{run: run.status = status}|',
     },
     shape: 'table',
     visibility: 'public',
@@ -390,7 +389,8 @@ export const METRIC_CATALOG = {
     status: 'active',
     surfaces: {
       cli: ['pipelines jobs-by-status'],
-      rest: ['/pipelines/jobs-by-status'],
+      rest: ['/pipelines/jobs-by-status', '/pipelines/dashboard'],
+      mcp: ['smm_get_pipeline_dashboard'],
     },
   },
   'pl-run-duration': {
@@ -412,7 +412,8 @@ export const METRIC_CATALOG = {
     status: 'active',
     surfaces: {
       cli: ['pipelines runs-duration'],
-      rest: ['/pipelines/runs-duration'],
+      rest: ['/pipelines/runs-duration', '/pipelines/dashboard'],
+      mcp: ['smm_get_pipeline_dashboard'],
     },
   },
   'pl-runs-over-time': {
@@ -423,15 +424,17 @@ export const METRIC_CATALOG = {
     direction: 'neutral',
     computation: {
       evidence: 'Pipeline runs with completion/creation timestamps and workflow path.',
-      formula: 'Groups runs by day and workflow and counts them per period.',
-      notation: 'runs(day, workflow) = |{run: date(run) = day ∧ run.path = workflow}|',
+      formula:
+        'Groups runs by the selected period (day, week, or month) and workflow and counts them per period.',
+      notation: 'runs(p, workflow) = |{run: period(run) = p ∧ run.path = workflow}|',
     },
     shape: 'series',
     visibility: 'public',
     status: 'active',
     surfaces: {
       cli: ['pipelines runs-by'],
-      rest: ['/pipelines/runs-by'],
+      rest: ['/pipelines/runs-by', '/pipelines/dashboard'],
+      mcp: ['smm_get_pipeline_dashboard'],
     },
   },
   'pl-jobs-summary': {
@@ -453,8 +456,8 @@ export const METRIC_CATALOG = {
     status: 'active',
     surfaces: {
       cli: ['pipelines jobs-summary'],
-      rest: ['/pipelines/jobs-summary', '/api/metrics/deployment'],
-      mcp: ['smm_get_deployment_metrics'],
+      rest: ['/pipelines/jobs-summary', '/api/metrics/deployment', '/pipelines/dashboard'],
+      mcp: ['smm_get_deployment_metrics', 'smm_get_pipeline_dashboard'],
     },
   },
   'pl-job-duration': {
@@ -475,7 +478,8 @@ export const METRIC_CATALOG = {
     status: 'active',
     surfaces: {
       cli: ['pipelines jobs-time-execution'],
-      rest: ['/pipelines/jobs-time-execution'],
+      rest: ['/pipelines/jobs-time-execution', '/pipelines/dashboard'],
+      mcp: ['smm_get_pipeline_dashboard'],
     },
   },
   'pl-job-duration-by-day': {
@@ -489,13 +493,14 @@ export const METRIC_CATALOG = {
         'Pipeline jobs with start/completion timestamps and the run completion/creation date.',
       formula:
         'Computes job durations in minutes, groups samples by run day, and applies the selected statistical method per day.',
-      notation: 'day = date(run); value(day, job) = method(job_duration)',
+      notation: 'day = date(run); value(day) = method(job_duration)',
     },
     shape: 'series',
     visibility: 'public',
     status: 'active',
     surfaces: {
-      rest: ['/pipelines/jobs-time-execution-by-day'],
+      rest: ['/pipelines/jobs-time-execution-by-day', '/pipelines/dashboard'],
+      mcp: ['smm_get_pipeline_dashboard'],
     },
   },
   'pl-job-steps-duration': {
@@ -516,7 +521,8 @@ export const METRIC_CATALOG = {
     status: 'active',
     surfaces: {
       cli: ['pipelines jobs-steps-time'],
-      rest: ['/pipelines/jobs-steps-time'],
+      rest: ['/pipelines/jobs-steps-time', '/pipelines/dashboard'],
+      mcp: ['smm_get_pipeline_dashboard'],
     },
   },
   'pl-job-steps-duration-by-day': {
@@ -535,7 +541,8 @@ export const METRIC_CATALOG = {
     visibility: 'public',
     status: 'active',
     surfaces: {
-      rest: ['/pipelines/jobs-steps-time-by-day'],
+      rest: ['/pipelines/jobs-steps-time-by-day', '/pipelines/dashboard'],
+      mcp: ['smm_get_pipeline_dashboard'],
     },
   },
   'pl-reruns-by-day': {
@@ -553,7 +560,8 @@ export const METRIC_CATALOG = {
     visibility: 'public',
     status: 'active',
     surfaces: {
-      rest: ['/pipelines/jobs-reruns-by-day'],
+      rest: ['/pipelines/jobs-reruns-by-day', '/pipelines/dashboard'],
+      mcp: ['smm_get_pipeline_dashboard'],
     },
   },
   'pl-jobs-duration-by-workflow': {
@@ -572,7 +580,8 @@ export const METRIC_CATALOG = {
     visibility: 'public',
     status: 'active',
     surfaces: {
-      rest: ['/pipelines/jobs-duration-by-workflow'],
+      rest: ['/pipelines/jobs-duration-by-workflow', '/pipelines/dashboard'],
+      mcp: ['smm_get_pipeline_dashboard'],
     },
   },
   'pl-deployment-frequency': {
@@ -585,7 +594,7 @@ export const METRIC_CATALOG = {
       evidence:
         'Successful pipeline runs and successful jobs matching each configured deployment target (pipeline plus job).',
       formula:
-        'Counts successful target jobs per day/week/month, zero-fills missing intervals, and returns the latest period count per target.',
+        'Counts successful target jobs per day/week/month, zero-fills every interval between the first and last deployment, and emits one row per day with daily, weekly, and monthly counts per target.',
       notation:
         'frequency(p, target) = |{job: target ∧ job.conclusion = success ∧ completed_at ∈ p}|',
     },
@@ -608,10 +617,10 @@ export const METRIC_CATALOG = {
       evidence:
         'Successful deployment-target runs (configured pipeline plus job) with head commit and job completion timestamps.',
       formula:
-        'For each successful deployment, computes minutes from the head commit timestamp to the target job completion, then aggregates with the selected method.',
+        'For each successful deployment target, computes minutes from the head commit timestamp to the target job completion, then aggregates with the selected method and returns one row per target.',
       notation: 'lead_time(target) = method(deploy_job.completed_at − run.commit_timestamp)',
     },
-    shape: 'scalar',
+    shape: 'table',
     visibility: 'public',
     status: 'active',
     surfaces: {
@@ -697,9 +706,9 @@ export const METRIC_CATALOG = {
     computation: {
       evidence: 'Git commits in the selected window with lines added and deleted.',
       formula:
-        'Aggregates additions, deletions, commit counts, and total churn (added plus deleted) per day; the series projects one churn type.',
+        'Aggregates additions, deletions, and commit counts per day and derives total churn as added plus deleted; the series projects one churn type.',
       notation:
-        'churn(day) = Σ added(day) + Σ deleted(day); value = {added, deleted, commits, churn}',
+        'churn(day) = Σ added(day) + Σ deleted(day); value = {date, added, deleted, commits}',
     },
     shape: 'series',
     visibility: 'public',
@@ -837,7 +846,7 @@ export const METRIC_CATALOG = {
     label: 'Pairing index',
     description:
       'Percentage of commits with co-authors, paired commit count, and the most frequent pairs.',
-    unit: 'percent',
+    unit: '%',
     direction: 'higher_is_better',
     computation: {
       evidence: 'Git commits with author, co-authors, changed files, and timestamps.',
@@ -1013,8 +1022,8 @@ export const METRIC_CATALOG = {
   'sq-coverage': {
     namespace: 'sq',
     label: 'Coverage',
-    description: 'Line coverage measured by SonarQube. Embedded in the change request summary.',
-    unit: 'percent',
+    description: 'Line coverage measured by SonarQube.',
+    unit: '%',
     direction: 'higher_is_better',
     computation: {
       evidence: 'SonarQube coverage measure for the project.',
@@ -1133,7 +1142,7 @@ export const METRIC_CATALOG = {
     namespace: 'sq',
     label: 'Duplication density',
     description: 'Percentage of duplicated lines measured by SonarQube.',
-    unit: 'percent',
+    unit: '%',
     direction: 'lower_is_better',
     computation: {
       evidence: 'SonarQube duplicated_lines_density measure.',
@@ -1338,15 +1347,14 @@ export const METRIC_CATALOG = {
   'arch-summary': {
     namespace: 'arch',
     label: 'Architecture summary',
-    description: 'Container, edge, confidence, orphan, and hub summaries for a snapshot.',
+    description: 'Persisted architecture snapshot header with per-view node and edge counts.',
     unit: 'record',
     direction: 'neutral',
     computation: {
-      evidence: "Latest architecture snapshot's selected C4 view with nodes and relationships.",
+      evidence: 'Persisted architecture snapshot metadata and its C4 views.',
       formula:
-        'Counts containers, edges, orphan nodes, average edge confidence, most-connected node, and hub node.',
-      notation:
-        'summary = {containers = |nodes|, edges = |edges|, avg_confidence = mean(confidence), orphans, most_connected = argmax(in_degree), hub = argmax(out_degree)}',
+        'Resolves the requested (or latest) snapshot and returns its metadata plus the node and edge counts for each view.',
+      notation: 'summary = {snapshot_id, generated_at, project, branch, commit_count, views}',
     },
     shape: 'record',
     visibility: 'public',
@@ -1502,7 +1510,6 @@ export const METRIC_CATALOG = {
     visibility: 'public',
     status: 'active',
     surfaces: {
-      cli: ['issues fetch'],
       rest: ['/api/metrics/issues'],
       mcp: ['smm_get_issue_metrics'],
     },
@@ -1535,8 +1542,9 @@ export const METRIC_CATALOG = {
       evidence:
         'Successful deployment-target jobs (configured pipeline plus job) per day/week/month.',
       formula:
-        'Counts successful target jobs per period and returns the latest period count per target; missing intervals are zero-filled.',
-      notation: 'frequency(p, target) = |{job: target ∧ success ∧ completed_at ∈ p}|',
+        'Counts successful target jobs per period, zero-fills missing intervals, and returns the latest period count for each configured deployment target.',
+      notation:
+        'frequency(p, target) = |{job: target ∧ success ∧ completed_at ∈ p}|; value(target) = latest(p)',
     },
     shape: 'series',
     visibility: 'public',
@@ -1557,8 +1565,8 @@ export const METRIC_CATALOG = {
       evidence:
         'Successful deployment-target runs (configured pipeline plus job) with head commit and job completion timestamps.',
       formula:
-        'For each successful deployment, computes minutes from the head commit timestamp to the target job completion, then aggregates with the selected method.',
-      notation: 'lead_time(target) = method(deploy_job.completed_at − run.commit_timestamp)',
+        'For each deployment target, computes the average minutes from the head commit timestamp to the target job completion and returns one evaluation per target.',
+      notation: 'lead_time(target) = mean(deploy_job.completed_at − run.commit_timestamp)',
     },
     shape: 'scalar',
     visibility: 'public',
@@ -1572,14 +1580,14 @@ export const METRIC_CATALOG = {
   'pipeline-duration': {
     namespace: 'eh',
     label: 'Pipeline duration',
-    description: 'Average pipeline run duration.',
+    description: 'Average pipeline run duration for each deployment target or across all runs.',
     unit: 'minutes',
     direction: 'lower_is_better',
     computation: {
       evidence: 'Pipeline runs with job start/completion timestamps.',
       formula:
-        'Aggregates run duration (max job completion minus min job start) with the selected method and returns the value in minutes.',
-      notation: 'duration = method(max(job.completed_at) − min(job.started_at))',
+        'Aggregates run duration (max job completion minus min job start) using the average method and returns the value in minutes.',
+      notation: 'duration = mean(max(job.completed_at) − min(job.started_at))',
     },
     shape: 'scalar',
     visibility: 'public',
@@ -1593,8 +1601,9 @@ export const METRIC_CATALOG = {
   'failure-rate': {
     namespace: 'eh',
     label: 'Failure rate',
-    description: 'Percentage of failed pipeline runs.',
-    unit: 'percent',
+    description:
+      'Percentage of failed pipeline runs for each configured deployment target, or across all runs when no target is configured.',
+    unit: '%',
     direction: 'lower_is_better',
     computation: {
       evidence: 'Pipeline runs with conclusion values.',
@@ -1635,7 +1644,7 @@ export const METRIC_CATALOG = {
     namespace: 'eh',
     label: 'Duplication',
     description: 'Duplicated lines density reported by SonarQube.',
-    unit: 'percent',
+    unit: '%',
     direction: 'lower_is_better',
     computation: {
       evidence: 'SonarQube duplicated_lines_density measure.',
@@ -1655,7 +1664,7 @@ export const METRIC_CATALOG = {
     namespace: 'eh',
     label: 'Coverage',
     description: 'Line coverage reported by SonarQube.',
-    unit: 'percent',
+    unit: '%',
     direction: 'higher_is_better',
     computation: {
       evidence: 'SonarQube coverage measure.',
@@ -1674,14 +1683,14 @@ export const METRIC_CATALOG = {
   'review-time': {
     namespace: 'eh',
     label: 'Review time',
-    description: 'Average time from change request creation to review.',
+    description: 'Average time from change request creation to merge or close.',
     unit: 'days',
     direction: 'lower_is_better',
     computation: {
       evidence:
         'Merged or closed change requests with created and merged/closed timestamps, grouped by author.',
       formula:
-        "Computes each author's average review days, then averages those author values into one score, rounded to two decimals.",
+        "Computes each author's average review days across every author, then averages those author values into one score, rounded to two decimals.",
       notation: 'value = mean(review_days(author))',
     },
     shape: 'scalar',
@@ -1717,7 +1726,7 @@ export const METRIC_CATALOG = {
     namespace: 'eh',
     label: 'Pair programming',
     description: 'Pairing index across analyzed commits.',
-    unit: 'percent',
+    unit: '%',
     direction: 'higher_is_better',
     computation: {
       evidence: 'Git commits with co-authors and changed files.',
@@ -1737,7 +1746,7 @@ export const METRIC_CATALOG = {
     namespace: 'eh',
     label: 'Knowledge distribution',
     description: 'Share of touched lines not owned by the top contributor.',
-    unit: 'percent',
+    unit: '%',
     direction: 'higher_is_better',
     computation: {
       evidence: 'CodeMaat entity ownership with author, added, and deleted lines.',
@@ -1778,7 +1787,7 @@ export const METRIC_CATALOG = {
     namespace: 'eh',
     label: 'Ownership',
     description: 'Share of touched lines owned by the top contributor.',
-    unit: 'percent',
+    unit: '%',
     direction: 'lower_is_better',
     computation: {
       evidence: 'CodeMaat entity ownership with author, added, and deleted lines.',

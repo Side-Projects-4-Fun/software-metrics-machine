@@ -168,6 +168,15 @@ export interface PipelineSummaryResponse {
   } | null;
   in_progress: number;
   queued: number;
+  successful_runs: number;
+  failed_runs: number;
+  cancelled_runs: number;
+  skipped_runs: number;
+  timed_out_runs: number;
+  success_rate: number;
+  value: number;
+  value_formatted: string;
+  method: string;
 }
 
 export type PipelineByStatusResponse = Array<{ status: string; count: number }>;

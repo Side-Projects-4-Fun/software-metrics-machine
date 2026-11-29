@@ -13,6 +13,7 @@ const NON_METRIC_CLI_COMMANDS = new Set<string>([
   'change-requests fetch-comments',
   'code codemaat-fetch',
   'code fetch-commits',
+  'issues fetch',
   'issues fetch-comments',
   'pipelines fetch',
   'pipelines fetch-jobs',

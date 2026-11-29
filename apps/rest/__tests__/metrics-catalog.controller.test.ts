@@ -20,7 +20,7 @@ describe('MetricsCatalogController', () => {
     const response = controller.list();
     const reviewTime = response.result.find((entry) => entry.id === 'cr-review-time');
 
-    expect(reviewTime?.target?.description).toBe('< 24 hours');
+    expect(reviewTime?.target?.description).toBe('< 1 day');
     expect(reviewTime?.sources).toHaveLength(2);
     expect(reviewTime?.sources?.[0].url).toContain('accelerate');
   });

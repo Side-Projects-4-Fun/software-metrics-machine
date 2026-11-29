@@ -1234,19 +1234,19 @@ export const ENGINEERING_HEALTH_CATEGORIES = [
 
 export const ENGINEERING_HEALTH_METRICS = [
   { id: 'deployment-frequency', category: 'delivery', label: 'Deployment frequency' },
-  { id: 'lead-time', category: 'delivery', label: 'Lead time for changes' },
+  { id: 'lead-time', category: 'delivery', label: 'Lead time' },
   { id: 'pipeline-duration', category: 'delivery', label: 'Pipeline duration' },
-  { id: 'failure-rate', category: 'delivery', label: 'Change failure rate' },
-  { id: 'complexity', category: 'quality', label: 'Cognitive complexity' },
-  { id: 'duplication', category: 'quality', label: 'Code duplication' },
-  { id: 'coverage', category: 'quality', label: 'Test coverage' },
+  { id: 'failure-rate', category: 'delivery', label: 'Failure rate' },
+  { id: 'complexity', category: 'quality', label: 'Complexity' },
+  { id: 'duplication', category: 'quality', label: 'Duplication' },
+  { id: 'coverage', category: 'quality', label: 'Coverage' },
   { id: 'review-time', category: 'collaboration', label: 'Review time' },
   { id: 'review-participation', category: 'collaboration', label: 'Review participation' },
-  { id: 'pair-programming', category: 'collaboration', label: 'Pair programming index' },
+  { id: 'pair-programming', category: 'collaboration', label: 'Pair programming' },
   { id: 'knowledge-distribution', category: 'collaboration', label: 'Knowledge distribution' },
-  { id: 'coupling', category: 'architecture', label: 'File coupling' },
-  { id: 'ownership', category: 'architecture', label: 'Code ownership' },
-  { id: 'components', category: 'architecture', label: 'Component structure' },
+  { id: 'coupling', category: 'architecture', label: 'Coupling' },
+  { id: 'ownership', category: 'architecture', label: 'Ownership' },
+  { id: 'components', category: 'architecture', label: 'Components' },
 ] as const;
 
 export type EngineeringHealthMetricCatalogEntry = {

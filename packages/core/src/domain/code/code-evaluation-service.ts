@@ -11,7 +11,57 @@ export function calculateCrapScore(complexity: number, coverage: number): number
   return Math.round(rawScore * 10) / 10;
 }
 
+export interface CrapComponentMeasure {
+  key: string;
+  name: string;
+  type?: string;
+  qualifier?: string;
+  measures: Array<{
+    metric?: string;
+    name?: string;
+    value: string | number;
+  }>;
+}
+
+export interface CrapMetricEntry {
+  name: string;
+  complexity: number;
+  coverage: number;
+  crap: number;
+}
+
+function crapMeasureValue(measures: CrapComponentMeasure['measures'], metric: string): number {
+  const measure = measures.find((item) => item.metric === metric || item.name === metric);
+  const numeric = Number(measure?.value ?? 0);
+  return Number.isFinite(numeric) ? numeric : 0;
+}
+
+function isFileComponent(component: CrapComponentMeasure): boolean {
+  const componentType = component.type || component.qualifier;
+  return !componentType || componentType === 'FIL';
+}
+
+export function toCrapMetrics(components: CrapComponentMeasure[]): CrapMetricEntry[] {
+  return components
+    .filter(isFileComponent)
+    .map((component) => {
+      const complexity = crapMeasureValue(component.measures, 'complexity');
+      const coverage = crapMeasureValue(component.measures, 'coverage');
+      return {
+        name: component.name || component.key,
+        complexity,
+        coverage,
+        crap: calculateCrapScore(complexity, coverage),
+      };
+    })
+    .filter((entry) => entry.complexity > 0);
+}
+
 export class CodeEvaluationService {
+  listCrapMetrics(components: CrapComponentMeasure[]): CrapMetricEntry[] {
+    return toCrapMetrics(components);
+  }
+
   evaluate(data: CodeDashboardData): CodeEvaluation {
     const rawSignals: Array<CodeEvaluationSignal | null> = [
       this.evaluateChurnHotspot(data),

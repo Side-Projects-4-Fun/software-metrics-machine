@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   DeploymentFrequencyMetric,
+  FailureRateMetric,
   LeadTimeMetric,
   PipelineDurationMetric,
 } from '../adapters/delivery';
@@ -232,5 +233,29 @@ describe('delivery engineering health metrics', () => {
 
     expect(result.value).toBeNull();
     expect(result.unit).toBe('minutes');
+  });
+
+  it('evaluates pipeline duration once when no deployment targets are configured', async () => {
+    const dependencies = buildDependencies();
+    dependencies.deploymentTargets = [];
+    const metric = new PipelineDurationMetric(dependencies);
+
+    const evaluations = await metric.evaluate({ current: { startDate: '2026-07-01' } });
+
+    expect(evaluations).toHaveLength(1);
+    expect(evaluations[0].scope).toBeUndefined();
+    expect(evaluations[0].value.value).toBe(9);
+  });
+
+  it('evaluates failure rate once when no deployment targets are configured', async () => {
+    const dependencies = buildDependencies();
+    dependencies.deploymentTargets = [];
+    const metric = new FailureRateMetric(dependencies);
+
+    const evaluations = await metric.evaluate({ current: { startDate: '2026-07-01' } });
+
+    expect(evaluations).toHaveLength(1);
+    expect(evaluations[0].scope).toBeUndefined();
+    expect(evaluations[0].value.value).toBe(50);
   });
 });

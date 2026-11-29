@@ -110,6 +110,22 @@ export class PipelinesService implements IPipelinesService {
     };
   }
 
+  async getRunsByStatus(
+    filters?: PipelineFilters
+  ): Promise<Array<{ status: string; count: number }>> {
+    const runs = await this.filterRuns(filters, false);
+    const grouped = new Map<string, number>();
+
+    for (const run of runs) {
+      const key = run.status || 'unknown';
+      grouped.set(key, (grouped.get(key) || 0) + 1);
+    }
+
+    return Array.from(grouped.entries())
+      .map(([status, count]) => ({ status, count }))
+      .sort((a, b) => b.count - a.count);
+  }
+
   async getDeploymentFrequency(
     interval: 'day' | 'week' | 'month',
     filters?: PipelineFilters
@@ -263,6 +279,8 @@ export class PipelinesService implements IPipelinesService {
     for (const run of runs) {
       const jobs = run.jobs || [];
       const workflowName = run.path;
+      const reruns = Math.max((run.runAttempt || 1) - 1, 0);
+      const runJobKeys = new Set<string>();
 
       for (const job of jobs) {
         const jobName = normalizeMatrixJobName(job.name);
@@ -289,7 +307,10 @@ export class PipelinesService implements IPipelinesService {
 
         const metrics = jobMetricsMap.get(key)!;
         metrics.totalRuns += 1;
-        metrics.rerunCount += Math.max((run.runAttempt || 1) - 1, 0);
+        if (!runJobKeys.has(key)) {
+          metrics.rerunCount += reruns;
+          runJobKeys.add(key);
+        }
 
         if (job.conclusion === 'success') {
           metrics.successCount += 1;
@@ -523,13 +544,13 @@ export class PipelinesService implements IPipelinesService {
     return this.configuration.getDeploymentFrequencyTargets();
   }
 
-  private async filterRuns(filters?: PipelineFilters): Promise<PipelineRun[]> {
+  private async filterRuns(filters?: PipelineFilters, includeJobs = true): Promise<PipelineRun[]> {
     if (!filters) {
-      return this.loadCachedWorkflowsWithJobs();
+      return this.pipelineRepository.loadPipelines({ includeJobs });
     }
 
     return await this.pipelineRepository.loadPipelines({
-      includeJobs: true,
+      includeJobs,
       startDate: filters.startDate,
       endDate: filters.endDate,
       weekends: filters.cleaning?.weekends,
@@ -707,9 +728,5 @@ export class PipelinesService implements IPipelinesService {
     } else {
       return this.tz.getMonthKey(date);
     }
-  }
-
-  private async loadCachedWorkflowsWithJobs(): Promise<PipelineRun[]> {
-    return this.pipelineRepository.loadPipelines();
   }
 }
