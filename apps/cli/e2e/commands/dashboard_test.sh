@@ -30,7 +30,17 @@ function test_dashboard_serve_starts_rest_and_webapp_servers() {
 
   dashboard_pid="$(cat "${pid_file}")"
 
-  sleep 5
+  local waited=0
+  while [[ "${waited}" -lt 30 ]]; do
+    if [[ -f "${log_file}" ]] && grep -q "Starting bundled dashboard services" "${log_file}"; then
+      break
+    fi
+    if ! kill -0 "${dashboard_pid}" 2>/dev/null; then
+      break
+    fi
+    sleep 1
+    waited=$((waited + 1))
+  done
 
   SMM_E2E_OUTPUT="$(<"${log_file}")"
   assert_smm_output_contains "Starting bundled dashboard services"
