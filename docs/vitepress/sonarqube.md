@@ -157,10 +157,9 @@ Then open the `SonarQube` tab. The dashboard includes:
 - **Maintainability Rating**: top-level maintainability score from the main component.
 - **Duplication Density**: duplicated lines density from the main component.
 - **SonarQube Measurements**: current metric values and historical measurement snapshots.
-- **Top N by Complexity**: components with the highest cyclomatic complexity.
-- **Top N by NLOC**: largest components by non-commented lines of code.
+- **Complexity Hotspots**: scatter/bubble chart where the horizontal axis is non-commented lines of code (NLOC) and the vertical axis is cyclomatic complexity, with bubble size following NLOC. Files in the upper-right are the largest and most complex, so they are the best refactoring candidates. Dashed lines mark the median NLOC and median complexity, only outliers are labelled, and the green/amber/red bands are prioritisation heuristics rather than SonarQube ratings. Click a bubble to open the file in SonarQube. Folder components are excluded and the chart plots at most 500 file components.
 - **Component Tree Metrics**: sortable component table with complexity, cognitive complexity, NLOC, coverage, and maintainability.
-- **Component Tree Metrics History**: historical component trends for file-level components.
+- **Component Tree Metrics History**: historical trends with one line per selected file. Use the `Complexity` / `Cognitive complexity` tabs to switch metric, search the file checklist, and note that the top five files are selected by default. Click a line to open that file and metric in SonarQube.
 
 Several cards include target info popovers with metric targets, explanations, and supporting sources. Component names,
 complexity, and cognitive complexity values link to SonarQube pages when `sonar_url` and `sonar_project` are configured.
@@ -170,7 +169,7 @@ Use filters for:
 - include patterns
 - ignore patterns
 - remove folders
-- top entries
+- top entries (bounds the Component Tree Metrics table and the history file list; the Complexity Hotspots chart plots all file components up to its 500-file cap)
 
 ### SonarQube dashboard filters
 

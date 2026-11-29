@@ -9,9 +9,3 @@ export interface SonarqubeComponentChartData {
   coverage: number;
   maintainabilityRating: number;
 }
-
-export interface SonarqubeTopMetricData {
-  name: string;
-  value: number;
-  componentKey?: string;
-}

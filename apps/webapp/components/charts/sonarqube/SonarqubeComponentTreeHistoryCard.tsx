@@ -1,6 +1,9 @@
 'use client';
 
+import type { ReactElement } from 'react';
 import { useMemo, useState } from 'react';
+import Box from '@mui/material/Box';
+import { Tab, Tabs, TextField } from '@mui/material';
 import {
   CartesianGrid,
   Legend,
@@ -29,7 +32,11 @@ type ComponentTreeHistoryEntry = {
   data: ComponentMeasure[];
 };
 
+type ActiveMetric = 'complexity' | 'cognitive_complexity';
+
 type ChartDataRow = Record<string, number | string | null> & { fetchedAt: string };
+
+const DEFAULT_VISIBLE_FILES = 5;
 
 const FILE_COLORS = [
   '#2563eb', '#16a34a', '#dc2626', '#9333ea', '#ca8a04',
@@ -88,19 +95,32 @@ function buildChartData(
   });
 }
 
+function defaultHiddenFileKeys(files: SonarqubeComponentChartData[]): Set<string> {
+  return new Set(files.slice(DEFAULT_VISIBLE_FILES).map((file) => file.key));
+}
+
 export default function SonarqubeComponentTreeHistoryCard({
   files,
   history,
 }: {
   files: SonarqubeComponentChartData[];
   history: ComponentTreeHistoryEntry[];
-}) {
+}): ReactElement {
   const { urlBuilder } = useLinkBuilder();
-  const [hiddenFileKeys, setHiddenFileKeys] = useState<Set<string>>(() => new Set());
+  const [activeMetric, setActiveMetric] = useState<ActiveMetric>('complexity');
+  const [search, setSearch] = useState('');
+  const [hiddenFileKeys, setHiddenFileKeys] = useState<Set<string>>(() =>
+    defaultHiddenFileKeys(files),
+  );
   const chartData = useMemo(() => buildChartData(history, files), [history, files]);
   const visibleFiles = files.filter((file) => !hiddenFileKeys.has(file.key));
+  const normalizedSearch = search.trim().toLowerCase();
+  const filteredFiles = files.filter((file) => {
+    const haystack = `${file.name} ${file.key}`.toLowerCase();
+    return haystack.includes(normalizedSearch);
+  });
 
-  function toggleFile(fileKey: string) {
+  function toggleFile(fileKey: string): void {
     setHiddenFileKeys((current) => {
       const next = new Set(current);
       if (next.has(fileKey)) {
@@ -112,7 +132,7 @@ export default function SonarqubeComponentTreeHistoryCard({
     });
   }
 
-  function openComponentMetricInSonarqube(componentKey: string, metric: string) {
+  function openComponentMetricInSonarqube(componentKey: string, metric: string): void {
     const url = urlBuilder.getSonarqubeComponentMeasuresUrl(componentKey, metric);
     if (url === '#') {
       return;
@@ -131,35 +151,65 @@ export default function SonarqubeComponentTreeHistoryCard({
           <CardTitle>Component Tree Metrics History</CardTitle>
           <TargetInfo metric="sq-complexity" />
         </div>
+        <Box sx={{ mt: 2 }}>
+          <Tabs
+            value={activeMetric}
+            onChange={(_event, value) => setActiveMetric(value as ActiveMetric)}
+            textColor="secondary"
+            indicatorColor="secondary"
+            aria-label="component history metric tabs"
+          >
+            <Tab value="complexity" label="Complexity" />
+            <Tab value="cognitive_complexity" label="Cognitive complexity" />
+          </Tabs>
+        </Box>
         <p className="mt-2 text-sm text-gray-600">
-          Complexity and cognitive complexity changes over time for the selected files. Click a
-          line to open that file and metric in SonarQube.
+          One line per selected file for the active metric. Use the tabs to switch between
+          complexity and cognitive complexity. The first 5 files are selected by default, and you can
+          search, toggle or reset the selection. Click a line to open that file and metric in
+          SonarQube.
         </p>
       </CardHeader>
       <CardContent>
         {chartData.length > 0 && files.length > 0 ? (
           <div className="space-y-4">
+            <TextField
+              size="small"
+              label="Search files"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
             <div className="flex flex-wrap items-center gap-2" aria-label="Toggle component files">
-              {files.map((file, index) => (
-                <label
-                  key={file.key}
-                  className="inline-flex h-8 max-w-full items-center gap-2 rounded-md border border-gray-200 bg-white px-3 text-sm font-medium text-gray-700 shadow-sm"
-                  title={file.name || file.key}
-                >
-                  <input
-                    type="checkbox"
-                    checked={!hiddenFileKeys.has(file.key)}
-                    onChange={() => toggleFile(file.key)}
-                    className="h-4 w-4 rounded border-gray-300"
-                  />
-                  <span
-                    aria-hidden="true"
-                    className="h-2.5 w-2.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: FILE_COLORS[index % FILE_COLORS.length] }}
-                  />
-                  <span className="truncate">{file.name || file.key}</span>
-                </label>
-              ))}
+              {filteredFiles.map((file) => {
+                const colorIndex = files.findIndex((item) => item.key === file.key);
+                return (
+                  <label
+                    key={file.key}
+                    className="inline-flex h-8 max-w-full items-center gap-2 rounded-md border border-gray-200 bg-white px-3 text-sm font-medium text-gray-700 shadow-sm"
+                    title={file.name || file.key}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={!hiddenFileKeys.has(file.key)}
+                      onChange={() => toggleFile(file.key)}
+                      className="h-4 w-4 rounded border-gray-300"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="h-2.5 w-2.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: FILE_COLORS[colorIndex % FILE_COLORS.length] }}
+                    />
+                    <span className="truncate">{file.name || file.key}</span>
+                  </label>
+                );
+              })}
+              <button
+                type="button"
+                onClick={() => setHiddenFileKeys(defaultHiddenFileKeys(files))}
+                className="h-8 rounded-md border border-gray-200 bg-white px-3 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50"
+              >
+                Select top 5
+              </button>
               <button
                 type="button"
                 onClick={() => setHiddenFileKeys(new Set())}
@@ -175,6 +225,9 @@ export default function SonarqubeComponentTreeHistoryCard({
                 Clear
               </button>
             </div>
+            <p className="text-xs text-gray-500">
+              Showing {visibleFiles.length} of {files.length} files.
+            </p>
 
             {visibleFiles.length > 0 ? (
               <ResponsiveContainer width="100%" height={420}>
@@ -190,40 +243,26 @@ export default function SonarqubeComponentTreeHistoryCard({
                   <YAxis />
                   <Tooltip />
                   <Legend />
-                  {visibleFiles.flatMap((file) => {
+                  {visibleFiles.map((file) => {
                     const colorIndex = files.findIndex((item) => item.key === file.key);
                     const color = FILE_COLORS[colorIndex % FILE_COLORS.length];
-                    const label = file.name || file.key;
 
-                    return [
+                    return (
                       <Line
-                        key={`${file.key}:complexity`}
+                        key={`${file.key}:${activeMetric}`}
                         type="monotone"
-                        dataKey={`${file.key}:complexity`}
-                        name={`${label} complexity`}
+                        dataKey={`${file.key}:${activeMetric}`}
+                        name={file.name || file.key}
                         stroke={color}
                         strokeWidth={2}
-                        dot={false}
-                        connectNulls
-                        onClick={() => openComponentMetricInSonarqube(file.key, 'complexity')}
-                        style={{ cursor: 'pointer' }}
-                      />,
-                      <Line
-                        key={`${file.key}:cognitive_complexity`}
-                        type="monotone"
-                        dataKey={`${file.key}:cognitive_complexity`}
-                        name={`${label} cognitive`}
-                        stroke={color}
-                        strokeWidth={2}
-                        strokeDasharray="5 5"
                         dot={false}
                         connectNulls
                         onClick={() =>
-                          openComponentMetricInSonarqube(file.key, 'cognitive_complexity')
+                          openComponentMetricInSonarqube(file.key, activeMetric)
                         }
                         style={{ cursor: 'pointer' }}
-                      />,
-                    ];
+                      />
+                    );
                   })}
                 </LineChart>
               </ResponsiveContainer>

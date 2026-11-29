@@ -1,7 +1,7 @@
 import { defaultFilters, parseDashboardFilters } from '@/components/filters/DashboardFilters';
 import { sonarqubeAPI } from '@/server/api';
 import { ensureArray } from '@/server/utils/chartData';
-import SonarqubeTopMetricCard from '@/components/charts/sonarqube/SonarqubeTopMetricCard';
+import SonarqubeComplexityHotspotsCard from '@/components/charts/sonarqube/SonarqubeComplexityHotspotsCard';
 import SonarqubeComponentTreeTableCard from '@/components/charts/sonarqube/SonarqubeComponentTreeTableCard';
 import SonarqubeComponentTreeHistoryCard from '@/components/charts/sonarqube/SonarqubeComponentTreeHistoryCard';
 import SonarqubeMeasurementsTabbedCard from '@/components/charts/sonarqube/SonarqubeMeasurementsTabbedCard';
@@ -111,16 +111,6 @@ export default async function SonarqubePage({
   const duplicationDensity = metricValue(mainComponentMeasures, 'duplicated_lines_density');
 
   const topEntries = filters.topEntries || 20;
-  const topComplexity = [...components]
-    .sort((a, b) => b.complexity - a.complexity)
-    .slice(0, topEntries)
-    .map((item) => ({ name: item.name, value: item.complexity, componentKey: item.key }));
-
-  const topNcloc = [...components]
-    .sort((a, b) => b.ncloc - a.ncloc)
-    .slice(0, topEntries)
-    .map((item) => ({ name: item.name, value: item.ncloc, componentKey: item.key }));
-
   const tableData = [...components]
     .sort((a, b) => b.complexity - a.complexity)
     .slice(0, topEntries);
@@ -128,6 +118,7 @@ export default async function SonarqubePage({
     const componentType = item.type || item.qualifier;
     return !componentType || componentType === 'FIL';
   });
+  const fileTrendKey = fileTrendData.map((item) => item.key).join('|');
 
   return (
     <div className="space-y-6">
@@ -164,28 +155,15 @@ export default async function SonarqubePage({
       </div>
       <SonarqubeMeasurementsTabbedCard measurements={measurements} history={measurementHistory} />
       <div className="grid grid-cols-1 gap-6">
-        <SonarqubeTopMetricCard
-          title={`Top ${topEntries} by Complexity`}
-          description="Highlights components with the highest cyclomatic complexity. Use this to prioritize simplification and refactoring."
-          data={topComplexity}
-          dataKeyLabel="Complexity"
-          color="#ef4444"
-          metric="sq-complexity"
-        />
-      </div>
-
-      <div className="grid grid-cols-1 gap-6">
-        <SonarqubeTopMetricCard
-          title={`Top ${topEntries} by NLOC`}
-          description="Shows the largest components by non-commented lines of code (NLOC). Larger components can carry higher maintenance risk."
-          data={topNcloc}
-          dataKeyLabel="NLOC"
-          color="#3b82f6"
-        />
+        <SonarqubeComplexityHotspotsCard data={components} />
       </div>
 
       <SonarqubeComponentTreeTableCard data={tableData} />
-      <SonarqubeComponentTreeHistoryCard files={fileTrendData} history={componentTreeHistory} />
+      <SonarqubeComponentTreeHistoryCard
+        key={fileTrendKey}
+        files={fileTrendData}
+        history={componentTreeHistory}
+      />
     </div>
   );
 }
