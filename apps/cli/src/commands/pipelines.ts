@@ -1,6 +1,8 @@
 import type { SmmCommand } from './smm-command';
-import type { PipelineDashboardRunsByItem, MetricMethod } from '@smmachine/core';
+import type { RunsByPeriod } from '@smmachine/core';
 import {
+  aggregateRunsByPeriod,
+  normalizeMetricMethod,
   parseMetricCleaningOptions,
   PipelineImplementation,
   PipelinesService,
@@ -11,6 +13,7 @@ import { formatDuration } from '@smmachine/utils';
 import { TimeZoneProvider } from '@smmachine/core/infrastructure/timezone-provider';
 import { DeploymentFrequencyService } from '@smmachine/core/domain/pipelines/services/deployment-frequency-service';
 import { resolveSavedFilterOptions } from './helpers/filter-helper';
+import { createOutlierPrinter } from './helpers/outliers';
 
 function createPipelineDependencies(command: SmmCommand): ReturnType<
   typeof PipelineFactory.create
@@ -79,23 +82,6 @@ function buildPipelineFilters(options: {
   };
 }
 
-const VALID_METRIC_METHODS: MetricMethod[] = [
-  'average',
-  'median',
-  'p75',
-  'p90',
-  'p95',
-  'min',
-  'max',
-];
-
-function normalizeMetricMethod(value?: string): MetricMethod {
-  const normalized = (value || 'average').toLowerCase();
-  return VALID_METRIC_METHODS.includes(normalized as MetricMethod)
-    ? (normalized as MetricMethod)
-    : 'average';
-}
-
 type CliOutlier = {
   value: number;
   timestamp: string;
@@ -119,87 +105,12 @@ function formatOutlierLine(outlier: CliOutlier): string {
   return `    - ${identity}: ${outlier.value.toFixed(2)} (${outlier.timestamp}, bounds ${outlier.lowerBound.toFixed(2)} - ${outlier.upperBound.toFixed(2)})`;
 }
 
-function printOutliers(screen: ReturnType<SmmCommand['getScreen']>, outliers?: CliOutlier[]): void {
-  if (!outliers || outliers.length === 0) {
-    return;
-  }
-
-  screen.printLine(`Outliers: ${outliers.length}`);
-  for (const outlier of outliers.slice(0, 10)) {
-    screen.printLine(formatOutlierLine(outlier));
-  }
-  if (outliers.length > 10) {
-    screen.printLine(`    ...and ${outliers.length - 10} more`);
-  }
-}
-
-type RunsByPeriod = 'day' | 'week' | 'month';
-
-function toPeriodKey(inputPeriod: string, period: RunsByPeriod): string {
-  if (period === 'day') {
-    return inputPeriod;
-  }
-
-  const date = new Date(inputPeriod);
-  if (Number.isNaN(date.getTime())) {
-    return inputPeriod;
-  }
-
-  if (period === 'month') {
-    const year = date.getUTCFullYear();
-    const month = String(date.getUTCMonth() + 1).padStart(2, '0');
-    return `${year}-${month}`;
-  }
-
-  const utcDate = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
-  const dayOfWeek = utcDate.getUTCDay() || 7;
-  utcDate.setUTCDate(utcDate.getUTCDate() + 4 - dayOfWeek);
-  const isoYear = utcDate.getUTCFullYear();
-  const firstDay = new Date(Date.UTC(isoYear, 0, 1));
-  const week = Math.ceil(((utcDate.getTime() - firstDay.getTime()) / 86400000 + 1) / 7);
-  return `${isoYear}-W${String(week).padStart(2, '0')}`;
-}
-
-function aggregateRunsByPeriod(
-  metrics: PipelineDashboardRunsByItem[],
-  requestedPeriod?: string
-): PipelineDashboardRunsByItem[] {
-  const period = (requestedPeriod || 'week') as RunsByPeriod;
-  if (period === 'day') {
-    return metrics;
-  }
-
-  const grouped = new Map<string, number>();
-
-  for (const item of metrics) {
-    const normalizedPeriod = toPeriodKey(item.period, period);
-    const key = `${normalizedPeriod}||${item.workflow}`;
-    grouped.set(key, (grouped.get(key) || 0) + item.runs);
-  }
-
-  return Array.from(grouped.entries())
-    .map(([key, runs]) => {
-      const [normalizedPeriod, workflow] = key.split('||');
-      return {
-        period: normalizedPeriod,
-        workflow,
-        runs,
-      };
-    })
-    .sort((a, b) => {
-      const periodComparison = a.period.localeCompare(b.period);
-      if (periodComparison !== 0) {
-        return periodComparison;
-      }
-      return a.workflow.localeCompare(b.workflow);
-    });
-}
-
 export function createPipelinesCommands(program: SmmCommand): void {
   const pipelinesGroup = program
     .subcommand('pipelines')
     .description('Pipeline/workflow operations');
   const screen = program.getScreen();
+  const printOutliers = createOutlierPrinter<CliOutlier>(screen, formatOutlierLine);
 
   pipelinesGroup
     .subcommand('fetch')
@@ -392,7 +303,7 @@ export function createPipelinesCommands(program: SmmCommand): void {
             );
             screen.printLine(`Min Duration: ${formatDuration(item.min_duration, 'minutes')}`);
             screen.printLine(`Max Duration: ${formatDuration(item.max_duration, 'minutes')}`);
-            printOutliers(screen, item.outliers);
+            printOutliers(item.outliers);
             screen.printLine('');
           });
         }
@@ -421,13 +332,13 @@ export function createPipelinesCommands(program: SmmCommand): void {
         const filters = buildPipelineFilters(merged);
         const dashboard = await pipelineImplementation.dashboard(filters);
 
-        const metrics = aggregateRunsByPeriod(dashboard.runs_by, options.period);
+        const metrics = aggregateRunsByPeriod(dashboard.runs_by, options.period as RunsByPeriod);
         if (options.output === 'json') {
           screen.printLine(JSON.stringify(metrics, null, 2));
         } else {
           screen.printLine('\n=== Pipeline Runs by Period ===\n');
           screen.printLine(`Period: ${options.period}`);
-          metrics.forEach((item: PipelineDashboardRunsByItem) => {
+          metrics.forEach((item) => {
             screen.printLine(
               `Period: ${item.period} | Total Runs: ${item.runs} | Pipeline: ${item.workflow}`
             );
@@ -481,7 +392,7 @@ export function createPipelinesCommands(program: SmmCommand): void {
             screen.printLine(`Success rate: ${item.success_rate}%`);
             screen.printLine(`Failure rate: ${item.failure_rate}%`);
             screen.printLine(`Average Duration Minutes: ${formatDuration(item.value, 'minutes')}`);
-            printOutliers(screen, item.outliers);
+            printOutliers(item.outliers);
             screen.printLine(`Failure count: ${item.failure_count}`);
             screen.printLine('\n\n');
           });
@@ -536,7 +447,7 @@ export function createPipelinesCommands(program: SmmCommand): void {
             screen.printLine(
               `${metricMethod.charAt(0).toUpperCase() + metricMethod.slice(1)} Execution Time: ${formatDuration(item.value, 'minutes')}`
             );
-            printOutliers(screen, item.outliers);
+            printOutliers(item.outliers);
           });
         }
       } catch (error) {
@@ -590,7 +501,7 @@ export function createPipelinesCommands(program: SmmCommand): void {
             screen.printLine(
               `Execution Time: ${formatDuration(item.value, 'minutes')} (${item.count} executions, method: ${metricMethod})`
             );
-            printOutliers(screen, item.outliers);
+            printOutliers(item.outliers);
             screen.printLine('');
           });
         }

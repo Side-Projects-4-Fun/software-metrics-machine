@@ -30,7 +30,7 @@ function decodeProject(project: string): string {
   return decodeURIComponent(project);
 }
 
-function jsonResource(uri: string, value: JsonValue): ResourceReadResult {
+function jsonResource(uri: string, value: unknown): ResourceReadResult {
   return {
     contents: [
       {
@@ -309,7 +309,7 @@ export async function readResource(uri: string): Promise<ResourceReadResult> {
     const result = jsonResource(uri, {
       categories: ['delivery', 'quality', 'collaboration', 'architecture'],
       metrics: listEngineeringHealthMetricCatalog(),
-    } as unknown as JsonValue);
+    });
     resourceLogger.debug(`Read resource ${uri} in ${Date.now() - resourceStartedAt}ms`);
     return result;
   }
@@ -342,7 +342,7 @@ export async function readResource(uri: string): Promise<ResourceReadResult> {
   const reader = createMcpMetricsReader({ project: projectName });
 
   if (resourceType === 'report') {
-    const result = jsonResource(uri, (await reader.getFullReport()) as JsonValue);
+    const result = jsonResource(uri, await reader.getFullReport());
     resourceLogger.debug(`Read resource ${uri} in ${Date.now() - resourceStartedAt}ms`);
     return result;
   }
@@ -350,95 +350,86 @@ export async function readResource(uri: string): Promise<ResourceReadResult> {
   if (resourceType === 'engineering-health') {
     const result = jsonResource(
       uri,
-      (await reader.getEngineeringHealthEvaluation({ project: projectName })) as JsonValue
+      await reader.getEngineeringHealthEvaluation({ project: projectName })
     );
     resourceLogger.debug(`Read resource ${uri} in ${Date.now() - resourceStartedAt}ms`);
     return result;
   }
 
   if (resourceType === 'dora') {
-    const result = jsonResource(
-      uri,
-      (await reader.getDoraMetrics({ project: projectName })) as JsonValue
-    );
+    const result = jsonResource(uri, await reader.getDoraMetrics({ project: projectName }));
     resourceLogger.debug(`Read resource ${uri} in ${Date.now() - resourceStartedAt}ms`);
     return result;
   }
 
   if (resourceType === 'evaluation/change-requests') {
-    const result = jsonResource(uri, (await reader.evaluateChangeRequests()) as JsonValue);
+    const result = jsonResource(uri, await reader.evaluateChangeRequests());
     resourceLogger.debug(`Read resource ${uri} in ${Date.now() - resourceStartedAt}ms`);
     return result;
   }
 
   if (resourceType === 'evaluation/pipelines') {
-    const result = jsonResource(uri, (await reader.evaluatePipelines()) as JsonValue);
+    const result = jsonResource(uri, await reader.evaluatePipelines());
     resourceLogger.debug(`Read resource ${uri} in ${Date.now() - resourceStartedAt}ms`);
     return result;
   }
 
   if (resourceType === 'evaluation/code') {
-    const result = jsonResource(uri, (await reader.evaluateCode()) as JsonValue);
+    const result = jsonResource(uri, await reader.evaluateCode());
     resourceLogger.debug(`Read resource ${uri} in ${Date.now() - resourceStartedAt}ms`);
     return result;
   }
 
   if (resourceType === 'evaluation/quality') {
-    const result = jsonResource(uri, (await reader.evaluateQuality()) as JsonValue);
+    const result = jsonResource(uri, await reader.evaluateQuality());
     resourceLogger.debug(`Read resource ${uri} in ${Date.now() - resourceStartedAt}ms`);
     return result;
   }
 
   if (resourceType === 'evaluation/architecture') {
-    const result = jsonResource(
-      uri,
-      (await reader.evaluateArchitecture({ project: projectName })) as JsonValue
-    );
+    const result = jsonResource(uri, await reader.evaluateArchitecture({ project: projectName }));
     resourceLogger.debug(`Read resource ${uri} in ${Date.now() - resourceStartedAt}ms`);
     return result;
   }
 
   if (resourceType === 'big-o') {
-    const result = jsonResource(uri, (await reader.listBigOFiles()) as JsonValue);
+    const result = jsonResource(uri, await reader.listBigOFiles());
     resourceLogger.debug(`Read resource ${uri} in ${Date.now() - resourceStartedAt}ms`);
     return result;
   }
 
   if (resourceType === 'health-check') {
-    const result = jsonResource(uri, (await reader.healthCheck()) as JsonValue);
+    const result = jsonResource(uri, await reader.healthCheck());
     resourceLogger.debug(`Read resource ${uri} in ${Date.now() - resourceStartedAt}ms`);
     return result;
   }
 
   if (resourceType === 'architecture/summary') {
-    const result = jsonResource(uri, (await reader.getArchitectureSummary()) as JsonValue);
+    const result = jsonResource(uri, await reader.getArchitectureSummary());
     resourceLogger.debug(`Read resource ${uri} in ${Date.now() - resourceStartedAt}ms`);
     return result;
   }
 
   if (resourceType === 'pipeline-dashboard') {
-    const result = jsonResource(
-      uri,
-      (await reader.getPipelineDashboard({ project: projectName })) as JsonValue
-    );
+    const result = jsonResource(uri, await reader.getPipelineDashboard({ project: projectName }));
     resourceLogger.debug(`Read resource ${uri} in ${Date.now() - resourceStartedAt}ms`);
     return result;
   }
 
   if (resourceType === 'saved-filters') {
-    const result = jsonResource(uri, (await reader.listSavedFilters()) as JsonValue);
+    const result = jsonResource(uri, await reader.listSavedFilters());
     resourceLogger.debug(`Read resource ${uri} in ${Date.now() - resourceStartedAt}ms`);
     return result;
   }
 
   if (resourceType === 'sonarqube/measurements') {
-    const result = jsonResource(uri, (await reader.getSonarqubeMeasurements()) as JsonValue);
+    const result = jsonResource(uri, await reader.getSonarqubeMeasurements());
     resourceLogger.debug(`Read resource ${uri} in ${Date.now() - resourceStartedAt}ms`);
     return result;
   }
 
   if (resourceType === 'sonarqube/measurements/history') {
-    const result = jsonResource(uri, (await reader.getSonarqubeMeasurementsHistory()) as JsonValue);
+    const result = jsonResource(uri, await reader.getSonarqubeMeasurementsHistory());
     resourceLogger.debug(`Read resource ${uri} in ${Date.now() - resourceStartedAt}ms`);
     return result;
   }
@@ -446,7 +437,7 @@ export async function readResource(uri: string): Promise<ResourceReadResult> {
   if (resourceType === 'sonarqube/component-tree') {
     const result = jsonResource(
       uri,
-      (await reader.getSonarqubeComponentTree({ project: projectName })) as JsonValue
+      await reader.getSonarqubeComponentTree({ project: projectName })
     );
     resourceLogger.debug(`Read resource ${uri} in ${Date.now() - resourceStartedAt}ms`);
     return result;
@@ -455,16 +446,13 @@ export async function readResource(uri: string): Promise<ResourceReadResult> {
   if (resourceType === 'sonarqube/component-tree/history') {
     const result = jsonResource(
       uri,
-      (await reader.getSonarqubeComponentTreeHistory({ project: projectName })) as JsonValue
+      await reader.getSonarqubeComponentTreeHistory({ project: projectName })
     );
     resourceLogger.debug(`Read resource ${uri} in ${Date.now() - resourceStartedAt}ms`);
     return result;
   }
 
-  const snapshotsResult = jsonResource(
-    uri,
-    (await reader.listArchitectureSnapshots()) as JsonValue
-  );
+  const snapshotsResult = jsonResource(uri, await reader.listArchitectureSnapshots());
   resourceLogger.debug(`Read resource ${uri} in ${Date.now() - resourceStartedAt}ms`);
   return snapshotsResult;
 }

@@ -1,4 +1,5 @@
 import type { Logger } from '@smmachine/utils';
+import type { SonarqubeComponentMeasure } from '../../../providers/sonarqube/types';
 import type { SonarqubeRepository } from '../../../providers/sonarqube/repositories/sonarqube-repository';
 
 export interface QualityFilters {
@@ -17,7 +18,10 @@ export class SonarQubeService {
     private logger: Logger
   ) {}
 
-  async getQualityMetrics(_filters?: unknown): Promise<unknown> {
+  async getQualityMetrics(
+    filters?: QualityFilters | string[]
+  ): Promise<SonarqubeComponentMeasure | null> {
+    void filters;
     this.logger.info('Fetching SonarQube quality metrics...');
     try {
       return await this.sonarqubeRepository.loadAll();

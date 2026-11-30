@@ -16,6 +16,7 @@ import {
   PipelineFactory,
   PipelineImplementation,
   PipelinesService,
+  aggregateRunsByPeriod,
   ChangeRequestEvaluationService,
   ChangeRequestsService,
   ChangeRequestFactory,
@@ -32,9 +33,16 @@ import {
   type EngineeringHealthEvaluationInput,
   type EngineeringHealthMetricCategory,
   type EngineeringHealthMetricId,
+  type ICodeMetricsRepository,
+  type IPairingIndexService,
+  type IssuesDependencies,
   type PipelineDashboard,
-  type PipelineDashboardRunsByItem,
   type PipelineFilters,
+  type PipelineFiltersRepository,
+  type ReportEntry,
+  type RunsByPeriod,
+  type SavedFilterEntry,
+  type SonarqubeRepository,
   type ChangeRequestDashboardData,
   type ChangeRequestFilters,
   type SonarqubeDashboardData,
@@ -103,6 +111,90 @@ type CodeMetricFilters = MetricFilters & {
 type IssueMetricFilters = MetricFilters & {
   status?: string;
 };
+
+type DeploymentMetricsResponse = {
+  pipelineMetrics: Awaited<ReturnType<PipelinesService['getMetrics']>>;
+  deploymentFrequency: Awaited<
+    ReturnType<PipelinesService['getDeploymentFrequencyWithAllIntervals']>
+  >;
+  jobMetrics: Awaited<ReturnType<PipelinesService['getJobMetrics']>>;
+};
+
+type CodeMetricsResponse = {
+  pairingIndex: Awaited<ReturnType<IPairingIndexService['getPairingIndex']>>;
+  codeChurn: Awaited<ReturnType<ICodeMetricsRepository['getCodeChurn']>>;
+  fileCoupling: Awaited<ReturnType<ICodeMetricsRepository['getFileCoupling']>>;
+};
+
+type IssueMetricsResponse = {
+  provider: IssuesDependencies['provider'];
+  totalIssues: number;
+  issues: Awaited<ReturnType<IssuesDependencies['issuesRepository']['getIssues']>>;
+};
+
+type FullReportResponse = {
+  timestamp: string;
+  changeRequests: Awaited<ReturnType<ChangeRequestsService['getMetrics']>>;
+  deployment: DeploymentMetricsResponse;
+  code: CodeMetricsResponse;
+  issues: IssueMetricsResponse;
+  quality: Awaited<ReturnType<SonarQubeService['getQualityMetrics']>>;
+  filters: MetricFilters;
+};
+
+type DoraMetricsResponse = {
+  timestamp: string;
+  deploymentFrequency: Awaited<
+    ReturnType<PipelinesService['getDeploymentFrequencyWithAllIntervals']>
+  >;
+  doraRating: string;
+  leadTime: Awaited<ReturnType<PipelineImplementation['getLeadTime']>>;
+  pipelineMetrics: Awaited<ReturnType<PipelinesService['getMetrics']>>;
+  jobMetrics: Awaited<ReturnType<PipelinesService['getJobMetrics']>>;
+  filters: PipelineFilters;
+};
+
+type ArchitectureSnapshotSummary = Pick<
+  NonNullable<Awaited<ReturnType<ArchitectureService['getSnapshot']>>>,
+  'snapshotId' | 'generatedAt' | 'project' | 'branch' | 'commitCount'
+>;
+
+type ArchitectureViewResponse = {
+  view: Awaited<ReturnType<ArchitectureService['getView']>>;
+  snapshot: ArchitectureSnapshotSummary | null;
+};
+
+type ArchitectureSummaryResponse = ArchitectureSnapshotSummary & {
+  views: Array<{
+    level: ArchitectureViewLevel;
+    title: string;
+    nodes: number;
+    edges: number;
+  }>;
+};
+
+type ExportArchitectureViewResponse = {
+  view: NonNullable<Awaited<ReturnType<ArchitectureService['getView']>>>;
+  mermaid: string;
+};
+
+type ChangeRequestCommentsResponse =
+  | Awaited<ReturnType<ChangeRequestsService['getMetrics']>>
+  | Awaited<ReturnType<ChangeRequestsService['getMetricsByMonth']>>;
+
+type CodeChurnResponse =
+  | Awaited<ReturnType<ICodeMetricsRepository['getCodeChurn']>>
+  | { authorChurn: Awaited<ReturnType<CodemaatService['getAuthorChurn']>> };
+
+type SavedFiltersResponse = {
+  version: number;
+  filters: SavedFilterEntry[];
+  reports: ReportEntry[];
+};
+
+type ChangeRequestFilterOptionsResponse = Awaited<
+  ReturnType<ReturnType<typeof ChangeRequestFactory.createFilters>['loadOptions']>
+>;
 
 function createLogger(configuration: Configuration, name: string): Logger {
   return new Logger(name, {
@@ -179,64 +271,6 @@ function buildCodeChurnOptions(args: CodeHistoryArguments): CodeMaatChurnOptions
   };
 }
 
-type RunsByPeriod = 'day' | 'week' | 'month';
-
-function toPeriodKey(inputPeriod: string, period: RunsByPeriod): string {
-  if (period === 'day') {
-    return inputPeriod;
-  }
-
-  const date = new Date(inputPeriod);
-  if (Number.isNaN(date.getTime())) {
-    return inputPeriod;
-  }
-
-  if (period === 'month') {
-    const year = date.getUTCFullYear();
-    const month = String(date.getUTCMonth() + 1).padStart(2, '0');
-    return `${year}-${month}`;
-  }
-
-  const utcDate = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
-  const dayOfWeek = utcDate.getUTCDay() || 7;
-  utcDate.setUTCDate(utcDate.getUTCDate() + 4 - dayOfWeek);
-  const isoYear = utcDate.getUTCFullYear();
-  const firstDay = new Date(Date.UTC(isoYear, 0, 1));
-  const week = Math.ceil(((utcDate.getTime() - firstDay.getTime()) / 86400000 + 1) / 7);
-  return `${isoYear}-W${String(week).padStart(2, '0')}`;
-}
-
-function aggregateRunsByPeriod(
-  metrics: PipelineDashboardRunsByItem[],
-  requestedPeriod?: string
-): PipelineDashboardRunsByItem[] {
-  const period = (requestedPeriod || 'day') as RunsByPeriod;
-  if (period === 'day') {
-    return metrics;
-  }
-
-  const grouped = new Map<string, number>();
-
-  for (const item of metrics) {
-    const normalizedPeriod = toPeriodKey(item.period, period);
-    const key = `${normalizedPeriod}||${item.workflow}`;
-    grouped.set(key, (grouped.get(key) || 0) + item.runs);
-  }
-
-  return Array.from(grouped.entries())
-    .map(([key, runs]) => {
-      const [normalizedPeriod, workflow] = key.split('||');
-      return { period: normalizedPeriod, workflow, runs };
-    })
-    .sort((a, b) => {
-      const periodComparison = a.period.localeCompare(b.period);
-      if (periodComparison !== 0) {
-        return periodComparison;
-      }
-      return a.workflow.localeCompare(b.workflow);
-    });
-}
-
 function computeDoraRating(
   deploymentCounts: { daily_counts: number; weekly_counts: number; monthly_counts: number },
   period?: string
@@ -296,7 +330,9 @@ export class McpMetricsReader {
     return this.timeZoneProvider;
   }
 
-  async getChangeRequestMetrics(filters: MetricFilters): Promise<unknown> {
+  async getChangeRequestMetrics(
+    filters: MetricFilters
+  ): Promise<Awaited<ReturnType<ChangeRequestsService['getMetrics']>>> {
     return traceOperation(
       'getChangeRequestMetrics',
       {
@@ -321,7 +357,7 @@ export class McpMetricsReader {
     );
   }
 
-  async getDeploymentMetrics(filters: MetricFilters): Promise<unknown> {
+  async getDeploymentMetrics(filters: MetricFilters): Promise<DeploymentMetricsResponse> {
     return traceOperation(
       'getDeploymentMetrics',
       {
@@ -356,7 +392,7 @@ export class McpMetricsReader {
     );
   }
 
-  async getCodeMetrics(filters: CodeMetricFilters = {}): Promise<unknown> {
+  async getCodeMetrics(filters: CodeMetricFilters = {}): Promise<CodeMetricsResponse> {
     return traceOperation(
       'getCodeMetrics',
       {
@@ -398,7 +434,7 @@ export class McpMetricsReader {
     );
   }
 
-  async getIssueMetrics(filters: IssueMetricFilters = {}): Promise<unknown> {
+  async getIssueMetrics(filters: IssueMetricFilters = {}): Promise<IssueMetricsResponse> {
     return traceOperation(
       'getIssueMetrics',
       {
@@ -424,7 +460,9 @@ export class McpMetricsReader {
     );
   }
 
-  async getQualityMetrics(filters: MetricFilters = {}): Promise<unknown> {
+  async getQualityMetrics(
+    filters: MetricFilters = {}
+  ): Promise<Awaited<ReturnType<SonarQubeService['getQualityMetrics']>>> {
     return traceOperation(
       'getQualityMetrics',
       {
@@ -447,7 +485,7 @@ export class McpMetricsReader {
     );
   }
 
-  async getFullReport(filters: MetricFilters = {}): Promise<unknown> {
+  async getFullReport(filters: MetricFilters = {}): Promise<FullReportResponse> {
     return traceOperation(
       'getFullReport',
       {
@@ -480,7 +518,11 @@ export class McpMetricsReader {
     );
   }
 
-  async getEngineeringHealthEvaluation(args: EngineeringHealthArguments): Promise<unknown> {
+  async getEngineeringHealthEvaluation(
+    args: EngineeringHealthArguments
+  ): Promise<
+    Awaited<ReturnType<ReturnType<typeof createEngineeringHealthOrchestrator>['evaluate']>>
+  > {
     return traceOperation(
       'getEngineeringHealthEvaluation',
       {
@@ -539,7 +581,7 @@ export class McpMetricsReader {
     );
   }
 
-  async getDoraMetrics(args: DoraMetricsArguments): Promise<unknown> {
+  async getDoraMetrics(args: DoraMetricsArguments): Promise<DoraMetricsResponse> {
     return traceOperation(
       'getDoraMetrics',
       {
@@ -637,7 +679,9 @@ export class McpMetricsReader {
     );
   }
 
-  async listArchitectureSnapshots(): Promise<unknown> {
+  async listArchitectureSnapshots(): Promise<
+    Awaited<ReturnType<ArchitectureService['listSnapshots']>>
+  > {
     return traceOperation(
       'listArchitectureSnapshots',
       { project: this.configuration.githubRepository },
@@ -652,7 +696,7 @@ export class McpMetricsReader {
     );
   }
 
-  async getArchitectureView(args: ArchitectureViewArguments): Promise<unknown> {
+  async getArchitectureView(args: ArchitectureViewArguments): Promise<ArchitectureViewResponse> {
     return traceOperation(
       'getArchitectureView',
       {
@@ -690,7 +734,9 @@ export class McpMetricsReader {
     );
   }
 
-  async evaluateChangeRequests(filters: MetricFilters = {}): Promise<unknown> {
+  async evaluateChangeRequests(
+    filters: MetricFilters = {}
+  ): Promise<Awaited<ReturnType<ChangeRequestEvaluationService['evaluate']>>> {
     return traceOperation(
       'evaluateChangeRequests',
       {
@@ -781,7 +827,9 @@ export class McpMetricsReader {
     );
   }
 
-  async evaluatePipelines(filters: MetricFilters = {}): Promise<unknown> {
+  async evaluatePipelines(
+    filters: MetricFilters = {}
+  ): Promise<Awaited<ReturnType<PipelineEvaluationService['evaluate']>>> {
     return traceOperation(
       'evaluatePipelines',
       {
@@ -811,7 +859,9 @@ export class McpMetricsReader {
     );
   }
 
-  async evaluateCode(filters: CodeMetricFilters = {}): Promise<unknown> {
+  async evaluateCode(
+    filters: CodeMetricFilters = {}
+  ): Promise<Awaited<ReturnType<CodeEvaluationService['evaluate']>>> {
     return traceOperation(
       'evaluateCode',
       {
@@ -897,7 +947,7 @@ export class McpMetricsReader {
     );
   }
 
-  async evaluateQuality(): Promise<unknown> {
+  async evaluateQuality(): Promise<Awaited<ReturnType<SonarqubeEvaluationService['evaluate']>>> {
     return traceOperation(
       'evaluateQuality',
       { project: this.configuration.githubRepository },
@@ -958,7 +1008,9 @@ export class McpMetricsReader {
     );
   }
 
-  async evaluateArchitecture(args: ArchitectureViewArguments): Promise<unknown> {
+  async evaluateArchitecture(
+    args: ArchitectureViewArguments
+  ): Promise<Awaited<ReturnType<ArchitectureEvaluationService['evaluate']>>> {
     return traceOperation(
       'evaluateArchitecture',
       {
@@ -1047,7 +1099,7 @@ export class McpMetricsReader {
     ignorePatterns?: string;
     includePatterns?: string;
     limit?: number;
-  }): Promise<unknown> {
+  }): Promise<Awaited<ReturnType<BigOService['listFiles']>>> {
     return traceOperation(
       'listBigOFiles',
       { project: this.configuration.githubRepository },
@@ -1063,7 +1115,9 @@ export class McpMetricsReader {
     );
   }
 
-  async analyzeBigOFile(filePath: string): Promise<unknown> {
+  async analyzeBigOFile(
+    filePath: string
+  ): Promise<Awaited<ReturnType<BigOService['analyzeFile']>>> {
     return traceOperation(
       'analyzeBigOFile',
       { project: this.configuration.githubRepository, filePath },
@@ -1074,7 +1128,10 @@ export class McpMetricsReader {
     );
   }
 
-  async healthCheck(providerFilter?: string, maxGapDays?: number): Promise<unknown> {
+  async healthCheck(
+    providerFilter?: string,
+    maxGapDays?: number
+  ): Promise<Awaited<ReturnType<HealthCheckService['generateReport']>>> {
     return traceOperation(
       'healthCheck',
       { project: this.configuration.githubRepository, providerFilter, maxGapDays },
@@ -1089,14 +1146,14 @@ export class McpMetricsReader {
     );
   }
 
-  getVersion(): unknown {
+  getVersion(): { version: string; name: string } {
     return {
       version: getApplicationVersion(),
       name: 'software-metrics-machine',
     };
   }
 
-  async listChangeRequestFilterOptions(): Promise<unknown> {
+  async listChangeRequestFilterOptions(): Promise<ChangeRequestFilterOptionsResponse> {
     return traceOperation(
       'listChangeRequestFilterOptions',
       { project: this.configuration.githubRepository },
@@ -1110,7 +1167,9 @@ export class McpMetricsReader {
     );
   }
 
-  async listPipelineFilterOptions(): Promise<unknown> {
+  async listPipelineFilterOptions(): Promise<
+    Awaited<ReturnType<PipelineFiltersRepository['loadOptions']>>
+  > {
     return traceOperation(
       'listPipelineFilterOptions',
       { project: this.configuration.githubRepository },
@@ -1125,7 +1184,7 @@ export class McpMetricsReader {
     );
   }
 
-  async listCodeAuthors(): Promise<unknown> {
+  async listCodeAuthors(): Promise<string[]> {
     return traceOperation(
       'listCodeAuthors',
       { project: this.configuration.githubRepository },
@@ -1139,7 +1198,9 @@ export class McpMetricsReader {
     );
   }
 
-  async getChangeRequestSummary(args: ChangeRequestMetricsArguments): Promise<unknown> {
+  async getChangeRequestSummary(
+    args: ChangeRequestMetricsArguments
+  ): Promise<Awaited<ReturnType<ChangeRequestsService['getSummary']>>> {
     return traceOperation(
       'getChangeRequestSummary',
       {
@@ -1157,7 +1218,9 @@ export class McpMetricsReader {
     );
   }
 
-  async getChangeRequestThroughTime(args: ChangeRequestMetricsArguments): Promise<unknown> {
+  async getChangeRequestThroughTime(
+    args: ChangeRequestMetricsArguments
+  ): Promise<Awaited<ReturnType<ChangeRequestsService['getThroughTime']>>> {
     return traceOperation(
       'getChangeRequestThroughTime',
       {
@@ -1178,7 +1241,9 @@ export class McpMetricsReader {
     );
   }
 
-  async getChangeRequestByAuthor(args: ChangeRequestMetricsArguments): Promise<unknown> {
+  async getChangeRequestByAuthor(
+    args: ChangeRequestMetricsArguments
+  ): Promise<Awaited<ReturnType<ChangeRequestsService['getByAuthor']>>> {
     return traceOperation(
       'getChangeRequestByAuthor',
       {
@@ -1194,7 +1259,9 @@ export class McpMetricsReader {
     );
   }
 
-  async getChangeRequestReviewTime(args: ChangeRequestMetricsArguments): Promise<unknown> {
+  async getChangeRequestReviewTime(
+    args: ChangeRequestMetricsArguments
+  ): Promise<Awaited<ReturnType<ChangeRequestsService['getReviewTime']>>> {
     return traceOperation(
       'getChangeRequestReviewTime',
       {
@@ -1217,7 +1284,9 @@ export class McpMetricsReader {
     );
   }
 
-  async getChangeRequestOpenTime(args: ChangeRequestMetricsArguments): Promise<unknown> {
+  async getChangeRequestOpenTime(
+    args: ChangeRequestMetricsArguments
+  ): Promise<Awaited<ReturnType<ChangeRequestsService['getOpenTimeBy']>>> {
     return traceOperation(
       'getChangeRequestOpenTime',
       {
@@ -1240,7 +1309,9 @@ export class McpMetricsReader {
     );
   }
 
-  async getChangeRequestComments(args: ChangeRequestMetricsArguments): Promise<unknown> {
+  async getChangeRequestComments(
+    args: ChangeRequestMetricsArguments
+  ): Promise<ChangeRequestCommentsResponse> {
     return traceOperation(
       'getChangeRequestComments',
       {
@@ -1269,7 +1340,9 @@ export class McpMetricsReader {
     );
   }
 
-  async getChangeRequestCommentsByAuthor(args: ChangeRequestMetricsArguments): Promise<unknown> {
+  async getChangeRequestCommentsByAuthor(
+    args: ChangeRequestMetricsArguments
+  ): Promise<Awaited<ReturnType<ChangeRequestsService['getCommentsByAuthor']>>> {
     return traceOperation(
       'getChangeRequestCommentsByAuthor',
       {
@@ -1285,7 +1358,9 @@ export class McpMetricsReader {
     );
   }
 
-  async getChangeRequestFirstCommentTime(args: ChangeRequestMetricsArguments): Promise<unknown> {
+  async getChangeRequestFirstCommentTime(
+    args: ChangeRequestMetricsArguments
+  ): Promise<Awaited<ReturnType<ChangeRequestsService['getFirstCommentTime']>>> {
     return traceOperation(
       'getChangeRequestFirstCommentTime',
       {
@@ -1306,7 +1381,9 @@ export class McpMetricsReader {
     );
   }
 
-  async getChangeRequestMetricsByMonth(args: ChangeRequestMetricsArguments): Promise<unknown> {
+  async getChangeRequestMetricsByMonth(
+    args: ChangeRequestMetricsArguments
+  ): Promise<Awaited<ReturnType<ChangeRequestsService['getMetricsByMonth']>>> {
     return traceOperation(
       'getChangeRequestMetricsByMonth',
       {
@@ -1327,7 +1404,9 @@ export class McpMetricsReader {
     );
   }
 
-  async getChangeRequestMetricsByWeek(args: ChangeRequestMetricsArguments): Promise<unknown> {
+  async getChangeRequestMetricsByWeek(
+    args: ChangeRequestMetricsArguments
+  ): Promise<Awaited<ReturnType<ChangeRequestsService['getMetricsByWeek']>>> {
     return traceOperation(
       'getChangeRequestMetricsByWeek',
       {
@@ -1348,7 +1427,7 @@ export class McpMetricsReader {
     );
   }
 
-  async getPipelineDashboard(args: PipelineDashboardArguments): Promise<unknown> {
+  async getPipelineDashboard(args: PipelineDashboardArguments): Promise<PipelineDashboard> {
     return traceOperation(
       'getPipelineDashboard',
       {
@@ -1379,7 +1458,10 @@ export class McpMetricsReader {
         if (args.period && args.period !== 'day') {
           return {
             ...dashboard,
-            runs_by: aggregateRunsByPeriod(dashboard.runs_by, args.period),
+            runs_by: aggregateRunsByPeriod(
+              dashboard.runs_by,
+              (args.period as RunsByPeriod | undefined) ?? 'day'
+            ),
           };
         }
 
@@ -1388,7 +1470,9 @@ export class McpMetricsReader {
     );
   }
 
-  async getCodePairingIndex(args: CodeHistoryArguments): Promise<unknown> {
+  async getCodePairingIndex(
+    args: CodeHistoryArguments
+  ): Promise<Awaited<ReturnType<IPairingIndexService['getPairingIndex']>>> {
     return traceOperation(
       'getCodePairingIndex',
       {
@@ -1412,7 +1496,7 @@ export class McpMetricsReader {
     );
   }
 
-  async getCodeChurn(args: CodeHistoryArguments): Promise<unknown> {
+  async getCodeChurn(args: CodeHistoryArguments): Promise<CodeChurnResponse> {
     return traceOperation(
       'getCodeChurn',
       {
@@ -1444,7 +1528,9 @@ export class McpMetricsReader {
     );
   }
 
-  async getCodeChurnHistory(args: CodeHistoryArguments): Promise<unknown> {
+  async getCodeChurnHistory(
+    args: CodeHistoryArguments
+  ): Promise<Awaited<ReturnType<ICodeMetricsRepository['getCodeChurnHistory']>>> {
     return traceOperation(
       'getCodeChurnHistory',
       {
@@ -1462,7 +1548,9 @@ export class McpMetricsReader {
     );
   }
 
-  async getCodeCoupling(args: CodeEntityArguments): Promise<unknown> {
+  async getCodeCoupling(
+    args: CodeEntityArguments
+  ): Promise<Awaited<ReturnType<ICodeMetricsRepository['getFileCoupling']>>> {
     return traceOperation(
       'getCodeCoupling',
       { project: this.configuration.githubRepository },
@@ -1479,7 +1567,9 @@ export class McpMetricsReader {
     );
   }
 
-  async getCodeCouplingHistory(args: CodeEntityArguments): Promise<unknown> {
+  async getCodeCouplingHistory(
+    args: CodeEntityArguments
+  ): Promise<Awaited<ReturnType<ICodeMetricsRepository['getFileCouplingHistory']>>> {
     return traceOperation(
       'getCodeCouplingHistory',
       { project: this.configuration.githubRepository },
@@ -1496,7 +1586,9 @@ export class McpMetricsReader {
     );
   }
 
-  async getCodeLayeredCoupling(args: CodeEntityArguments): Promise<unknown> {
+  async getCodeLayeredCoupling(
+    args: CodeEntityArguments
+  ): Promise<Awaited<ReturnType<ICodeMetricsRepository['getLayeredCoupling']>>> {
     return traceOperation(
       'getCodeLayeredCoupling',
       { project: this.configuration.githubRepository },
@@ -1513,7 +1605,9 @@ export class McpMetricsReader {
     );
   }
 
-  async getCodeLayeredCouplingHistory(args: CodeEntityArguments): Promise<unknown> {
+  async getCodeLayeredCouplingHistory(
+    args: CodeEntityArguments
+  ): Promise<Awaited<ReturnType<ICodeMetricsRepository['getLayeredCouplingHistory']>>> {
     return traceOperation(
       'getCodeLayeredCouplingHistory',
       { project: this.configuration.githubRepository },
@@ -1530,7 +1624,9 @@ export class McpMetricsReader {
     );
   }
 
-  async getCodeEntityChurn(args: CodeEntityArguments): Promise<unknown> {
+  async getCodeEntityChurn(
+    args: CodeEntityArguments
+  ): Promise<Awaited<ReturnType<ICodeMetricsRepository['getEntityChurn']>>> {
     return traceOperation(
       'getCodeEntityChurn',
       { project: this.configuration.githubRepository },
@@ -1544,7 +1640,9 @@ export class McpMetricsReader {
     );
   }
 
-  async getCodeEntityChurnHistory(args: CodeEntityArguments): Promise<unknown> {
+  async getCodeEntityChurnHistory(
+    args: CodeEntityArguments
+  ): Promise<Awaited<ReturnType<ICodeMetricsRepository['getEntityChurnHistory']>>> {
     return traceOperation(
       'getCodeEntityChurnHistory',
       { project: this.configuration.githubRepository },
@@ -1558,7 +1656,9 @@ export class McpMetricsReader {
     );
   }
 
-  async getCodeEntityEffort(args: CodeEntityArguments): Promise<unknown> {
+  async getCodeEntityEffort(
+    args: CodeEntityArguments
+  ): Promise<Awaited<ReturnType<ICodeMetricsRepository['getEntityEffort']>>> {
     return traceOperation(
       'getCodeEntityEffort',
       { project: this.configuration.githubRepository },
@@ -1572,7 +1672,9 @@ export class McpMetricsReader {
     );
   }
 
-  async getCodeEntityEffortHistory(args: CodeEntityArguments): Promise<unknown> {
+  async getCodeEntityEffortHistory(
+    args: CodeEntityArguments
+  ): Promise<Awaited<ReturnType<ICodeMetricsRepository['getEntityEffortHistory']>>> {
     return traceOperation(
       'getCodeEntityEffortHistory',
       { project: this.configuration.githubRepository },
@@ -1586,7 +1688,9 @@ export class McpMetricsReader {
     );
   }
 
-  async getCodeEntityOwnership(args: CodeEntityArguments): Promise<unknown> {
+  async getCodeEntityOwnership(
+    args: CodeEntityArguments
+  ): Promise<Awaited<ReturnType<ICodeMetricsRepository['getEntityOwnership']>>> {
     return traceOperation(
       'getCodeEntityOwnership',
       { project: this.configuration.githubRepository, entity: args.entity },
@@ -1600,8 +1704,7 @@ export class McpMetricsReader {
         );
 
         if (args.entity) {
-          const records = ownership as Array<{ entity: string }>;
-          return records.filter((row) => row.entity.includes(args.entity!));
+          return ownership.filter((row) => row.entity.includes(args.entity!));
         }
 
         return ownership;
@@ -1609,7 +1712,9 @@ export class McpMetricsReader {
     );
   }
 
-  async getCodeEntityOwnershipHistory(args: CodeEntityArguments): Promise<unknown> {
+  async getCodeEntityOwnershipHistory(
+    args: CodeEntityArguments
+  ): Promise<Awaited<ReturnType<ICodeMetricsRepository['getEntityOwnershipHistory']>>> {
     return traceOperation(
       'getCodeEntityOwnershipHistory',
       { project: this.configuration.githubRepository },
@@ -1623,7 +1728,9 @@ export class McpMetricsReader {
     );
   }
 
-  async getSonarqubeComponentTree(args: SonarqubeComponentTreeArguments): Promise<unknown> {
+  async getSonarqubeComponentTree(
+    args: SonarqubeComponentTreeArguments
+  ): Promise<Awaited<ReturnType<SonarqubeRepository['loadComponentTree']>>> {
     return traceOperation(
       'getSonarqubeComponentTree',
       { project: this.configuration.githubRepository, component: args.component },
@@ -1637,7 +1744,9 @@ export class McpMetricsReader {
     );
   }
 
-  async getSonarqubeComponentTreeHistory(args: SonarqubeComponentTreeArguments): Promise<unknown> {
+  async getSonarqubeComponentTreeHistory(
+    args: SonarqubeComponentTreeArguments
+  ): Promise<Awaited<ReturnType<SonarqubeRepository['loadAllComponentTreeEntries']>>> {
     return traceOperation(
       'getSonarqubeComponentTreeHistory',
       { project: this.configuration.githubRepository, component: args.component },
@@ -1651,7 +1760,9 @@ export class McpMetricsReader {
     );
   }
 
-  async getSonarqubeMeasurements(): Promise<unknown> {
+  async getSonarqubeMeasurements(): Promise<
+    Awaited<ReturnType<SonarqubeRepository['loadMeasurements']>>
+  > {
     return traceOperation(
       'getSonarqubeMeasurements',
       { project: this.configuration.githubRepository },
@@ -1665,7 +1776,9 @@ export class McpMetricsReader {
     );
   }
 
-  async getSonarqubeMeasurementsHistory(): Promise<unknown> {
+  async getSonarqubeMeasurementsHistory(): Promise<
+    Awaited<ReturnType<SonarqubeRepository['loadAllMeasurementEntries']>>
+  > {
     return traceOperation(
       'getSonarqubeMeasurementsHistory',
       { project: this.configuration.githubRepository },
@@ -1679,7 +1792,7 @@ export class McpMetricsReader {
     );
   }
 
-  async getArchitectureSummary(snapshotId?: string): Promise<unknown> {
+  async getArchitectureSummary(snapshotId?: string): Promise<ArchitectureSummaryResponse | null> {
     return traceOperation(
       'getArchitectureSummary',
       { project: this.configuration.githubRepository, snapshotId },
@@ -1710,7 +1823,9 @@ export class McpMetricsReader {
     );
   }
 
-  async exportArchitectureView(args: ArchitectureViewArguments): Promise<unknown> {
+  async exportArchitectureView(
+    args: ArchitectureViewArguments
+  ): Promise<ExportArchitectureViewResponse | null> {
     return traceOperation(
       'exportArchitectureView',
       {
@@ -1739,7 +1854,7 @@ export class McpMetricsReader {
     );
   }
 
-  async listSavedFilters(args?: SavedFilterListArguments): Promise<unknown> {
+  async listSavedFilters(args?: SavedFilterListArguments): Promise<SavedFiltersResponse> {
     return traceOperation(
       'listSavedFilters',
       { project: this.configuration.githubRepository, section: args?.section },
@@ -1759,7 +1874,9 @@ export class McpMetricsReader {
     );
   }
 
-  async getSavedFilter(args: SavedFilterGetArguments): Promise<unknown> {
+  async getSavedFilter(
+    args: SavedFilterGetArguments
+  ): Promise<Awaited<ReturnType<FilterResolver['showFilter']>>> {
     return traceOperation(
       'getSavedFilter',
       { project: this.configuration.githubRepository, name: args.name },

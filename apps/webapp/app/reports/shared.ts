@@ -60,10 +60,17 @@ function buildEvaluateParams(
   }
 }
 
+type SectionEvaluation =
+  | Awaited<ReturnType<typeof pipelineAPI.evaluate>>
+  | Awaited<ReturnType<typeof changeRequestAPI.evaluate>>
+  | Awaited<ReturnType<typeof sourceCodeAPI.evaluate>>
+  | Awaited<ReturnType<typeof architectureAPI.evaluate>>
+  | Awaited<ReturnType<typeof sonarqubeAPI.evaluate>>;
+
 async function evaluateSection(
   section: EvaluatableSection,
   filters: DashboardFilters
-): Promise<unknown> {
+): Promise<SectionEvaluation> {
   const params = buildEvaluateParams(section, filters);
 
   switch (section) {

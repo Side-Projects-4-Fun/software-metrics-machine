@@ -1,6 +1,7 @@
 export * from './services/pipelines-service';
 export * from './services/pipelines-data-service';
 export * from './services/pipeline-implementation';
+export * from './services/pipeline-period-aggregation';
 export * from './services/pipeline-evaluation-service';
 export * from './pipeline-evaluation-types';
 export * from './services/deployment-frequency-service';

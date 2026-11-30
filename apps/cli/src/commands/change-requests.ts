@@ -4,7 +4,6 @@ import type {
   ChangeRequestFilters,
   ChangeRequestSummary,
   IReadChangeRequestsRepository,
-  MetricMethod,
 } from '@smmachine/core';
 import {
   GithubPrsClient,
@@ -12,12 +11,14 @@ import {
   defaultGitlabCliRunner,
   GitHubRateLimitManager,
   GitHubPullRequestsFetchRepository,
+  normalizeMetricMethod,
   parseMetricCleaningOptions,
   ChangeRequestsService,
   ChangeRequestFactory,
 } from '@smmachine/core';
 import { formatDuration } from '@smmachine/utils';
 import { resolveSavedFilterOptions } from './helpers/filter-helper';
+import { createOutlierPrinter } from './helpers/outliers';
 
 function createChangeRequestsOrchestratorRead(command: SmmCommand): IReadChangeRequestsRepository {
   const config = command.getConfiguration();
@@ -108,23 +109,6 @@ function buildChangeRequestFilters(options: {
   return filters;
 }
 
-const VALID_METRIC_METHODS: MetricMethod[] = [
-  'average',
-  'median',
-  'p75',
-  'p90',
-  'p95',
-  'min',
-  'max',
-];
-
-function normalizeMetricMethod(value?: string): MetricMethod {
-  const normalized = (value || 'average').toLowerCase();
-  return VALID_METRIC_METHODS.includes(normalized as MetricMethod)
-    ? (normalized as MetricMethod)
-    : 'average';
-}
-
 function formatOptionalDate(value?: string): string {
   return value || 'None';
 }
@@ -148,20 +132,6 @@ function formatOutlierLine(outlier: CliOutlier): string {
     ? [`#${item.number ?? 'unknown'}`, item.title, item.author].filter(Boolean).join(' | ')
     : 'unknown item';
   return `    - ${identity}: ${outlier.value.toFixed(2)} (${outlier.timestamp}, bounds ${outlier.lowerBound.toFixed(2)} - ${outlier.upperBound.toFixed(2)})`;
-}
-
-function printOutliers(screen: ReturnType<SmmCommand['getScreen']>, outliers?: CliOutlier[]): void {
-  if (!outliers || outliers.length === 0) {
-    return;
-  }
-
-  screen.printLine(`  Outliers: ${outliers.length}`);
-  for (const outlier of outliers.slice(0, 10)) {
-    screen.printLine(formatOutlierLine(outlier));
-  }
-  if (outliers.length > 10) {
-    screen.printLine(`    ...and ${outliers.length - 10} more`);
-  }
 }
 
 export function formatChangeRequestSummary(summary: ChangeRequestSummary): string {
@@ -257,6 +227,9 @@ export function createChangeRequestsCommands(program: SmmCommand): void {
     .subcommand('change-requests')
     .description('Change request operations');
   const screen = program.getScreen();
+  const printOutliers = createOutlierPrinter<CliOutlier>(screen, formatOutlierLine, {
+    indent: true,
+  });
 
   changeRequestsGroup
     .subcommand('fetch')
@@ -563,7 +536,7 @@ export function createChangeRequestsCommands(program: SmmCommand): void {
             screen.printLine(
               `${review.author}: ${formatDuration(review.value, 'days')} (method: ${review.method})`
             );
-            printOutliers(screen, review.outliers);
+            printOutliers(review.outliers);
           }
         }
 
@@ -621,7 +594,7 @@ export function createChangeRequestsCommands(program: SmmCommand): void {
             screen.printLine(
               `${period.period}: ${formatDuration(period.value, 'days')} (method: ${period.method})`
             );
-            printOutliers(screen, period.outliers);
+            printOutliers(period.outliers);
           }
         }
 
@@ -690,7 +663,7 @@ export function createChangeRequestsCommands(program: SmmCommand): void {
               screen.printLine(
                 `${tf.period}: ${tf.comments} (${tf.count} change requests, method: ${tf.method})`
               );
-              printOutliers(screen, tf.outliers?.comments);
+              printOutliers(tf.outliers?.comments);
             }
           }
         } else {
@@ -715,7 +688,7 @@ export function createChangeRequestsCommands(program: SmmCommand): void {
             screen.printLine(
               `${metricMethod.charAt(0).toUpperCase() + metricMethod.slice(1)} Comments: ${metrics.comments}`
             );
-            printOutliers(screen, metrics.outliers?.comments);
+            printOutliers(metrics.outliers?.comments);
           }
         }
 
