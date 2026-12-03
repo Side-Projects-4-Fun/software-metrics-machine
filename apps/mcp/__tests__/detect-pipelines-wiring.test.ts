@@ -1,0 +1,70 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const mocks = {
+  detectFlakyTests: vi.fn(async () => ({ detectorId: 'pl-flaky-tests' })),
+  detectTestFailureRate: vi.fn(async () => ({ detectorId: 'pl-test-failure-rate' })),
+};
+
+vi.mock('../src/metrics-reader', () => ({
+  McpMetricsReader: vi.fn(),
+  createMcpMetricsReader: vi.fn(() => mocks),
+}));
+
+const { findTool } = await import('../src/tools');
+
+describe('smm_detect_pipelines wiring', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('forwards detector filters to the reader', async () => {
+    const tool = findTool('smm_detect_pipelines');
+    expect(tool).toBeDefined();
+
+    await tool!.handler({
+      project: 'owner/repo',
+      detector: 'flaky-tests',
+      startDate: '2026-01-01',
+      endDate: '2026-01-31',
+      minRuns: 3,
+    });
+
+    expect(mocks.detectFlakyTests).toHaveBeenCalledTimes(1);
+    expect(mocks.detectFlakyTests).toHaveBeenCalledWith({
+      startDate: '2026-01-01',
+      endDate: '2026-01-31',
+      minRuns: 3,
+    });
+  });
+
+  it('passes undefined filters when omitted', async () => {
+    const tool = findTool('smm_detect_pipelines');
+
+    await tool!.handler({ project: 'owner/repo' });
+
+    expect(mocks.detectFlakyTests).toHaveBeenCalledWith({
+      startDate: undefined,
+      endDate: undefined,
+      minRuns: undefined,
+    });
+  });
+
+  it('dispatches test-failure-rate to the failure-rate reader', async () => {
+    const tool = findTool('smm_detect_pipelines');
+
+    await tool!.handler({
+      project: 'owner/repo',
+      detector: 'test-failure-rate',
+      minRuns: 2,
+      minFailureRate: 0.5,
+    });
+
+    expect(mocks.detectTestFailureRate).toHaveBeenCalledWith({
+      startDate: undefined,
+      endDate: undefined,
+      minRuns: 2,
+      minFailureRate: 0.5,
+    });
+    expect(mocks.detectFlakyTests).not.toHaveBeenCalled();
+  });
+});

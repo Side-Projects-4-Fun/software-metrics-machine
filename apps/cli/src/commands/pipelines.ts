@@ -753,4 +753,76 @@ export function createPipelinesCommands(program: SmmCommand): void {
         process.exit(1);
       }
     });
+
+  detectGroup
+    .subcommand('test-failure-rate')
+    .description('Show the failure rate of test steps in the configured test jobs')
+    .option('--start-date <date>', 'Start date (YYYY-MM-DD)')
+    .option('--end-date <date>', 'End date (YYYY-MM-DD)')
+    .option('--min-runs <number>', 'Minimum runs a step must appear in to be assessed', '2')
+    .option(
+      '--min-failure-rate <rate>',
+      'Minimum failure rate (0 to 1) for a step to be listed as failing',
+      '0'
+    )
+    .option('--output <format>', 'Output format (text|json)', 'text')
+    .actionWithSmm(async (options, command) => {
+      const logger = command.getLogger('PipelinesCommand');
+      try {
+        const { config, pipelineRepository } = createPipelineDependencies(command);
+        const detector = new PipelinesDetectorService(pipelineRepository, config);
+        const minRuns = Number.parseInt(options.minRuns, 10);
+        const minFailureRate = Number.parseFloat(options.minFailureRate);
+
+        const report = await detector.detectTestFailureRate({
+          startDate: options.startDate,
+          endDate: options.endDate,
+          minRuns: Number.isNaN(minRuns) ? undefined : minRuns,
+          minFailureRate: Number.isNaN(minFailureRate) ? undefined : minFailureRate,
+        });
+
+        if (options.output === 'json') {
+          screen.printLine(JSON.stringify(report, null, 2));
+          return;
+        }
+
+        screen.heading('Test Failure Rate');
+        screen.keyValue('Assessed steps', report.total);
+        screen.keyValue('Failing steps', report.matchedCount);
+        screen.keyValue('Passing steps', report.unmatchedCount);
+        screen.keyValue(
+          'Failing share',
+          Number.isNaN(report.matchPercent) ? 'n/a' : `${report.matchPercent.toFixed(2)}%`
+        );
+
+        const overallFailureRate = report.summary?.overallFailureRate;
+        screen.keyValue(
+          'Overall failure rate',
+          typeof overallFailureRate === 'number' && Number.isFinite(overallFailureRate)
+            ? `${(overallFailureRate * 100).toFixed(2)}%`
+            : 'n/a'
+        );
+
+        if (report.matchedCount > 0) {
+          screen.printLine('\nFailing steps:');
+          report.matched.forEach((match) => {
+            screen.printLine(
+              `- ${match.item.jobName} / ${match.item.stepName}: ${(match.item.failureRate * 100).toFixed(2)}% failed (${match.item.failures}/${match.item.runs})`
+            );
+          });
+        }
+
+        if (report.unmatchedCount > 0) {
+          screen.printLine('\nPassing steps:');
+          report.unmatched.forEach((step) => {
+            screen.printLine(
+              `- ${step.jobName} / ${step.stepName}: ${(step.failureRate * 100).toFixed(2)}% failed (${step.failures}/${step.runs})`
+            );
+          });
+        }
+      } catch (error) {
+        logger.error('Failed to calculate test failure rate', error);
+        process.exit(1);
+      }
+    });
 }

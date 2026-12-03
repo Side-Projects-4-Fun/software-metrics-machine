@@ -386,7 +386,7 @@ export const tools: RegisteredTool[] = [
   {
     name: 'smm_detect_pipelines',
     description:
-      'Run read-only pipeline detectors. Currently supports flaky-tests, which classifies test steps in the configured test_targets jobs as flaky or stable across pipeline history.',
+      'Run read-only pipeline detectors over the configured test_targets jobs: flaky-tests (oscillating steps) and test-failure-rate (failing steps with their failure rate).',
     inputSchema: buildDetectPipelinesInputSchema('Pipeline detector filters.'),
     async handler(argumentsValue: unknown): Promise<McpToolResult> {
       const parsed = parseDetectPipelinesArguments(argumentsValue);
@@ -394,13 +394,30 @@ export const tools: RegisteredTool[] = [
         project: parsed.project,
         timezone: parsed.timezone,
       });
-      return asToolResult(
-        await reader.detectFlakyTests({
-          startDate: parsed.startDate,
-          endDate: parsed.endDate,
-          minRuns: parsed.minRuns,
-        })
-      );
+      const detector = parsed.detector ?? 'flaky-tests';
+
+      if (detector === 'flaky-tests' || detector === 'pl-flaky-tests') {
+        return asToolResult(
+          await reader.detectFlakyTests({
+            startDate: parsed.startDate,
+            endDate: parsed.endDate,
+            minRuns: parsed.minRuns,
+          })
+        );
+      }
+
+      if (detector === 'test-failure-rate' || detector === 'pl-test-failure-rate') {
+        return asToolResult(
+          await reader.detectTestFailureRate({
+            startDate: parsed.startDate,
+            endDate: parsed.endDate,
+            minRuns: parsed.minRuns,
+            minFailureRate: parsed.minFailureRate,
+          })
+        );
+      }
+
+      throw new Error(`Unknown detector "${detector}". Supported: flaky-tests, test-failure-rate.`);
     },
   },
   {

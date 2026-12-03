@@ -42,6 +42,7 @@ export type PipelineDashboardArguments = MetricsToolArguments & {
 export type DetectPipelinesArguments = MetricsToolArguments & {
   detector?: string;
   minRuns?: number;
+  minFailureRate?: number;
 };
 
 export type CodeEntityArguments = MetricsToolArguments & {
@@ -403,6 +404,7 @@ export function parseDetectPipelinesArguments(argumentsValue: unknown): DetectPi
     ...parseMetricsToolArguments(args),
     detector: readString(args.detector, 'detector'),
     minRuns: readNumber(args.minRuns, 'minRuns'),
+    minFailureRate: readNumber(args.minFailureRate, 'minFailureRate'),
   };
 }
 
@@ -1133,7 +1135,7 @@ export function buildDetectPipelinesInputSchema(description: string): JsonObject
       },
       detector: {
         type: 'string',
-        enum: ['flaky-tests'],
+        enum: ['flaky-tests', 'test-failure-rate'],
         description: 'Read-only pipeline detector to run.',
       },
       startDate: {
@@ -1147,6 +1149,11 @@ export function buildDetectPipelinesInputSchema(description: string): JsonObject
       minRuns: {
         type: 'number',
         description: 'Minimum runs a test step must appear in to be assessed. Defaults to 2.',
+      },
+      minFailureRate: {
+        type: 'number',
+        description:
+          'Minimum failure rate (0 to 1) for the test-failure-rate detector. Defaults to 0 (any failure).',
       },
     },
   };

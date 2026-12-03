@@ -1,8 +1,12 @@
 import type { Configuration } from '../../../infrastructure';
 import type { DetectionReport } from '../../../detectors';
+import type { PipelineRun } from '../pipeline-types';
 import type { PipelinesRepository } from '../repositories';
 import { FlakyTestDetector } from './flaky-test-detector';
-import type { FlakyTestInput, FlakyTestStep, TestTarget } from './flaky-test-detector';
+import type { FlakyTestInput, FlakyTestStep } from './flaky-test-detector';
+import { TestFailureRateDetector } from './test-failure-rate-detector';
+import type { TestFailureRateInput, TestFailureRateStep } from './test-failure-rate-detector';
+import type { TestTarget } from './test-steps';
 
 export interface FlakyTestDetectionOptions {
   startDate?: string;
@@ -10,35 +14,59 @@ export interface FlakyTestDetectionOptions {
   minRuns?: number;
 }
 
+export interface TestFailureRateDetectionOptions extends FlakyTestDetectionOptions {
+  minFailureRate?: number;
+}
+
 export class PipelinesDetectorService {
   private readonly flakyTestDetector: FlakyTestDetector;
+  private readonly testFailureRateDetector: TestFailureRateDetector;
 
   constructor(
     private readonly pipelineRepository: PipelinesRepository,
     private readonly configuration: Configuration,
-    flakyTestDetector: FlakyTestDetector = new FlakyTestDetector()
+    flakyTestDetector: FlakyTestDetector = new FlakyTestDetector(),
+    testFailureRateDetector: TestFailureRateDetector = new TestFailureRateDetector()
   ) {
     this.flakyTestDetector = flakyTestDetector;
+    this.testFailureRateDetector = testFailureRateDetector;
   }
 
   async detectFlakyTests(
     options: FlakyTestDetectionOptions = {}
   ): Promise<DetectionReport<FlakyTestStep>> {
-    const runs = await this.pipelineRepository.loadPipelines({
-      includeJobs: true,
-      startDate: options.startDate,
-      endDate: options.endDate,
-    });
-
     const input: FlakyTestInput = {
       targets: this.resolveTargets(),
-      runs,
+      runs: await this.loadRuns(options),
       minRuns: options.minRuns,
       startDate: options.startDate,
       endDate: options.endDate,
     };
 
     return this.flakyTestDetector.detect(input);
+  }
+
+  async detectTestFailureRate(
+    options: TestFailureRateDetectionOptions = {}
+  ): Promise<DetectionReport<TestFailureRateStep>> {
+    const input: TestFailureRateInput = {
+      targets: this.resolveTargets(),
+      runs: await this.loadRuns(options),
+      minRuns: options.minRuns,
+      minFailureRate: options.minFailureRate,
+      startDate: options.startDate,
+      endDate: options.endDate,
+    };
+
+    return this.testFailureRateDetector.detect(input);
+  }
+
+  private async loadRuns(options: FlakyTestDetectionOptions): Promise<PipelineRun[]> {
+    return this.pipelineRepository.loadPipelines({
+      includeJobs: true,
+      startDate: options.startDate,
+      endDate: options.endDate,
+    });
   }
 
   private resolveTargets(): TestTarget[] {

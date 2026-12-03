@@ -43,3 +43,42 @@ export interface FlakyTestDetectionReport {
     minRuns: number;
   };
 }
+
+export interface TestFailureRateStep {
+  workflowPath: string;
+  jobName: string;
+  stepName: string;
+  runs: number;
+  successes: number;
+  failures: number;
+  failureRate: number;
+  outcomes: string[];
+  history: FlakyTestExecution[];
+}
+
+export interface TestFailureRateDetectionReport {
+  detectorId: string;
+  namespace: string;
+  total: number;
+  matchedCount: number;
+  unmatchedCount: number;
+  matchRate: number;
+  matchPercent: number;
+  matched: Array<{
+    item: TestFailureRateStep;
+    evidence: {
+      description: string;
+      details?: Record<string, unknown>;
+    };
+  }>;
+  unmatched: TestFailureRateStep[];
+  summary?: {
+    overallFailureRate: number;
+    totalRuns: number;
+    totalFailures: number;
+    failingSteps: number;
+    passingSteps: number;
+    minRuns: number;
+    minFailureRate: number;
+  };
+}

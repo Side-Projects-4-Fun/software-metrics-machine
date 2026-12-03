@@ -10,6 +10,7 @@ jest.mock('@/server/api', () => ({
     dashboard: jest.fn(),
     evaluate: jest.fn(),
     detectFlakyTests: jest.fn(),
+    detectTestFailureRate: jest.fn(),
   },
 }));
 
@@ -56,6 +57,26 @@ describe('Pipelines Dashboard - User Journey', () => {
       unmatched: [],
       summary: { flakySteps: 0, stableSteps: 0, minRuns: 2 },
     });
+    mockPipeline.detectTestFailureRate.mockResolvedValue({
+      detectorId: 'pl-test-failure-rate',
+      namespace: 'pl',
+      total: 0,
+      matchedCount: 0,
+      unmatchedCount: 0,
+      matchRate: Number.NaN,
+      matchPercent: Number.NaN,
+      matched: [],
+      unmatched: [],
+      summary: {
+        overallFailureRate: Number.NaN,
+        totalRuns: 0,
+        totalFailures: 0,
+        failingSteps: 0,
+        passingSteps: 0,
+        minRuns: 2,
+        minFailureRate: 0,
+      },
+    });
   });
 
   it('renders pipeline health summary and evaluation', async () => {
@@ -100,6 +121,50 @@ describe('Pipelines Dashboard - User Journey', () => {
 
     expect(screen.getByText('Flaky Test Detection')).toBeInTheDocument();
     expect(screen.getByText('1/2 failed')).toBeInTheDocument();
+  });
+
+  it('renders test failure rate results', async () => {
+    mockPipeline.detectTestFailureRate.mockResolvedValue({
+      detectorId: 'pl-test-failure-rate',
+      namespace: 'pl',
+      total: 1,
+      matchedCount: 1,
+      unmatchedCount: 0,
+      matchRate: 1,
+      matchPercent: 100,
+      matched: [
+        {
+          item: {
+            workflowPath: '.github/workflows/ci.yml',
+            jobName: 'test',
+            stepName: 'unit',
+            runs: 2,
+            successes: 1,
+            failures: 1,
+            failureRate: 0.5,
+            outcomes: ['success', 'failure'],
+            history: [],
+          },
+          evidence: { description: 'test / unit failed 1 of 2 runs' },
+        },
+      ],
+      unmatched: [],
+      summary: {
+        overallFailureRate: 0.5,
+        totalRuns: 2,
+        totalFailures: 1,
+        failingSteps: 1,
+        passingSteps: 0,
+        minRuns: 2,
+        minFailureRate: 0,
+      },
+    });
+
+    const ui = await PipelinesPage({ searchParams: Promise.resolve({}) });
+    renderWithProviders(ui, { config: mockConfig });
+
+    expect(screen.getByText('Test Failure Rate')).toBeInTheDocument();
+    expect(screen.getAllByText(/50\.00%/).length).toBeGreaterThan(0);
   });
 
   it('renders duration and performance metrics', async () => {

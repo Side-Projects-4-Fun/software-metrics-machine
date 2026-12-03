@@ -27,6 +27,7 @@ jest.mock('@/server/api', () => ({
     dashboard: jest.fn(),
     evaluate: jest.fn(),
     detectFlakyTests: jest.fn(),
+    detectTestFailureRate: jest.fn(),
   },
   changeRequestAPI: {
     byAuthor: jest.fn(),
@@ -98,6 +99,26 @@ describe('Dashboard Navigation with Filters Flow', () => {
       matched: [],
       unmatched: [],
       summary: { flakySteps: 0, stableSteps: 0, minRuns: 2 },
+    });
+    mockPipeline.detectTestFailureRate.mockResolvedValue({
+      detectorId: 'pl-test-failure-rate',
+      namespace: 'pl',
+      total: 0,
+      matchedCount: 0,
+      unmatchedCount: 0,
+      matchRate: Number.NaN,
+      matchPercent: Number.NaN,
+      matched: [],
+      unmatched: [],
+      summary: {
+        overallFailureRate: Number.NaN,
+        totalRuns: 0,
+        totalFailures: 0,
+        failingSteps: 0,
+        passingSteps: 0,
+        minRuns: 2,
+        minFailureRate: 0,
+      },
     });
 
     mockPRAPI.byAuthor.mockResolvedValue([{ author: 'alice', count: 12 }]);

@@ -1,4 +1,4 @@
-export const DETECTOR_IDS = ['pl-flaky-tests'] as const;
+export const DETECTOR_IDS = ['pl-flaky-tests', 'pl-test-failure-rate'] as const;
 
 export type DetectorId = (typeof DETECTOR_IDS)[number];
 

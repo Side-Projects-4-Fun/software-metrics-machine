@@ -79,6 +79,14 @@ describe('fetchAPI', () => {
       );
     });
 
+    it('allows the pipelines detect endpoint', async () => {
+      await expect(fetchAPI('/pipelines/detect')).resolves.toBeDefined();
+      expect(global.fetch).toHaveBeenCalledWith(
+        expect.stringContaining('/pipelines/detect'),
+        expect.anything()
+      );
+    });
+
     it('rejects an absolute-path endpoint that is not allow-listed', async () => {
       await expect(fetchAPI('/users')).rejects.toThrow('Invalid API endpoint');
     });

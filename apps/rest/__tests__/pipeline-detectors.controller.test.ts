@@ -1,0 +1,142 @@
+import { BadRequestException } from '@nestjs/common';
+import { describe, expect, it, vi } from 'vitest';
+import { Configuration, PipelinesDetectorService, type PipelineRun } from '@smmachine/core';
+import { PipelineDetectorsController } from '../src/controllers/pipeline-detectors.controller';
+
+const WORKFLOW_PATH = '.github/workflows/ci.yml';
+
+function createRun(
+  id: string,
+  number: number,
+  conclusion: string,
+  completedAt: string
+): PipelineRun {
+  return {
+    id,
+    number,
+    name: 'CI',
+    status: 'completed',
+    conclusion,
+    createdAt: completedAt,
+    updatedAt: completedAt,
+    completedAt,
+    runAttempt: 1,
+    branch: 'main',
+    path: WORKFLOW_PATH,
+    jobs: [
+      {
+        id: `job-${id}`,
+        runId: id,
+        name: 'test',
+        startedAt: completedAt,
+        completedAt,
+        conclusion,
+        status: 'completed',
+        steps: [
+          {
+            name: 'unit',
+            status: 'completed',
+            conclusion,
+            number: 1,
+            startedAt: completedAt,
+            completedAt,
+          },
+        ],
+      },
+    ],
+  };
+}
+
+const successRun = createRun('run-1', 1, 'success', '2026-01-01T10:00:00.000Z');
+const failureRun = createRun('run-2', 2, 'failure', '2026-02-01T10:00:00.000Z');
+const thirdSuccessRun = createRun('run-3', 3, 'success', '2026-03-01T10:00:00.000Z');
+
+describe('PipelineDetectorsController', () => {
+  function createController(runs: PipelineRun[]) {
+    const pipelineRepository = {
+      loadPipelines: vi.fn().mockResolvedValue(runs),
+      loadPipelineJobs: vi.fn().mockResolvedValue([]),
+    };
+    const configuration = new Configuration({
+      testTargets: [{ pipeline: WORKFLOW_PATH, job: 'test' }],
+    });
+    const service = new PipelinesDetectorService(pipelineRepository, configuration);
+    const controller = new PipelineDetectorsController(service);
+
+    return { controller, pipelineRepository };
+  }
+
+  it('runs the flaky-tests detector by default', async () => {
+    const { controller, pipelineRepository } = createController([successRun, failureRun]);
+
+    const report = await controller.detect();
+
+    expect(pipelineRepository.loadPipelines).toHaveBeenCalledWith({
+      includeJobs: true,
+      startDate: undefined,
+      endDate: undefined,
+    });
+    expect(report.total).toBe(1);
+    expect(report.matchedCount).toBe(1);
+    expect(report.matchPercent).toBe(100);
+  });
+
+  it('accepts the pl-flaky-tests alias', async () => {
+    const { controller } = createController([successRun, failureRun]);
+
+    const report = await controller.detect('pl-flaky-tests');
+
+    expect(report.matchedCount).toBe(1);
+  });
+
+  it('rejects an unknown detector', async () => {
+    const { controller } = createController([successRun, failureRun]);
+
+    await expect(controller.detect('unknown')).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('forwards the min_runs override', async () => {
+    const { controller } = createController([successRun, failureRun, thirdSuccessRun]);
+
+    const report = await controller.detect('flaky-tests', undefined, undefined, '4');
+
+    expect(report.total).toBe(0);
+  });
+
+  it('runs the test-failure-rate detector', async () => {
+    const { controller } = createController([successRun, failureRun]);
+
+    const report = await controller.detect('test-failure-rate');
+
+    expect(report.detectorId).toBe('pl-test-failure-rate');
+    expect(report.matchedCount).toBe(1);
+    expect(report.summary).toMatchObject({ overallFailureRate: 0.5, totalFailures: 1 });
+  });
+
+  it('forwards the min_failure_rate override', async () => {
+    const { controller } = createController([successRun, failureRun]);
+
+    const report = await controller.detect(
+      'test-failure-rate',
+      undefined,
+      undefined,
+      undefined,
+      '0.75'
+    );
+
+    expect(report.matchedCount).toBe(0);
+  });
+
+  it('forwards the date window to the pipeline repository', async () => {
+    const { controller, pipelineRepository } = createController([successRun, failureRun]);
+
+    const report = await controller.detect('flaky-tests', '2026-01-15');
+
+    expect(pipelineRepository.loadPipelines).toHaveBeenCalledWith({
+      includeJobs: true,
+      startDate: '2026-01-15',
+      endDate: undefined,
+    });
+    expect(report.total).toBe(0);
+  });
+});

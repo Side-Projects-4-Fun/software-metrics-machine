@@ -112,6 +112,10 @@ export const METRIC_IMPLEMENTATIONS = {
   'pl-lead-time': { service: 'PipelineImplementation', method: 'getLeadTime' },
   'pl-evaluation': { service: 'PipelineEvaluationService', method: 'evaluate' },
   'pl-flaky-tests': { service: 'PipelinesDetectorService', method: 'detectFlakyTests' },
+  'pl-test-failure-rate': {
+    service: 'PipelinesDetectorService',
+    method: 'detectTestFailureRate',
+  },
 
   'code-big-o': { service: 'BigOService', method: 'listFiles' },
   'code-summary': { service: 'PairingService', method: 'getPairingIndex' },

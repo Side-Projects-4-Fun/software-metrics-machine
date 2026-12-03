@@ -358,6 +358,10 @@ The `test_targets` field is additive to `ISmmProjectConfig`, follows the existin
 pattern (`packages/core/src/infrastructure/configuration.ts`), and is read through a `Configuration.getTestTargets()`
 accessor — no new schema, migration, or provider work.
 
+The test-step aggregation (`collectTestStepStats`) is shared: `pl-test-failure-rate` reuses the same
+`test_targets` and step history, and classifies each step by its failure rate (`failures / runs`) rather than by
+oscillation. It also reports the overall failure rate across the assessed runs in its `summary`.
+
 ### 9. Job-capability detectors reuse the deployment-frequency target pattern
 
 Two planned detectors answer a *presence* question rather than a content or behaviour question: does the
@@ -392,6 +396,7 @@ Detectors are standalone (§1). The planned inventory is:
 | --- | --- | --- | --- |
 | `issue-bdd-style` | issues (`issue`) | pattern matching | — |
 | `pl-flaky-tests` | pipelines (`pl`) | history / correlation | `test_targets` |
+| `pl-test-failure-rate` | pipelines (`pl`) | history / correlation | `test_targets` |
 | `code-test-smell` | code (`code`) | pattern / static analysis | — |
 | `pl-mutation-test` | pipelines (`pl`) | capability / presence | `mutation_test_targets` |
 | `pl-deploy-job` | pipelines (`pl`) | capability / presence | `deployment_frequency_targets` |

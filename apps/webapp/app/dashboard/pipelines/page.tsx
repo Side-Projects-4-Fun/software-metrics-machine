@@ -21,7 +21,11 @@ import JobStepsAnalysis from '@/components/charts/pipeline/JobStepsAnalysis';
 import OutliersCard, { MetricOutlierRow } from '@/components/charts/OutliersCard';
 import PipelineEvaluationCard from '@/components/charts/pipeline/PipelineEvaluationCard';
 import FlakyTestsCard from '@/components/charts/pipeline/FlakyTestsCard';
-import type { FlakyTestDetectionReport } from '@/lib/metrics/flaky-tests';
+import TestFailureRateCard from '@/components/charts/pipeline/TestFailureRateCard';
+import type {
+  FlakyTestDetectionReport,
+  TestFailureRateDetectionReport,
+} from '@/lib/metrics/flaky-tests';
 import { toOutlierRows } from '@/components/charts/outliers-utils';
 
 interface EvaluationData {
@@ -72,6 +76,7 @@ export default async function PipelinesPage({
   let outliers: MetricOutlierRow[] = [];
   let evaluation: EvaluationData | null = null;
   let flakyDetection: FlakyTestDetectionReport | null = null;
+  let testFailureRate: TestFailureRateDetectionReport | null = null;
   let detailViewError: string | null = null;
 
   const isSingleJobSelected = filters.jobSelector && filters.jobSelector.length === 1;
@@ -79,14 +84,16 @@ export default async function PipelinesPage({
   const apiParams = buildPipelineApiParams(filters);
 
   try {
-    const [dashboardData, evalData, flakyData] = await Promise.all([
+    const [dashboardData, evalData, flakyData, failureRateData] = await Promise.all([
       pipelineAPI.dashboard(apiParams),
       pipelineAPI.evaluate(apiParams),
       pipelineAPI.detectFlakyTests(apiParams).catch(() => null),
+      pipelineAPI.detectTestFailureRate(apiParams).catch(() => null),
     ]);
 
     evaluation = evalData;
     flakyDetection = flakyData;
+    testFailureRate = failureRateData;
 
     const data = dashboardData;
 
@@ -253,6 +260,8 @@ export default async function PipelinesPage({
       ) : null}
 
       {flakyDetection ? <FlakyTestsCard data={flakyDetection} /> : null}
+
+      {testFailureRate ? <TestFailureRateCard data={testFailureRate} /> : null}
 
       <OutliersCard rows={outliers} />
 

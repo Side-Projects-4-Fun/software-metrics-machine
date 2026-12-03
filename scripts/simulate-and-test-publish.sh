@@ -214,6 +214,24 @@ done
 
 if [ $RETRY_COUNT -eq $MAX_RETRIES ]; then
   echo "Error: Dashboard did not become available in time."
+  docker logs "$DASHBOARD_CONTAINER_ID" || true
+  docker stop "$DASHBOARD_CONTAINER_ID" || true
+  exit 1
+fi
+
+# The webapp home page is server-rendered from the REST API, so make sure the
+# REST API is ready before testing pages (the webapp can respond before it is).
+echo "Waiting for REST API to become available on http://localhost:3001..."
+REST_RETRY_COUNT=0
+until curl -sf http://localhost:3001/version > /dev/null || [ $REST_RETRY_COUNT -eq $MAX_RETRIES ]; do
+  echo "Waiting for REST API... ($REST_RETRY_COUNT/$MAX_RETRIES)"
+  sleep 2
+  REST_RETRY_COUNT=$((REST_RETRY_COUNT+1))
+done
+
+if ! curl -sf http://localhost:3001/version > /dev/null; then
+  echo "Error: REST API did not become available in time."
+  docker logs "$DASHBOARD_CONTAINER_ID" || true
   docker stop "$DASHBOARD_CONTAINER_ID" || true
   exit 1
 fi
@@ -226,6 +244,7 @@ if [ "$HTTP_CODE" -eq 200 ]; then
   echo "http://localhost:3000/ returned 200 OK."
 else
   echo "Error: http://localhost:3000/ returned HTTP $HTTP_CODE."
+  docker logs "$DASHBOARD_CONTAINER_ID" || true
   docker stop "$DASHBOARD_CONTAINER_ID" || true
   exit 1
 fi
@@ -236,6 +255,7 @@ if [ "$HTTP_CODE" -eq 200 ]; then
   echo "http://localhost:3000/dashboard/insights/ returned 200 OK."
 else
   echo "Error: http://localhost:3000/dashboard/insights/ returned HTTP $HTTP_CODE."
+  docker logs "$DASHBOARD_CONTAINER_ID" || true
   docker stop "$DASHBOARD_CONTAINER_ID" || true
   exit 1
 fi

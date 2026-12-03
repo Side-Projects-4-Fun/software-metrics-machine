@@ -675,6 +675,29 @@ export const METRIC_CATALOG = {
       mcp: ['smm_detect_pipelines'],
     },
   },
+  'pl-test-failure-rate': {
+    namespace: 'pl',
+    label: 'Test failure rate',
+    description: 'Failure rate of test steps in the configured test jobs across pipeline history.',
+    unit: 'record',
+    direction: 'lower_is_better',
+    computation: {
+      evidence:
+        'Pipeline run history filtered to the configured test_targets jobs, with the conclusion of each step per run.',
+      formula:
+        'A step is failing when it has at least one failure and its failure rate (failures divided by runs) meets the configured minimum; the report also carries the overall failure rate across assessed runs.',
+      notation:
+        'failure_rate(step) = failures(step) ÷ runs(step); overall = Σ failures ÷ Σ runs; matched = failure_rate ≥ min_failure_rate ∧ failures > 0',
+    },
+    shape: 'record',
+    visibility: 'public',
+    status: 'active',
+    surfaces: {
+      cli: ['pipelines detect test-failure-rate'],
+      rest: ['/pipelines/detect'],
+      mcp: ['smm_detect_pipelines'],
+    },
+  },
 
   'code-big-o': {
     namespace: 'code',

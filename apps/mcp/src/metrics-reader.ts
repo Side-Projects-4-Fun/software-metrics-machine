@@ -891,6 +891,39 @@ export class McpMetricsReader {
     );
   }
 
+  async detectTestFailureRate(
+    filters: MetricFilters & { minRuns?: number; minFailureRate?: number } = {}
+  ): Promise<Awaited<ReturnType<PipelinesDetectorService['detectTestFailureRate']>>> {
+    return traceOperation(
+      'detectTestFailureRate',
+      {
+        project: this.configuration.githubRepository,
+        startDate: filters.startDate,
+        endDate: filters.endDate,
+        minRuns: filters.minRuns,
+        minFailureRate: filters.minFailureRate,
+      },
+      async () => {
+        const repositories = PipelineFactory.create(
+          this.configuration,
+          createLogger(this.configuration, 'PipelinesDetectorRepository'),
+          this.timeZoneProvider
+        );
+        const service = new PipelinesDetectorService(
+          repositories.pipelineRepository,
+          this.configuration
+        );
+
+        return service.detectTestFailureRate({
+          startDate: filters.startDate,
+          endDate: filters.endDate,
+          minRuns: filters.minRuns,
+          minFailureRate: filters.minFailureRate,
+        });
+      }
+    );
+  }
+
   async evaluateCode(
     filters: CodeMetricFilters = {}
   ): Promise<Awaited<ReturnType<CodeEvaluationService['evaluate']>>> {
