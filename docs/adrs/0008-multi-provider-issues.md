@@ -88,7 +88,7 @@ unchanged, so existing data requires no migration. GitHub data is stored indepen
 `smm issues fetch` and `smm issues fetch-comments` are the canonical commands. The old `smm jira`
 group is removed in the same change, with no deprecated aliases or compatibility shims.
 
-This follows the precedent in ADR 0005's `smm prs` → `smm change-requests` addendum: when a vendor
+This follows the precedent in [ADR 0005](0005-metrics-beyond-average.md)'s `smm prs` → `smm change-requests` addendum: when a vendor
 name is replaced by a provider-neutral one, the rename is applied atomically across CLI, tests,
 documentation and supporting surfaces.
 
@@ -303,8 +303,8 @@ decision, not a published API surface.
 
 ## References
 
-- ADR 0005 addendum — `smm prs` → `smm change-requests` atomic rename precedent.
-- ADR 0007 — metric catalog as static data with typed implementation bindings.
+- [ADR 0005](0005-metrics-beyond-average.md) addendum — `smm prs` → `smm change-requests` atomic rename precedent.
+- [ADR 0007](0007-metric-catalog-as-static-data.md) — metric catalog as static data with typed implementation bindings.
 - `docs/vitepress/issues.md` — provider-neutral user documentation.
 - `docs/vitepress/jira.md` — Jira-specific setup.
 - `packages/core/src/domain/issues/` — issue repository and provider factory.

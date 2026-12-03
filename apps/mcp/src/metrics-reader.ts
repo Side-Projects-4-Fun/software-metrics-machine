@@ -16,6 +16,7 @@ import {
   PipelineFactory,
   PipelineImplementation,
   PipelinesService,
+  PipelinesDetectorService,
   aggregateRunsByPeriod,
   ChangeRequestEvaluationService,
   ChangeRequestsService,
@@ -855,6 +856,37 @@ export class McpMetricsReader {
         const dashboard: PipelineDashboard = await pipelineImpl.dashboard(pipelineFilters);
 
         return evaluationService.evaluate(dashboard);
+      }
+    );
+  }
+
+  async detectFlakyTests(
+    filters: MetricFilters & { minRuns?: number } = {}
+  ): Promise<Awaited<ReturnType<PipelinesDetectorService['detectFlakyTests']>>> {
+    return traceOperation(
+      'detectFlakyTests',
+      {
+        project: this.configuration.githubRepository,
+        startDate: filters.startDate,
+        endDate: filters.endDate,
+        minRuns: filters.minRuns,
+      },
+      async () => {
+        const repositories = PipelineFactory.create(
+          this.configuration,
+          createLogger(this.configuration, 'PipelinesDetectorRepository'),
+          this.timeZoneProvider
+        );
+        const service = new PipelinesDetectorService(
+          repositories.pipelineRepository,
+          this.configuration
+        );
+
+        return service.detectFlakyTests({
+          startDate: filters.startDate,
+          endDate: filters.endDate,
+          minRuns: filters.minRuns,
+        });
       }
     );
   }

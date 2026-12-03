@@ -24,6 +24,8 @@ export interface IConfiguration {
 
   deploymentFrequencyTargets?: ConfigurableDeploymentFrequencyTarget[];
 
+  testTargets?: ConfigurableTestTarget[];
+
   mainBranch?: string;
 
   dashboardStartDate?: string;
@@ -60,6 +62,11 @@ export interface ConfigurableDeploymentFrequencyTarget extends JsonObject {
   job: string;
 }
 
+export interface ConfigurableTestTarget extends JsonObject {
+  pipeline: string;
+  job: string;
+}
+
 export interface ISmmProjectConfig extends JsonObject {
   git_provider?: string;
   github_token?: string;
@@ -68,6 +75,7 @@ export interface ISmmProjectConfig extends JsonObject {
   github_repository?: string;
   git_repository_location?: string;
   deployment_frequency_targets?: ConfigurableDeploymentFrequencyTarget[];
+  test_targets?: ConfigurableTestTarget[];
   main_branch?: string;
   dashboard_start_date?: string;
   dashboard_end_date?: string;
@@ -99,6 +107,7 @@ export class Configuration implements IConfiguration {
   storeData = '';
   gitRepositoryLocation = '';
   deploymentFrequencyTargets?: ConfigurableDeploymentFrequencyTarget[];
+  testTargets?: ConfigurableTestTarget[];
   mainBranch?: string;
   dashboardStartDate?: string;
   dashboardEndDate?: string;
@@ -155,6 +164,10 @@ export class Configuration implements IConfiguration {
 
   getDeploymentFrequencyTargets(): ConfigurableDeploymentFrequencyTarget[] {
     return this.deploymentFrequencyTargets || [];
+  }
+
+  getTestTargets(): ConfigurableTestTarget[] {
+    return this.testTargets || [];
   }
 
   getCodeMaatPath(): string {

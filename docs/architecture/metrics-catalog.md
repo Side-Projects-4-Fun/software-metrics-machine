@@ -68,7 +68,7 @@ smm metrics list --visibility internal
 
 Equivalent surfaces: `GET /metrics?namespace=eh&visibility=public`, the MCP tool `smm_list_metrics`, and the
 webapp `/references` page (documented metrics, grouped by namespace). On
-every surface, omitting `visibility` means no filter (all 86 metrics); pass `public` or `internal` to narrow.
+every surface, omitting `visibility` means no filter (all 87 metrics); pass `public` or `internal` to narrow.
 
 ---
 
@@ -109,6 +109,7 @@ every surface, omitting `visibility` means no filter (all 86 metrics); pass `pub
 | `pl-deployment-frequency`      | Deployment frequency (DORA)  | Deployments per day/week/month                                                                                   | CLI `deployment-frequency` · `GET /dora/deployment-frequency` · MCP |
 | `pl-lead-time`                 | Lead time for changes (DORA) | Time from code commit to successful deploy, minutes (per deployment target) | CLI `lead-time`                                                     |
 | `pl-evaluation`                | Pipeline signals             | `duration_top_job`, `stability_worst_job`, `rerun_analysis`, `slowest_workflow`, `job_overview`                  | `GET /pipelines/evaluate` · MCP                                     |
+| `pl-flaky-tests`               | Flaky tests                  | Test steps in the configured test jobs that pass in some runs and fail in others                                | CLI `pipelines detect flaky-tests`                                  |
 
 ## 3. Code (`code-`)
 

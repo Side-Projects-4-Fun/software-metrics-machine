@@ -51,6 +51,7 @@ const ALLOWED_API_ENDPOINTS = new Set<string>([
   '/metrics',
   '/pipelines/by-status',
   '/pipelines/dashboard',
+  '/pipelines/detect',
   '/pipelines/evaluate',
   '/pipelines/filter-options',
   '/pipelines/jobs',

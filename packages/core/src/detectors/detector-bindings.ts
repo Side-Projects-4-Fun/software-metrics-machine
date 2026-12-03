@@ -1,0 +1,7 @@
+export const DETECTOR_IDS = ['pl-flaky-tests'] as const;
+
+export type DetectorId = (typeof DETECTOR_IDS)[number];
+
+export function isDetectorId(value: string): value is DetectorId {
+  return (DETECTOR_IDS as readonly string[]).includes(value);
+}

@@ -5,6 +5,7 @@ import {
   normalizeMetricMethod,
   parseMetricCleaningOptions,
   PipelineImplementation,
+  PipelinesDetectorService,
   PipelinesService,
   type PipelineFilters,
   PipelineFactory,
@@ -690,6 +691,65 @@ export function createPipelinesCommands(program: SmmCommand): void {
         });
       } catch (error) {
         logger.error('Failed to calculate lead time', error);
+        process.exit(1);
+      }
+    });
+
+  const detectGroup = pipelinesGroup
+    .subcommand('detect')
+    .description('Run read-only pipeline detectors');
+
+  detectGroup
+    .subcommand('flaky-tests')
+    .description('Detect flaky test steps in the configured test jobs')
+    .option('--start-date <date>', 'Start date (YYYY-MM-DD)')
+    .option('--end-date <date>', 'End date (YYYY-MM-DD)')
+    .option('--min-runs <number>', 'Minimum runs a step must appear in to be assessed', '2')
+    .option('--output <format>', 'Output format (text|json)', 'text')
+    .actionWithSmm(async (options, command) => {
+      const logger = command.getLogger('PipelinesCommand');
+      try {
+        const { config, pipelineRepository } = createPipelineDependencies(command);
+        const detector = new PipelinesDetectorService(pipelineRepository, config);
+        const minRuns = Number.parseInt(options.minRuns, 10);
+
+        const report = await detector.detectFlakyTests({
+          startDate: options.startDate,
+          endDate: options.endDate,
+          minRuns: Number.isNaN(minRuns) ? undefined : minRuns,
+        });
+
+        if (options.output === 'json') {
+          screen.printLine(JSON.stringify(report, null, 2));
+          return;
+        }
+
+        screen.heading('Flaky Test Detection');
+        screen.keyValue('Assessed steps', report.total);
+        screen.keyValue('Flaky steps', report.matchedCount);
+        screen.keyValue('Stable steps', report.unmatchedCount);
+        screen.keyValue(
+          'Flaky share',
+          Number.isNaN(report.matchPercent) ? 'n/a' : `${report.matchPercent.toFixed(2)}%`
+        );
+
+        if (report.matchedCount > 0) {
+          screen.printLine('\nFlaky steps:');
+          report.matched.forEach((match) => {
+            screen.printLine(
+              `- ${match.item.jobName} / ${match.item.stepName}: ${match.item.failures} of ${match.item.runs} runs failed`
+            );
+          });
+        }
+
+        if (report.unmatchedCount > 0) {
+          screen.printLine('\nStable steps:');
+          report.unmatched.forEach((step) => {
+            screen.printLine(`- ${step.jobName} / ${step.stepName}: ${step.runs} runs`);
+          });
+        }
+      } catch (error) {
+        logger.error('Failed to detect flaky tests', error);
         process.exit(1);
       }
     });

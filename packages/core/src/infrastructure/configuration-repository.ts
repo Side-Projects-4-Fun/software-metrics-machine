@@ -3,10 +3,12 @@ import * as path from 'path';
 import type { Logger } from '@smmachine/utils';
 import type {
   ConfigurableDeploymentFrequencyTarget,
+  ConfigurableTestTarget,
   IConfiguration,
   ISmmConfigFile,
   ISmmProjectConfig,
   JsonObject,
+  JsonValue,
 } from './configuration';
 import { Configuration } from './configuration';
 import { resolveStoreDataAt } from './user-settings';
@@ -105,6 +107,7 @@ export class ConfigurationRepository implements IConfigurationRepository {
       this.getProjectEnv(repository, 'GIT_REPOSITORY_PATH') ||
       '';
     config.deploymentFrequencyTargets = this.normalizeDeploymentFrequencyTargets(configData);
+    config.testTargets = this.normalizeTestTargets(configData);
     config.mainBranch = this.getString(configData, 'main_branch');
     config.dashboardStartDate = this.getString(configData, 'dashboard_start_date');
     config.dashboardEndDate = this.getString(configData, 'dashboard_end_date');
@@ -411,26 +414,34 @@ export class ConfigurationRepository implements IConfigurationRepository {
   private normalizeDeploymentFrequencyTargets(
     configData: JsonObject
   ): ConfigurableDeploymentFrequencyTarget[] | undefined {
-    const configuredTargets = configData.deployment_frequency_targets;
+    return this.normalizeTargetList(configData.deployment_frequency_targets);
+  }
 
-    if (Array.isArray(configuredTargets)) {
-      const targets = configuredTargets
-        .map((target): ConfigurableDeploymentFrequencyTarget | null => {
-          if (!target || typeof target !== 'object' || Array.isArray(target)) {
-            return null;
-          }
+  private normalizeTestTargets(configData: JsonObject): ConfigurableTestTarget[] | undefined {
+    return this.normalizeTargetList(configData.test_targets);
+  }
 
-          const pipeline = typeof target.pipeline === 'string' ? target.pipeline.trim() : '';
-          const job = typeof target.job === 'string' ? target.job.trim() : '';
-
-          return pipeline && job ? { pipeline, job } : null;
-        })
-        .filter((target): target is ConfigurableDeploymentFrequencyTarget => target !== null);
-
-      return targets.length > 0 ? targets : undefined;
+  private normalizeTargetList(
+    value: JsonValue | undefined
+  ): Array<{ pipeline: string; job: string }> | undefined {
+    if (!Array.isArray(value)) {
+      return undefined;
     }
 
-    return undefined;
+    const targets = value
+      .map((entry): { pipeline: string; job: string } | null => {
+        if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+          return null;
+        }
+
+        const pipeline = typeof entry.pipeline === 'string' ? entry.pipeline.trim() : '';
+        const job = typeof entry.job === 'string' ? entry.job.trim() : '';
+
+        return pipeline && job ? { pipeline, job } : null;
+      })
+      .filter((target): target is { pipeline: string; job: string } => target !== null);
+
+    return targets.length > 0 ? targets : undefined;
   }
 
   private getString(configData: JsonObject | undefined, key: string): string | undefined {

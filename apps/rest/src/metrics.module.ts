@@ -3,6 +3,7 @@ import { REQUEST } from '@nestjs/core';
 import { MetricsController } from './metrics.controller';
 import { CodeController } from './controllers/code.controller';
 import { PipelinesController } from './controllers/pipelines.controller';
+import { PipelineDetectorsController } from './controllers/pipeline-detectors.controller';
 import { ChangeRequestsController } from './controllers/change-requests.controller';
 import { ConfigurationController } from './controllers/configuration.controller';
 import { ProjectsController } from './controllers/projects.controller';
@@ -21,6 +22,7 @@ import {
   ConfigurationRepository,
   Configuration,
   PipelinesService,
+  PipelinesDetectorService,
   ChangeRequestsService,
   ChangeRequestFactory,
   SonarQubeService,
@@ -79,6 +81,7 @@ function createRequestTimeZoneProvider(
     MetricsController,
     CodeController,
     PipelinesController,
+    PipelineDetectorsController,
     ChangeRequestsController,
     ConfigurationController,
     ProjectsController,
@@ -230,6 +233,16 @@ function createRequestTimeZoneProvider(
         );
       },
       inject: ['PipelinesRepository', Configuration, TimeZoneProvider],
+    },
+    {
+      provide: PipelinesDetectorService,
+      useFactory: (
+        pipelineRepository: PipelinesRepository,
+        configuration: Configuration
+      ): PipelinesDetectorService => {
+        return new PipelinesDetectorService(pipelineRepository, configuration);
+      },
+      inject: ['PipelinesRepository', Configuration],
     },
     {
       provide: PipelineImplementation,

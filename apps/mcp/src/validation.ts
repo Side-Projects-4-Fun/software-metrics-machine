@@ -39,6 +39,11 @@ export type PipelineDashboardArguments = MetricsToolArguments & {
   period?: 'day' | 'week' | 'month';
 };
 
+export type DetectPipelinesArguments = MetricsToolArguments & {
+  detector?: string;
+  minRuns?: number;
+};
+
 export type CodeEntityArguments = MetricsToolArguments & {
   ignorePatterns?: string;
   includePatterns?: string;
@@ -385,6 +390,19 @@ export function parsePipelineDashboardArguments(
     rawFilters: readString(args.rawFilters, 'rawFilters'),
     filter: readString(args.filter, 'filter'),
     period: readEnum(args.period, 'period', ['day', 'week', 'month'] as const),
+  };
+}
+
+export function parseDetectPipelinesArguments(argumentsValue: unknown): DetectPipelinesArguments {
+  const args = readObject(argumentsValue);
+  if (!args) {
+    return {};
+  }
+
+  return {
+    ...parseMetricsToolArguments(args),
+    detector: readString(args.detector, 'detector'),
+    minRuns: readNumber(args.minRuns, 'minRuns'),
   };
 }
 
@@ -1094,6 +1112,41 @@ export function buildPipelineDashboardInputSchema(description: string): JsonObje
         enum: ['day', 'week', 'month'],
         description:
           'Optional aggregation period for runs_by time series. Defaults to day (raw per-day).',
+      },
+    },
+  };
+}
+
+export function buildDetectPipelinesInputSchema(description: string): JsonObject {
+  return {
+    type: 'object',
+    description,
+    additionalProperties: false,
+    properties: {
+      project: {
+        type: 'string',
+        description: 'Optional github_repository project name from smm_config.json.',
+      },
+      timezone: {
+        type: 'string',
+        description: 'Optional IANA timezone used for date boundaries.',
+      },
+      detector: {
+        type: 'string',
+        enum: ['flaky-tests'],
+        description: 'Read-only pipeline detector to run.',
+      },
+      startDate: {
+        type: 'string',
+        description: 'Optional ISO 8601 start date.',
+      },
+      endDate: {
+        type: 'string',
+        description: 'Optional ISO 8601 end date.',
+      },
+      minRuns: {
+        type: 'number',
+        description: 'Minimum runs a test step must appear in to be assessed. Defaults to 2.',
       },
     },
   };

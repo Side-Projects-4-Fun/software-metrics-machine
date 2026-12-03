@@ -651,6 +651,30 @@ export const METRIC_CATALOG = {
       mcp: ['smm_evaluate_pipelines'],
     },
   },
+  'pl-flaky-tests': {
+    namespace: 'pl',
+    label: 'Flaky tests',
+    description:
+      'Test steps in the configured test jobs that pass in some runs and fail in others across pipeline history.',
+    unit: 'record',
+    direction: 'lower_is_better',
+    computation: {
+      evidence:
+        'Pipeline run history filtered to the configured test_targets jobs, with the conclusion of each step per run.',
+      formula:
+        'A step is flaky when its conclusions across the runs in the window include both success and failure and it appears in at least minRuns runs; matchPercent is the share of assessed steps that are flaky.',
+      notation:
+        'flaky(step) = success ∈ conclusions(step) ∧ failure ∈ conclusions(step); match = |{step: flaky(step)}| ÷ |steps| × 100',
+    },
+    shape: 'record',
+    visibility: 'public',
+    status: 'active',
+    surfaces: {
+      cli: ['pipelines detect flaky-tests'],
+      rest: ['/pipelines/detect'],
+      mcp: ['smm_detect_pipelines'],
+    },
+  },
 
   'code-big-o': {
     namespace: 'code',

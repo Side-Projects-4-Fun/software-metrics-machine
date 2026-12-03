@@ -21,6 +21,7 @@ import {
   buildCodeEntityInputSchema,
   buildCodeHistoryInputSchema,
   buildCodeMetricsInputSchema,
+  buildDetectPipelinesInputSchema,
   buildDoraMetricsInputSchema,
   buildEngineeringHealthInputSchema,
   buildEvaluationInputSchema,
@@ -39,6 +40,7 @@ import {
   parseCodeEntityArguments,
   parseCodeHistoryArguments,
   parseCodeMetricsArguments,
+  parseDetectPipelinesArguments,
   parseDoraMetricsArguments,
   parseEngineeringHealthArguments,
   parseHealthCheckArguments,
@@ -377,6 +379,26 @@ export const tools: RegisteredTool[] = [
         await reader.evaluatePipelines({
           startDate: args.startDate,
           endDate: args.endDate,
+        })
+      );
+    },
+  },
+  {
+    name: 'smm_detect_pipelines',
+    description:
+      'Run read-only pipeline detectors. Currently supports flaky-tests, which classifies test steps in the configured test_targets jobs as flaky or stable across pipeline history.',
+    inputSchema: buildDetectPipelinesInputSchema('Pipeline detector filters.'),
+    async handler(argumentsValue: unknown): Promise<McpToolResult> {
+      const parsed = parseDetectPipelinesArguments(argumentsValue);
+      const reader = createMcpMetricsReader({
+        project: parsed.project,
+        timezone: parsed.timezone,
+      });
+      return asToolResult(
+        await reader.detectFlakyTests({
+          startDate: parsed.startDate,
+          endDate: parsed.endDate,
+          minRuns: parsed.minRuns,
         })
       );
     },

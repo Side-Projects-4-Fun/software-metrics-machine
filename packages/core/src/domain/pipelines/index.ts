@@ -10,4 +10,5 @@ export * from './pipeline-types';
 export * from './matrix-job-name';
 export * from './repositories';
 export * from './factories';
+export * from './detectors';
 export * from './infrastructure/index';

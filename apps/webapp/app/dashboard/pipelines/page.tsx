@@ -20,6 +20,8 @@ import JobsRerunCard from '@/components/charts/pipeline/JobsRerunCard';
 import JobStepsAnalysis from '@/components/charts/pipeline/JobStepsAnalysis';
 import OutliersCard, { MetricOutlierRow } from '@/components/charts/OutliersCard';
 import PipelineEvaluationCard from '@/components/charts/pipeline/PipelineEvaluationCard';
+import FlakyTestsCard from '@/components/charts/pipeline/FlakyTestsCard';
+import type { FlakyTestDetectionReport } from '@/lib/metrics/flaky-tests';
 import { toOutlierRows } from '@/components/charts/outliers-utils';
 
 interface EvaluationData {
@@ -69,6 +71,7 @@ export default async function PipelinesPage({
   let jobStepsTotalTimeFormatted = '';
   let outliers: MetricOutlierRow[] = [];
   let evaluation: EvaluationData | null = null;
+  let flakyDetection: FlakyTestDetectionReport | null = null;
   let detailViewError: string | null = null;
 
   const isSingleJobSelected = filters.jobSelector && filters.jobSelector.length === 1;
@@ -76,12 +79,14 @@ export default async function PipelinesPage({
   const apiParams = buildPipelineApiParams(filters);
 
   try {
-    const [dashboardData, evalData] = await Promise.all([
+    const [dashboardData, evalData, flakyData] = await Promise.all([
       pipelineAPI.dashboard(apiParams),
       pipelineAPI.evaluate(apiParams),
+      pipelineAPI.detectFlakyTests(apiParams).catch(() => null),
     ]);
 
     evaluation = evalData;
+    flakyDetection = flakyData;
 
     const data = dashboardData;
 
@@ -246,6 +251,8 @@ export default async function PipelinesPage({
       {evaluation ? (
         <PipelineEvaluationCard data={evaluation} method={filters.method} />
       ) : null}
+
+      {flakyDetection ? <FlakyTestsCard data={flakyDetection} /> : null}
 
       <OutliersCard rows={outliers} />
 

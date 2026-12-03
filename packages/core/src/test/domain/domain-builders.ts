@@ -366,6 +366,11 @@ export class PipelineStepBuilder {
     return this;
   }
 
+  withConclusion(conclusion: string): PipelineStepBuilder {
+    this.step.conclusion = conclusion;
+    return this;
+  }
+
   withNumber(number: number): PipelineStepBuilder {
     this.step.number = number;
     return this;

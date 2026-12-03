@@ -6,7 +6,7 @@ Status: Accepted
 
 ## Context
 
-ADR 0005 introduced `MetricMethod` (`average`, `median`, `p75`, `p90`, `p95`, `min`, `max`) as a first-class
+[ADR 0005](0005-metrics-beyond-average.md) introduced `MetricMethod` (`average`, `median`, `p75`, `p90`, `p95`, `min`, `max`) as a first-class
 concept across services and CLI commands. It explicitly deferred the output field rename:
 
 > Output field names like `avg_days`, `avg_hours`, `averageDurationMinutes` will remain as-is for one release
@@ -119,7 +119,7 @@ This ADR covers only the output-shape rename. It does NOT:
 ### Context
 
 The original ADR explicitly deferred REST endpoint path renames, keeping URLs like
-`/change-requests/average-review-time` stable. Since ADR 0005, every one of these endpoints
+`/change-requests/average-review-time` stable. Since [ADR 0005](0005-metrics-beyond-average.md), every one of these endpoints
 accepts a `?method=` query parameter (`average`, `median`, `p75`, `p90`, `p95`, `min`, `max`).
 This made the hardcoded "average" in the URL misleading — a caller hitting
 `/change-requests/average-review-time?method=p90` receives a p90 from an endpoint named

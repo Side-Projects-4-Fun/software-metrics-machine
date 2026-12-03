@@ -10,6 +10,7 @@ import type { PairingService } from '../code/pairing/pairing-service';
 import type { SonarqubeEvaluationService } from '../code/sonarqube/sonarqube-evaluation-service';
 import type { IssuesRepository } from '../issues/issues-repository';
 import type { PipelineEvaluationService } from '../pipelines/services/pipeline-evaluation-service';
+import type { PipelinesDetectorService } from '../pipelines/detectors/pipelines-detector-service';
 import type { PipelineImplementation } from '../pipelines/services/pipeline-implementation';
 import type { PipelinesService } from '../pipelines/services/pipelines-service';
 import type { SonarqubeRepository } from '../../providers/sonarqube/repositories/sonarqube-repository';
@@ -42,6 +43,7 @@ export interface MetricServiceRegistry {
   ChangeRequestEvaluationService: ChangeRequestEvaluationService;
   PipelineImplementation: PipelineImplementation;
   PipelinesService: PipelinesService;
+  PipelinesDetectorService: PipelinesDetectorService;
   PipelineEvaluationService: PipelineEvaluationService;
   CodemaatService: CodemaatService;
   CodeMaatMetricsRepository: ICodeMetricsRepository;
@@ -109,6 +111,7 @@ export const METRIC_IMPLEMENTATIONS = {
   },
   'pl-lead-time': { service: 'PipelineImplementation', method: 'getLeadTime' },
   'pl-evaluation': { service: 'PipelineEvaluationService', method: 'evaluate' },
+  'pl-flaky-tests': { service: 'PipelinesDetectorService', method: 'detectFlakyTests' },
 
   'code-big-o': { service: 'BigOService', method: 'listFiles' },
   'code-summary': { service: 'PairingService', method: 'getPairingIndex' },

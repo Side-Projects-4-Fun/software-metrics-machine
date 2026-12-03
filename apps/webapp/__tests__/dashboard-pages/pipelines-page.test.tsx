@@ -9,6 +9,7 @@ jest.mock('@/server/api', () => ({
   pipelineAPI: {
     dashboard: jest.fn(),
     evaluate: jest.fn(),
+    detectFlakyTests: jest.fn(),
   },
 }));
 
@@ -43,6 +44,18 @@ describe('Pipelines Dashboard - User Journey', () => {
       signals: [{ id: 'stability', title: 'Stability', description: 'Good', severity: 'good', category: 'stability', metrics: [] }],
       summary: { totalRuns: 100, durationMinutes: 2.5, durationMinutes_formatted: '2.5 min', method: 'average', successRate: 80, failureRate: 20, totalReruns: 3 },
     });
+    mockPipeline.detectFlakyTests.mockResolvedValue({
+      detectorId: 'pl-flaky-tests',
+      namespace: 'pl',
+      total: 0,
+      matchedCount: 0,
+      unmatchedCount: 0,
+      matchRate: Number.NaN,
+      matchPercent: Number.NaN,
+      matched: [],
+      unmatched: [],
+      summary: { flakySteps: 0, stableSteps: 0, minRuns: 2 },
+    });
   });
 
   it('renders pipeline health summary and evaluation', async () => {
@@ -51,6 +64,42 @@ describe('Pipelines Dashboard - User Journey', () => {
 
     expect(screen.getByText('Pipeline Health Summary')).toBeInTheDocument();
     expect(screen.getByText('Bottleneck Analysis')).toBeInTheDocument();
+  });
+
+  it('renders flaky test detection results', async () => {
+    mockPipeline.detectFlakyTests.mockResolvedValue({
+      detectorId: 'pl-flaky-tests',
+      namespace: 'pl',
+      total: 1,
+      matchedCount: 1,
+      unmatchedCount: 0,
+      matchRate: 1,
+      matchPercent: 100,
+      matched: [
+        {
+          item: {
+            workflowPath: '.github/workflows/ci.yml',
+            jobName: 'test',
+            stepName: 'unit',
+            runs: 2,
+            successes: 1,
+            failures: 1,
+            flakeRate: 0.5,
+            outcomes: ['success', 'failure'],
+            history: [],
+          },
+          evidence: { description: 'test / unit failed 1 of 2 runs' },
+        },
+      ],
+      unmatched: [],
+      summary: { flakySteps: 1, stableSteps: 0, minRuns: 2 },
+    });
+
+    const ui = await PipelinesPage({ searchParams: Promise.resolve({}) });
+    renderWithProviders(ui, { config: mockConfig });
+
+    expect(screen.getByText('Flaky Test Detection')).toBeInTheDocument();
+    expect(screen.getByText('1/2 failed')).toBeInTheDocument();
   });
 
   it('renders duration and performance metrics', async () => {

@@ -1,4 +1,5 @@
 import { ApiParams, fetchAPI } from './client';
+import type { FlakyTestDetectionReport } from '@/lib/metrics/flaky-tests';
 
 type MetricOutlier = {
   value: number;
@@ -260,6 +261,12 @@ export const pipelineAPI = {
         slowestWorkflow?: string;
       };
     }>('/pipelines/evaluate', params),
+
+  detectFlakyTests: (params?: ApiParams) =>
+    fetchAPI<FlakyTestDetectionReport>('/pipelines/detect', {
+      detector: 'flaky-tests',
+      ...params,
+    }),
 
   getFilterOptions: (params?: ApiParams) =>
     fetchAPI<{

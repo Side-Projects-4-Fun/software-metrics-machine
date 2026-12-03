@@ -90,6 +90,32 @@ describe('ConfigurationRepository', () => {
       ]);
     });
 
+    it('should normalize test targets for the active configuration', () => {
+      writeFileSync(
+        join(tempDir, 'smm_config.json'),
+        JSON.stringify({
+          projects: [
+            {
+              github_repository: 'org/repo-a',
+              git_repository_location: '/tmp/repo-a',
+              test_targets: [
+                { pipeline: ' .github/workflows/ci.yml ', job: ' test ' },
+                { pipeline: '.github/workflows/mobile.yml', job: 'unit-tests' },
+              ],
+            },
+          ],
+        }),
+        'utf-8'
+      );
+
+      const repo = createConfigurationRepository({ SMM_STORE_DATA_AT: tempDir }, 'org/repo-a');
+
+      expect(repo.getActiveConfiguration().getTestTargets()).toEqual([
+        { pipeline: '.github/workflows/ci.yml', job: 'test' },
+        { pipeline: '.github/workflows/mobile.yml', job: 'unit-tests' },
+      ]);
+    });
+
     it('should expose root github_token as default token', () => {
       writeFileSync(
         join(tempDir, 'smm_config.json'),

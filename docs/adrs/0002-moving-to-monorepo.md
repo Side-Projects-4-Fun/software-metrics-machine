@@ -4,11 +4,11 @@ Date: 2025-12-29
 
 Status: Accepted
 
-Supersedes: ADR 0001 (partially - frontend only)
+Supersedes: [ADR 0001](0001-bootstrap.md) (partially - frontend only)
 
 ## Context
 
-After initial development using Panel for visualization (as documented in ADR 0001), several limitations became apparent
+After initial development using Panel for visualization (as documented in [ADR 0001](0001-bootstrap.md)), several limitations became apparent
 as the project evolved and requirements grew more complex:
 
 ### Pain Points with Panel
@@ -128,7 +128,7 @@ software-metrics-machine/
 
 ## Notes
 
-This migration preserves the strengths of ADR 0001 (Python's data ecosystem) while addressing its limitations (UI complexity and DX). The Python backend continues to leverage pandas, pydriller, and other data libraries, while Next.js provides a modern, performant frontend with excellent developer experience.
+This migration preserves the strengths of [ADR 0001](0001-bootstrap.md) (Python's data ecosystem) while addressing its limitations (UI complexity and DX). The Python backend continues to leverage pandas, pydriller, and other data libraries, while Next.js provides a modern, performant frontend with excellent developer experience.
 
 The decision to use a monorepo keeps frontend and backend code coordinated while maintaining clear separation of concerns. Both applications can be developed, tested, and deployed independently while sharing documentation and versioning.
 

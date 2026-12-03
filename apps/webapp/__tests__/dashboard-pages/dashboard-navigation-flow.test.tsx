@@ -26,6 +26,7 @@ jest.mock('@/server/api', () => ({
   pipelineAPI: {
     dashboard: jest.fn(),
     evaluate: jest.fn(),
+    detectFlakyTests: jest.fn(),
   },
   changeRequestAPI: {
     byAuthor: jest.fn(),
@@ -85,6 +86,18 @@ describe('Dashboard Navigation with Filters Flow', () => {
       generatedAt: '2026-01-01T00:00:00Z',
       signals: [{ id: 'stability', title: 'Stability', description: 'Good', severity: 'good', category: 'stability', metrics: [] }],
       summary: { totalRuns: 100, durationMinutes: 2.5, durationMinutes_formatted: '2.5 min', method: 'average', successRate: 80, failureRate: 20, totalReruns: 3 },
+    });
+    mockPipeline.detectFlakyTests.mockResolvedValue({
+      detectorId: 'pl-flaky-tests',
+      namespace: 'pl',
+      total: 0,
+      matchedCount: 0,
+      unmatchedCount: 0,
+      matchRate: Number.NaN,
+      matchPercent: Number.NaN,
+      matched: [],
+      unmatched: [],
+      summary: { flakySteps: 0, stableSteps: 0, minRuns: 2 },
     });
 
     mockPRAPI.byAuthor.mockResolvedValue([{ author: 'alice', count: 12 }]);

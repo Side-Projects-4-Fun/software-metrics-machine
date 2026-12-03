@@ -162,7 +162,7 @@ alice: 2.30 days
 
 ### Neutral
 
-- Output field names like `avg_days`, `avg_hours`, `averageDurationMinutes` will remain as-is for one release cycle, then can be renamed to `value` or `metric_value` in a follow-up ADR (now ADR 0006).
+- Output field names like `avg_days`, `avg_hours`, `averageDurationMinutes` will remain as-is for one release cycle, then can be renamed to `value` or `metric_value` in a follow-up ADR (now [ADR 0006](0006-output-field-name-unification.md)).
 - The engineering health framework continues to use a single scalar `value` — the method choice is opaque to the comparison/recommendation logic.
 
 ## Alternatives Considered
@@ -190,7 +190,7 @@ This ADR does NOT propose:
 - Changing how data is fetched or stored. Providers and repositories are untouched.
 - Adding new metric types (standard deviation, variance, mode). These can be added later by extending `MetricMethod`.
 - Changing the engineering health comparison/evaluation logic. The `value` scalar remains singular — which method produces it is a configuration detail.
-- Renaming output fields (`avg_days` → `value`). Deferred to a follow-up ADR for a clean cutover after aliases are removed — completed in ADR 0006.
+- Renaming output fields (`avg_days` → `value`). Deferred to a follow-up ADR for a clean cutover after aliases are removed — completed in [ADR 0006](0006-output-field-name-unification.md).
 
 ## Addendum — Engineering Health type rename
 
@@ -208,7 +208,7 @@ behaviour is unchanged — only type names moved.
 | `MetricTarget`         | `EngineeringHealthMetricTarget`         |
 | `MetricRecommendation` | `EngineeringHealthMetricRecommendation` |
 
-`MetricEvaluation` and `MetricCalculationInput` keep their names. The `MetricValue` reference in ADR 0006 should be
+`MetricEvaluation` and `MetricCalculationInput` keep their names. The `MetricValue` reference in [ADR 0006](0006-output-field-name-unification.md) should be
 read as `EngineeringHealthMetricValue`.
 
 ## Addendum — `prs` → `change-requests` rename (2026-08-09)
@@ -225,4 +225,4 @@ requests, GitLab merge requests). The rename was applied atomically across every
 
 Every `smm prs …` example in this ADR should be read as `smm change-requests …`; the statistical decisions above are
 unchanged. The rejected alternative 3 ("dedicated `smm metrics` top-level group") still holds for domain commands: the
-`smm metrics` group that now exists only inspects the read-only metric catalog described in ADR 0007.
+`smm metrics` group that now exists only inspects the read-only metric catalog described in [ADR 0007](0007-metric-catalog-as-static-data.md).
