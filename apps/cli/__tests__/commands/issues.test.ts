@@ -224,4 +224,45 @@ describe('cli: Issues Commands', () => {
       expect(getOutput()).toContain('✅ Fetched 2 comments from Jira');
     });
   });
+
+  describe('issues detect bdd-style', () => {
+    it('forwards filters and prints the BDD split', async () => {
+      mocks.getIssues.mockResolvedValueOnce([
+        {
+          id: '1',
+          key: 'PROJ-1',
+          title: 'Login',
+          description: 'Given a user When they log in Then they see the dashboard',
+          status: 'open',
+          createdAt: '2026-01-01T00:00:00Z',
+        },
+        {
+          id: '2',
+          key: 'PROJ-2',
+          title: 'Bug',
+          description: 'Plain bug report',
+          status: 'open',
+          createdAt: '2026-01-02T00:00:00Z',
+        },
+      ]);
+
+      await program.parseAsync(
+        ['issues', 'detect', 'bdd-style', '--status', 'open', '--label', 'bug,backend'],
+        { from: 'user' }
+      );
+
+      expect(mocks.getIssues).toHaveBeenCalledWith({
+        startDate: undefined,
+        endDate: undefined,
+        status: 'open',
+        labels: ['bug', 'backend'],
+      });
+
+      const output = getOutput();
+      expect(output).toContain('BDD Style Issues');
+      expect(output).toContain('BDD issues');
+      expect(output).toContain('PROJ-1: Login');
+      expect(output).toContain('PROJ-2: Bug');
+    });
+  });
 });

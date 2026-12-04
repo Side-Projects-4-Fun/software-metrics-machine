@@ -1,6 +1,7 @@
 export * from './infrastructure/index';
 export * from './infrastructure/parse-raw-filters-repository';
 export * from './domain/index';
+export type { Issue, IssueComment } from './domain-types';
 export * from './detectors/index';
 export * from './providers/index';
 export { SonarqubeRepository } from './providers/sonarqube/repositories/sonarqube-repository';

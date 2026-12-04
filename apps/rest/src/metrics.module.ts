@@ -4,6 +4,7 @@ import { MetricsController } from './metrics.controller';
 import { CodeController } from './controllers/code.controller';
 import { PipelinesController } from './controllers/pipelines.controller';
 import { PipelineDetectorsController } from './controllers/pipeline-detectors.controller';
+import { IssuesDetectorController } from './controllers/issues-detectors.controller';
 import { ChangeRequestsController } from './controllers/change-requests.controller';
 import { ConfigurationController } from './controllers/configuration.controller';
 import { ProjectsController } from './controllers/projects.controller';
@@ -17,6 +18,7 @@ import {
   PipelinesRepository,
   PipelineFiltersRepository,
   IssuesRepository,
+  IssuesDetectorService,
   SonarqubeMeasuresClient,
   CommitTraverser,
   ConfigurationRepository,
@@ -82,6 +84,7 @@ function createRequestTimeZoneProvider(
     CodeController,
     PipelinesController,
     PipelineDetectorsController,
+    IssuesDetectorController,
     ChangeRequestsController,
     ConfigurationController,
     ProjectsController,
@@ -140,6 +143,12 @@ function createRequestTimeZoneProvider(
         IssuesFactory.create(config, createLogger(config, 'IssuesRepository'), timeZoneProvider)
           .issuesRepository,
       inject: [Configuration, TimeZoneProvider],
+    },
+    {
+      provide: IssuesDetectorService,
+      useFactory: (issuesRepository: IssuesRepository): IssuesDetectorService =>
+        new IssuesDetectorService(issuesRepository),
+      inject: [IssuesRepository],
     },
 
     {

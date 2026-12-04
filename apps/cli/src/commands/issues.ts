@@ -1,4 +1,5 @@
 import type { SmmCommand } from './smm-command';
+import { IssuesDetectorService } from '@smmachine/core';
 import type { IssuesRepository } from '@smmachine/core/domain/issues/issues-repository';
 import { IssuesFactory } from '@smmachine/core/domain/issues/factories/issues-factory';
 import { TimeZoneProvider } from '@smmachine/core/infrastructure/timezone-provider';
@@ -121,6 +122,62 @@ export function createIssuesCommands(program: SmmCommand): void {
         }
       } catch (error) {
         logger.error('Failed to fetch comments', error);
+        process.exit(1);
+      }
+    });
+
+  const detectGroup = issuesGroup.subcommand('detect').description('Run read-only issue detectors');
+
+  detectGroup
+    .subcommand('bdd-style')
+    .description('Classify issues by BDD style (Given, When, Then)')
+    .option('--start-date <date>', 'Filter issues created on or after this date')
+    .option('--end-date <date>', 'Filter issues created on or before this date')
+    .option('--status <status>', 'Filter by issue status')
+    .option('--label <labels>', 'Filter by comma-separated labels')
+    .option('--output <format>', 'Output format (text|json)', 'text')
+    .actionWithSmm(async (options, command) => {
+      const logger = command.getLogger('IssuesCommand');
+      try {
+        const repository = createIssuesRepository(command);
+        const detector = new IssuesDetectorService(repository);
+
+        const report = await detector.detectBddStyle({
+          startDate: options.startDate,
+          endDate: options.endDate,
+          status: options.status,
+          labels: parseLabels(options.label),
+        });
+
+        if (options.output === 'json') {
+          screen.printLine(JSON.stringify(report, null, 2));
+          return;
+        }
+
+        screen.heading('BDD Style Issues');
+        screen.keyValue('Assessed issues', report.total);
+        screen.keyValue('BDD issues', report.matchedCount);
+        screen.keyValue('Non-BDD issues', report.unmatchedCount);
+        screen.keyValue(
+          'BDD share',
+          Number.isNaN(report.matchPercent) ? 'n/a' : `${report.matchPercent.toFixed(2)}%`
+        );
+
+        if (report.matchedCount > 0) {
+          screen.printLine('\nBDD issues:');
+          report.matched.forEach((match) => {
+            screen.printLine(`- ${match.item.key ?? match.item.id}: ${match.item.title}`);
+          });
+        }
+
+        if (report.unmatchedCount > 0) {
+          screen.printLine('\nNon-BDD issues:');
+          report.unmatched.forEach((issue) => {
+            screen.printLine(`- ${issue.key ?? issue.id}: ${issue.title}`);
+          });
+        }
+      } catch (error) {
+        logger.error('Failed to detect BDD style issues', error);
         process.exit(1);
       }
     });

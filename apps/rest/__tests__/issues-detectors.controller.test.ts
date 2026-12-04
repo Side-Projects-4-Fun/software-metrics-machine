@@ -1,0 +1,81 @@
+import { BadRequestException } from '@nestjs/common';
+import { describe, expect, it, vi } from 'vitest';
+import { IssuesDetectorService, type Issue } from '@smmachine/core';
+import { IssuesDetectorController } from '../src/controllers/issues-detectors.controller';
+
+const bddIssue: Issue = {
+  id: '1',
+  key: 'PROJ-1',
+  title: 'Login',
+  description: 'Given a user When they log in Then they see the dashboard',
+  status: 'open',
+  createdAt: '2026-01-01T00:00:00.000Z',
+};
+
+const plainIssue: Issue = {
+  id: '2',
+  key: 'PROJ-2',
+  title: 'Bug',
+  description: 'Plain bug report',
+  status: 'open',
+  createdAt: '2026-01-02T00:00:00.000Z',
+};
+
+describe('IssuesDetectorController', () => {
+  function createController(issues: Issue[]) {
+    const issuesRepository = {
+      provider: 'jira' as const,
+      getIssues: vi.fn().mockResolvedValue(issues),
+      getComments: vi.fn().mockResolvedValue([]),
+    };
+    const service = new IssuesDetectorService(issuesRepository);
+    const controller = new IssuesDetectorController(service);
+
+    return { controller, issuesRepository };
+  }
+
+  it('runs the bdd-style detector by default', async () => {
+    const { controller, issuesRepository } = createController([bddIssue, plainIssue]);
+
+    const report = await controller.detect();
+
+    expect(issuesRepository.getIssues).toHaveBeenCalledWith({
+      startDate: undefined,
+      endDate: undefined,
+      status: undefined,
+      labels: undefined,
+    });
+    expect(report.total).toBe(2);
+    expect(report.matchedCount).toBe(1);
+    expect(report.unmatchedCount).toBe(1);
+    expect(report.matchPercent).toBe(50);
+  });
+
+  it('accepts the issue-bdd-style alias', async () => {
+    const { controller } = createController([bddIssue]);
+
+    const report = await controller.detect('issue-bdd-style');
+
+    expect(report.detectorId).toBe('issue-bdd-style');
+    expect(report.matchedCount).toBe(1);
+  });
+
+  it('rejects an unknown detector', async () => {
+    const { controller } = createController([bddIssue]);
+
+    await expect(controller.detect('unknown')).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('forwards date, status and label filters', async () => {
+    const { controller, issuesRepository } = createController([bddIssue]);
+
+    await controller.detect('bdd-style', '2026-01-01', '2026-01-31', 'open', 'bug, frontend');
+
+    expect(issuesRepository.getIssues).toHaveBeenCalledWith({
+      startDate: '2026-01-01',
+      endDate: '2026-01-31',
+      status: 'open',
+      labels: ['bug', 'frontend'],
+    });
+  });
+});

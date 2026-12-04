@@ -9,6 +9,7 @@ import type { ICodeMetricsRepository } from '../code/codemaat/repositories/codem
 import type { PairingService } from '../code/pairing/pairing-service';
 import type { SonarqubeEvaluationService } from '../code/sonarqube/sonarqube-evaluation-service';
 import type { IssuesRepository } from '../issues/issues-repository';
+import type { IssuesDetectorService } from '../issues/detectors/issues-detector-service';
 import type { PipelineEvaluationService } from '../pipelines/services/pipeline-evaluation-service';
 import type { PipelinesDetectorService } from '../pipelines/detectors/pipelines-detector-service';
 import type { PipelineImplementation } from '../pipelines/services/pipeline-implementation';
@@ -55,6 +56,7 @@ export interface MetricServiceRegistry {
   ArchitectureService: ArchitectureService;
   ArchitectureEvaluationService: ArchitectureEvaluationService;
   IssuesRepository: IssuesRepository;
+  IssuesDetectorService: IssuesDetectorService;
   DeploymentFrequencyMetric: DeploymentFrequencyMetric;
   LeadTimeMetric: LeadTimeMetric;
   PipelineDurationMetric: PipelineDurationMetric;
@@ -185,6 +187,7 @@ export const METRIC_IMPLEMENTATIONS = {
 
   'issue-total': { service: 'IssuesRepository', method: 'getIssues' },
   'issue-list': { service: 'IssuesRepository', method: 'getIssues' },
+  'issue-bdd-style': { service: 'IssuesDetectorService', method: 'detectBddStyle' },
 
   'deployment-frequency': { service: 'DeploymentFrequencyMetric', method: 'calculate' },
   'lead-time': { service: 'LeadTimeMetric', method: 'calculate' },

@@ -21,6 +21,7 @@ import {
   buildCodeEntityInputSchema,
   buildCodeHistoryInputSchema,
   buildCodeMetricsInputSchema,
+  buildDetectIssuesInputSchema,
   buildDetectPipelinesInputSchema,
   buildDoraMetricsInputSchema,
   buildEngineeringHealthInputSchema,
@@ -40,6 +41,7 @@ import {
   parseCodeEntityArguments,
   parseCodeHistoryArguments,
   parseCodeMetricsArguments,
+  parseDetectIssuesArguments,
   parseDetectPipelinesArguments,
   parseDoraMetricsArguments,
   parseEngineeringHealthArguments,
@@ -266,6 +268,27 @@ export const tools: RegisteredTool[] = [
           startDate: parsed.startDate,
           endDate: parsed.endDate,
           status: parsed.status,
+        })
+      );
+    },
+  },
+  {
+    name: 'smm_detect_issues',
+    description:
+      'Run read-only issue detectors over the configured issue tracker. Currently supports bdd-style, which classifies issues by Given/When/Then clauses.',
+    inputSchema: buildDetectIssuesInputSchema('Issue detector filters.'),
+    async handler(argumentsValue: unknown): Promise<McpToolResult> {
+      const parsed = parseDetectIssuesArguments(argumentsValue);
+      const reader = createMcpMetricsReader({
+        project: parsed.project,
+        timezone: parsed.timezone,
+      });
+      return asToolResult(
+        await reader.detectBddStyle({
+          startDate: parsed.startDate,
+          endDate: parsed.endDate,
+          status: parsed.status,
+          labels: parsed.labels,
         })
       );
     },

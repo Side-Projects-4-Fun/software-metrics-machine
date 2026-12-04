@@ -103,6 +103,11 @@ export type IssueMetricsArguments = MetricsToolArguments & {
   status?: string;
 };
 
+export type DetectIssuesArguments = IssueMetricsArguments & {
+  detector?: string;
+  labels?: string;
+};
+
 export type ArchitectureViewArguments = {
   project?: string;
   level?: 'context' | 'container' | 'component' | 'code';
@@ -272,6 +277,19 @@ export function parseIssueMetricsArguments(argumentsValue: unknown): IssueMetric
   return {
     ...parseMetricsToolArguments(args),
     status: readString(args.status, 'status'),
+  };
+}
+
+export function parseDetectIssuesArguments(argumentsValue: unknown): DetectIssuesArguments {
+  const args = readObject(argumentsValue);
+  if (!args) {
+    return {};
+  }
+
+  return {
+    ...parseIssueMetricsArguments(args),
+    detector: readString(args.detector, 'detector'),
+    labels: readString(args.labels, 'labels'),
   };
 }
 
@@ -624,6 +642,30 @@ export function buildIssueMetricsInputSchema(): JsonObject {
       status: {
         type: 'string',
         description: 'Optional issue status filter (e.g. Done, In Progress, open, closed).',
+      },
+    } as JsonObject,
+  };
+}
+
+export function buildDetectIssuesInputSchema(description: string): JsonObject {
+  return {
+    type: 'object',
+    description,
+    additionalProperties: false,
+    properties: {
+      ...baseMetricsProperties(),
+      detector: {
+        type: 'string',
+        enum: ['bdd-style'],
+        description: 'Read-only issue detector to run.',
+      },
+      status: {
+        type: 'string',
+        description: 'Optional issue status filter (e.g. Done, In Progress, open, closed).',
+      },
+      labels: {
+        type: 'string',
+        description: 'Optional comma-separated issue labels to filter by.',
       },
     } as JsonObject,
   };

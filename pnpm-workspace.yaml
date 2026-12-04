@@ -52,7 +52,7 @@ catalog:
   class-transformer: ^0.5.1
   class-validator: ^0.15.1
   commander: ^15.0.0
-  concurrently: ^10.0.7
+  concurrently: ^10.1.0
   csv-parse: ^7.0.3
   csv-stringify: ^6.9.0
   cypress: ^16.2.0
@@ -70,10 +70,10 @@ catalog:
   jest-environment-jsdom: ^30.4.1
   mermaid: ^12.0.0
   msw: ^2.15.0
-  next: ^16.4.6
+  next: ^16.5.0
   react: 19.3.1
   react-dom: 19.3.1
-  recharts: ^3.11.2
+  recharts: ^3.11.3
   reflect-metadata: ^0.2.2
   rimraf: ^6.1.4
   rxjs: ^7.8.2
@@ -90,14 +90,14 @@ catalog:
 linkWorkspacePackages: true
 
 minimumReleaseAgeExclude:
-  - '@next/env@16.4.0'
-  - '@next/swc-darwin-arm64@16.4.0'
-  - '@next/swc-darwin-x64@16.4.0'
-  - '@next/swc-linux-arm64-gnu@16.4.0'
-  - '@next/swc-linux-arm64-musl@16.4.0'
-  - '@next/swc-linux-x64-gnu@16.4.0'
-  - '@next/swc-linux-x64-musl@16.4.0'
-  - '@next/swc-win32-arm64-msvc@16.4.0'
-  - '@next/swc-win32-x64-msvc@16.4.0'
-  - next@16.4.0
+  - '@next/env@16.4.0 || 16.5.0'
+  - '@next/swc-darwin-arm64@16.4.0 || 16.5.0'
+  - '@next/swc-darwin-x64@16.4.0 || 16.5.0'
+  - '@next/swc-linux-arm64-gnu@16.4.0 || 16.5.0'
+  - '@next/swc-linux-arm64-musl@16.4.0 || 16.5.0'
+  - '@next/swc-linux-x64-gnu@16.4.0 || 16.5.0'
+  - '@next/swc-linux-x64-musl@16.4.0 || 16.5.0'
+  - '@next/swc-win32-arm64-msvc@16.4.0 || 16.5.0'
+  - '@next/swc-win32-x64-msvc@16.4.0 || 16.5.0'
+  - next@16.4.0 || 16.5.0
   - '@tailwindcss/oxide@4.3.5'

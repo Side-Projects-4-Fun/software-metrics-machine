@@ -1577,6 +1577,28 @@ export const METRIC_CATALOG = {
     status: 'active',
     surfaces: {},
   },
+  'issue-bdd-style': {
+    namespace: 'issue',
+    label: 'BDD style issues',
+    description: 'Issues whose description follows BDD style with Given, When, and Then clauses.',
+    unit: 'record',
+    direction: 'higher_is_better',
+    computation: {
+      evidence: 'Issue title and description from the configured issue tracker.',
+      formula:
+        'Classifies an issue as BDD-style when its description (or title when the description is empty) contains Given, When, and Then clauses, case-insensitive; matchPercent is the share of issues that follow the pattern.',
+      notation:
+        'bdd(issue) = given ∈ text ∧ when ∈ text ∧ then ∈ text; match = |{issue: bdd(issue)}| ÷ |issues| × 100',
+    },
+    shape: 'record',
+    visibility: 'public',
+    status: 'active',
+    surfaces: {
+      cli: ['issues detect bdd-style'],
+      rest: ['/issues/detect'],
+      mcp: ['smm_detect_issues'],
+    },
+  },
 
   'deployment-frequency': {
     namespace: 'eh',

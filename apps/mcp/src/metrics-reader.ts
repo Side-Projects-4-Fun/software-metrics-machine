@@ -11,6 +11,7 @@ import {
   FileSystemSavedFiltersAdapter,
   HealthCheckService,
   IssuesFactory,
+  IssuesDetectorService,
   PairingFactory,
   PipelineEvaluationService,
   PipelineFactory,
@@ -457,6 +458,36 @@ export class McpMetricsReader {
           totalIssues: issues.length,
           issues,
         };
+      }
+    );
+  }
+
+  async detectBddStyle(
+    filters: IssueMetricFilters & { labels?: string } = {}
+  ): Promise<Awaited<ReturnType<IssuesDetectorService['detectBddStyle']>>> {
+    return traceOperation(
+      'detectBddStyle',
+      {
+        project: this.configuration.githubRepository,
+        startDate: filters.startDate,
+        endDate: filters.endDate,
+        status: filters.status,
+        labels: filters.labels,
+      },
+      async () => {
+        const { issuesRepository } = IssuesFactory.create(
+          this.configuration,
+          createLogger(this.configuration, 'IssuesDetectorRepository'),
+          this.timeZoneProvider
+        );
+        const service = new IssuesDetectorService(issuesRepository);
+
+        return service.detectBddStyle({
+          startDate: filters.startDate,
+          endDate: filters.endDate,
+          status: filters.status,
+          labels: filters.labels ? parseCsvList(filters.labels, 'labels') : undefined,
+        });
       }
     );
   }

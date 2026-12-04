@@ -1,4 +1,4 @@
-import type { Commit, CodeChange } from '../../domain-types';
+import type { Commit, CodeChange, Issue } from '../../domain-types';
 import type {
   PipelineJob,
   PipelineRun,
@@ -388,6 +388,52 @@ export class PipelineStepBuilder {
 
   build(): PipelineStep {
     return { ...this.step };
+  }
+}
+
+export class IssueBuilder {
+  private issue: Issue = {
+    id: 'issue-1',
+    key: 'ISSUE-1',
+    title: 'Test issue',
+    description: '',
+    status: 'open',
+    createdAt: '2025-01-01T00:00:00Z',
+    labels: [],
+  };
+
+  withId(id: string): IssueBuilder {
+    this.issue.id = id;
+    return this;
+  }
+
+  withKey(key: string): IssueBuilder {
+    this.issue.key = key;
+    return this;
+  }
+
+  withTitle(title: string): IssueBuilder {
+    this.issue.title = title;
+    return this;
+  }
+
+  withDescription(description: string | undefined): IssueBuilder {
+    this.issue.description = description;
+    return this;
+  }
+
+  withStatus(status: string): IssueBuilder {
+    this.issue.status = status;
+    return this;
+  }
+
+  withLabels(labels: string[]): IssueBuilder {
+    this.issue.labels = labels;
+    return this;
+  }
+
+  build(): Issue {
+    return { ...this.issue };
   }
 }
 
