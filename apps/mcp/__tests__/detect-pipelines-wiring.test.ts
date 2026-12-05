@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = {
   detectFlakyTests: vi.fn(async () => ({ detectorId: 'pl-flaky-tests' })),
   detectTestFailureRate: vi.fn(async () => ({ detectorId: 'pl-test-failure-rate' })),
+  detectTestSuiteDuration: vi.fn(async () => ({ detectorId: 'pl-test-suite-duration' })),
 };
 
 vi.mock('../src/metrics-reader', () => ({
@@ -64,6 +65,23 @@ describe('smm_detect_pipelines wiring', () => {
       endDate: undefined,
       minRuns: 2,
       minFailureRate: 0.5,
+    });
+    expect(mocks.detectFlakyTests).not.toHaveBeenCalled();
+  });
+
+  it('dispatches test-suite-duration to the duration reader', async () => {
+    const tool = findTool('smm_detect_pipelines');
+
+    await tool!.handler({
+      project: 'owner/repo',
+      detector: 'test-suite-duration',
+      minRuns: 2,
+    });
+
+    expect(mocks.detectTestSuiteDuration).toHaveBeenCalledWith({
+      startDate: undefined,
+      endDate: undefined,
+      minRuns: 2,
     });
     expect(mocks.detectFlakyTests).not.toHaveBeenCalled();
   });

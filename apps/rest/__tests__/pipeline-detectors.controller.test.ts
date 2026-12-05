@@ -11,6 +11,8 @@ function createRun(
   conclusion: string,
   completedAt: string
 ): PipelineRun {
+  const startedAt = new Date(Date.parse(completedAt) - 10 * 60 * 1000).toISOString();
+
   return {
     id,
     number,
@@ -28,7 +30,7 @@ function createRun(
         id: `job-${id}`,
         runId: id,
         name: 'test',
-        startedAt: completedAt,
+        startedAt,
         completedAt,
         conclusion,
         status: 'completed',
@@ -38,7 +40,7 @@ function createRun(
             status: 'completed',
             conclusion,
             number: 1,
-            startedAt: completedAt,
+            startedAt,
             completedAt,
           },
         ],
@@ -123,6 +125,29 @@ describe('PipelineDetectorsController', () => {
       undefined,
       '0.75'
     );
+
+    expect(report.matchedCount).toBe(0);
+  });
+
+  it('runs the test-suite-duration detector', async () => {
+    const { controller } = createController([successRun]);
+
+    const report = await controller.detect('test-suite-duration');
+
+    expect(report.detectorId).toBe('pl-test-suite-duration');
+    expect(report.matchedCount).toBe(1);
+    expect(report.matched[0].item).toMatchObject({
+      jobName: 'test',
+      averageMinutes: 10,
+      medianMinutes: 10,
+      latestMinutes: 10,
+    });
+  });
+
+  it('forwards min_runs to the test-suite-duration detector', async () => {
+    const { controller } = createController([successRun]);
+
+    const report = await controller.detect('test-suite-duration', undefined, undefined, '2');
 
     expect(report.matchedCount).toBe(0);
   });

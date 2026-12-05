@@ -1177,7 +1177,7 @@ export function buildDetectPipelinesInputSchema(description: string): JsonObject
       },
       detector: {
         type: 'string',
-        enum: ['flaky-tests', 'test-failure-rate'],
+        enum: ['flaky-tests', 'test-failure-rate', 'test-suite-duration'],
         description: 'Read-only pipeline detector to run.',
       },
       startDate: {

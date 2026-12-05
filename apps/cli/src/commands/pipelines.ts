@@ -825,4 +825,59 @@ export function createPipelinesCommands(program: SmmCommand): void {
         process.exit(1);
       }
     });
+
+  detectGroup
+    .subcommand('test-suite-duration')
+    .description('Show the execution time of the configured test suite jobs')
+    .option('--start-date <date>', 'Start date (YYYY-MM-DD)')
+    .option('--end-date <date>', 'End date (YYYY-MM-DD)')
+    .option('--min-runs <number>', 'Minimum runs a suite must appear in to be measured', '1')
+    .option('--output <format>', 'Output format (text|json)', 'text')
+    .actionWithSmm(async (options, command) => {
+      const logger = command.getLogger('PipelinesCommand');
+      try {
+        const { config, pipelineRepository } = createPipelineDependencies(command);
+        const detector = new PipelinesDetectorService(pipelineRepository, config);
+        const minRuns = Number.parseInt(options.minRuns, 10);
+
+        const report = await detector.detectTestSuiteDuration({
+          startDate: options.startDate,
+          endDate: options.endDate,
+          minRuns: Number.isNaN(minRuns) ? undefined : minRuns,
+        });
+
+        if (options.output === 'json') {
+          screen.printLine(JSON.stringify(report, null, 2));
+          return;
+        }
+
+        screen.heading('Test Suite Duration');
+        screen.keyValue('Configured suites', report.total);
+        screen.keyValue('Measured suites', report.matchedCount);
+        screen.keyValue('Missing suites', report.unmatchedCount);
+
+        if (report.matchedCount > 0) {
+          screen.printLine('\nMeasured suites:');
+          report.matched.forEach((match) => {
+            const suite = match.item;
+            screen.printLine(`- ${suite.jobName} (${suite.workflowPath})`);
+            screen.printLine(
+              `  average ${suite.averageMinutes.toFixed(2)} min | median ${suite.medianMinutes.toFixed(2)} | min ${suite.minMinutes.toFixed(2)} | max ${suite.maxMinutes.toFixed(2)} | latest ${suite.latestMinutes.toFixed(2)} (${suite.runs} runs)`
+            );
+          });
+        }
+
+        if (report.unmatchedCount > 0) {
+          screen.printLine('\nMissing suites:');
+          report.unmatched.forEach((suite) => {
+            screen.printLine(
+              `- ${suite.jobName} (${suite.workflowPath}): no completed runs in the window`
+            );
+          });
+        }
+      } catch (error) {
+        logger.error('Failed to calculate test suite duration', error);
+        process.exit(1);
+      }
+    });
 }

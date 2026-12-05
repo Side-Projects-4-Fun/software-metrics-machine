@@ -362,6 +362,10 @@ The test-step aggregation (`collectTestStepStats`) is shared: `pl-test-failure-r
 `test_targets` and step history, and classifies each step by its failure rate (`failures / runs`) rather than by
 oscillation. It also reports the overall failure rate across the assessed runs in its `summary`.
 
+`pl-test-suite-duration` reuses the same `test_targets` and run filtering, but measures each configured job's
+start-to-completion time instead of its steps. Because every target is reported independently, a project that
+splits its tests into unit/service/UI jobs gets one duration entry per configured suite.
+
 ### 9. Job-capability detectors reuse the deployment-frequency target pattern
 
 Two planned detectors answer a *presence* question rather than a content or behaviour question: does the
@@ -397,6 +401,7 @@ Detectors are standalone (§1). The planned inventory is:
 | `issue-bdd-style` | issues (`issue`) | pattern matching | — |
 | `pl-flaky-tests` | pipelines (`pl`) | history / correlation | `test_targets` |
 | `pl-test-failure-rate` | pipelines (`pl`) | history / correlation | `test_targets` |
+| `pl-test-suite-duration` | pipelines (`pl`) | history / correlation | `test_targets` |
 | `code-test-smell` | code (`code`) | pattern / static analysis | — |
 | `pl-mutation-test` | pipelines (`pl`) | capability / presence | `mutation_test_targets` |
 | `pl-deploy-job` | pipelines (`pl`) | capability / presence | `deployment_frequency_targets` |

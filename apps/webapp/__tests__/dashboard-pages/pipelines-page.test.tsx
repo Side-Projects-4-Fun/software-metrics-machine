@@ -11,6 +11,7 @@ jest.mock('@/server/api', () => ({
     evaluate: jest.fn(),
     detectFlakyTests: jest.fn(),
     detectTestFailureRate: jest.fn(),
+    detectTestSuiteDuration: jest.fn(),
   },
 }));
 
@@ -76,6 +77,18 @@ describe('Pipelines Dashboard - User Journey', () => {
         minRuns: 2,
         minFailureRate: 0,
       },
+    });
+    mockPipeline.detectTestSuiteDuration.mockResolvedValue({
+      detectorId: 'pl-test-suite-duration',
+      namespace: 'pl',
+      total: 0,
+      matchedCount: 0,
+      unmatchedCount: 0,
+      matchRate: Number.NaN,
+      matchPercent: Number.NaN,
+      matched: [],
+      unmatched: [],
+      summary: { measuredSuites: 0, missingSuites: 0, totalSuites: 0, totalRuns: 0 },
     });
   });
 
@@ -165,6 +178,55 @@ describe('Pipelines Dashboard - User Journey', () => {
 
     expect(screen.getByText('Test Failure Rate')).toBeInTheDocument();
     expect(screen.getAllByText(/50\.00%/).length).toBeGreaterThan(0);
+  });
+
+  it('renders test suite duration results', async () => {
+    mockPipeline.detectTestSuiteDuration.mockResolvedValue({
+      detectorId: 'pl-test-suite-duration',
+      namespace: 'pl',
+      total: 2,
+      matchedCount: 1,
+      unmatchedCount: 1,
+      matchRate: 0.5,
+      matchPercent: 50,
+      matched: [
+        {
+          item: {
+            workflowPath: '.github/workflows/ci.yml',
+            jobName: 'unit',
+            runs: 2,
+            totalMinutes: 30,
+            averageMinutes: 15,
+            medianMinutes: 15,
+            minMinutes: 10,
+            maxMinutes: 20,
+            latestMinutes: 20,
+          },
+          evidence: { description: 'unit averaged 15.00 minutes across 2 runs' },
+        },
+      ],
+      unmatched: [
+        {
+          workflowPath: '.github/workflows/ci.yml',
+          jobName: 'ui',
+          runs: 0,
+          totalMinutes: 0,
+          averageMinutes: 0,
+          medianMinutes: 0,
+          minMinutes: 0,
+          maxMinutes: 0,
+          latestMinutes: 0,
+        },
+      ],
+      summary: { measuredSuites: 1, missingSuites: 1, totalSuites: 2, totalRuns: 2 },
+    });
+
+    const ui = await PipelinesPage({ searchParams: Promise.resolve({}) });
+    renderWithProviders(ui, { config: mockConfig });
+
+    expect(screen.getByText('Test Suite Duration')).toBeInTheDocument();
+    expect(screen.getByText('15.00 min avg')).toBeInTheDocument();
+    expect(screen.getByText('ui (.github/workflows/ci.yml)')).toBeInTheDocument();
   });
 
   it('renders duration and performance metrics', async () => {

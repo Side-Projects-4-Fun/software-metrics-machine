@@ -43,7 +43,10 @@ describe('buildDetectPipelinesInputSchema', () => {
       properties: {
         project: { type: 'string' },
         timezone: { type: 'string' },
-        detector: { type: 'string', enum: ['flaky-tests', 'test-failure-rate'] },
+        detector: {
+          type: 'string',
+          enum: ['flaky-tests', 'test-failure-rate', 'test-suite-duration'],
+        },
         startDate: { type: 'string' },
         endDate: { type: 'string' },
         minRuns: { type: 'number' },

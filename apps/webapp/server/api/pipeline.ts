@@ -2,7 +2,8 @@ import { ApiParams, fetchAPI } from './client';
 import type {
   FlakyTestDetectionReport,
   TestFailureRateDetectionReport,
-} from '@/lib/metrics/flaky-tests';
+  TestSuiteDurationDetectionReport,
+} from '@/lib/metrics/test-detectors';
 
 type MetricOutlier = {
   value: number;
@@ -274,6 +275,12 @@ export const pipelineAPI = {
   detectTestFailureRate: (params?: ApiParams) =>
     fetchAPI<TestFailureRateDetectionReport>('/pipelines/detect', {
       detector: 'test-failure-rate',
+      ...params,
+    }),
+
+  detectTestSuiteDuration: (params?: ApiParams) =>
+    fetchAPI<TestSuiteDurationDetectionReport>('/pipelines/detect', {
+      detector: 'test-suite-duration',
       ...params,
     }),
 

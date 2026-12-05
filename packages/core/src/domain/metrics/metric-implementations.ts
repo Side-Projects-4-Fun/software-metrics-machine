@@ -118,6 +118,10 @@ export const METRIC_IMPLEMENTATIONS = {
     service: 'PipelinesDetectorService',
     method: 'detectTestFailureRate',
   },
+  'pl-test-suite-duration': {
+    service: 'PipelinesDetectorService',
+    method: 'detectTestSuiteDuration',
+  },
 
   'code-big-o': { service: 'BigOService', method: 'listFiles' },
   'code-summary': { service: 'PairingService', method: 'getPairingIndex' },

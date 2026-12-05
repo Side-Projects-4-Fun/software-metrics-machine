@@ -5,6 +5,7 @@ import {
   isMetricNamespace,
   isMetricVisibility,
   listMetricCatalogEntries,
+  resolveDetectorId,
   type MetricNamespace,
   type MetricVisibility,
 } from '@smmachine/core';
@@ -409,7 +410,7 @@ export const tools: RegisteredTool[] = [
   {
     name: 'smm_detect_pipelines',
     description:
-      'Run read-only pipeline detectors over the configured test_targets jobs: flaky-tests (oscillating steps) and test-failure-rate (failing steps with their failure rate).',
+      'Run read-only pipeline detectors over the configured test_targets jobs: flaky-tests (oscillating steps), test-failure-rate (failing steps with their failure rate), and test-suite-duration (job execution time per suite).',
     inputSchema: buildDetectPipelinesInputSchema('Pipeline detector filters.'),
     async handler(argumentsValue: unknown): Promise<McpToolResult> {
       const parsed = parseDetectPipelinesArguments(argumentsValue);
@@ -417,30 +418,46 @@ export const tools: RegisteredTool[] = [
         project: parsed.project,
         timezone: parsed.timezone,
       });
-      const detector = parsed.detector ?? 'flaky-tests';
+      const requestedDetector = parsed.detector ?? 'flaky-tests';
+      const detectorId = resolveDetectorId(requestedDetector);
 
-      if (detector === 'flaky-tests' || detector === 'pl-flaky-tests') {
-        return asToolResult(
-          await reader.detectFlakyTests({
-            startDate: parsed.startDate,
-            endDate: parsed.endDate,
-            minRuns: parsed.minRuns,
-          })
+      if (!detectorId) {
+        throw new Error(
+          `Unknown detector "${requestedDetector}". Supported: flaky-tests, test-failure-rate, test-suite-duration.`
         );
       }
 
-      if (detector === 'test-failure-rate' || detector === 'pl-test-failure-rate') {
-        return asToolResult(
-          await reader.detectTestFailureRate({
-            startDate: parsed.startDate,
-            endDate: parsed.endDate,
-            minRuns: parsed.minRuns,
-            minFailureRate: parsed.minFailureRate,
-          })
-        );
+      switch (detectorId) {
+        case 'pl-flaky-tests':
+          return asToolResult(
+            await reader.detectFlakyTests({
+              startDate: parsed.startDate,
+              endDate: parsed.endDate,
+              minRuns: parsed.minRuns,
+            })
+          );
+        case 'pl-test-failure-rate':
+          return asToolResult(
+            await reader.detectTestFailureRate({
+              startDate: parsed.startDate,
+              endDate: parsed.endDate,
+              minRuns: parsed.minRuns,
+              minFailureRate: parsed.minFailureRate,
+            })
+          );
+        case 'pl-test-suite-duration':
+          return asToolResult(
+            await reader.detectTestSuiteDuration({
+              startDate: parsed.startDate,
+              endDate: parsed.endDate,
+              minRuns: parsed.minRuns,
+            })
+          );
+        default:
+          throw new Error(
+            `Detector "${requestedDetector}" is not a pipeline detector. Supported: flaky-tests, test-failure-rate, test-suite-duration.`
+          );
       }
-
-      throw new Error(`Unknown detector "${detector}". Supported: flaky-tests, test-failure-rate.`);
     },
   },
   {

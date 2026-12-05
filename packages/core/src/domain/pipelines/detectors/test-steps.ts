@@ -35,6 +35,21 @@ export interface TestStepsInput {
   endDate?: string;
 }
 
+export const DEFAULT_TEST_STEP_MIN_RUNS = 2;
+
+export function computeFailureRate(failures: number, runs: number): number {
+  return runs === 0 ? 0 : failures / runs;
+}
+
+export function describeStepFailure(
+  jobName: string,
+  stepName: string,
+  failures: number,
+  runs: number
+): string {
+  return `${jobName} / ${stepName} failed ${failures} of ${runs} runs`;
+}
+
 const SUCCESS = 'success';
 const FAILURE = 'failure';
 
@@ -70,8 +85,13 @@ function isWithinWindow(run: PipelineRun, input: TestStepsInput): boolean {
   return true;
 }
 
-function collectExecutions(input: TestStepsInput): TestExecutionResult[] {
-  const executions: TestExecutionResult[] = [];
+export interface TargetRun {
+  target: TestTarget;
+  run: PipelineRun;
+}
+
+export function collectTargetRuns(input: TestStepsInput): TargetRun[] {
+  const targetRuns: TargetRun[] = [];
 
   for (const target of input.targets) {
     for (const run of input.runs) {
@@ -79,28 +99,38 @@ function collectExecutions(input: TestStepsInput): TestExecutionResult[] {
         continue;
       }
 
-      const job = (run.jobs ?? []).find((candidate) => candidate.name === target.job);
+      targetRuns.push({ target, run });
+    }
+  }
 
-      if (!job) {
+  return targetRuns;
+}
+
+function collectExecutions(input: TestStepsInput): TestExecutionResult[] {
+  const executions: TestExecutionResult[] = [];
+
+  for (const { target, run } of collectTargetRuns(input)) {
+    const job = (run.jobs ?? []).find((candidate) => candidate.name === target.job);
+
+    if (!job) {
+      continue;
+    }
+
+    for (const step of job.steps ?? []) {
+      if (!step.name) {
         continue;
       }
 
-      for (const step of job.steps ?? []) {
-        if (!step.name) {
-          continue;
-        }
-
-        executions.push({
-          workflowPath: run.path,
-          jobName: job.name,
-          stepName: step.name,
-          conclusion: (step.conclusion || '').toLowerCase(),
-          runId: run.id,
-          runNumber: run.number,
-          runAttempt: run.runAttempt ?? 1,
-          completedAt: step.completedAt ?? run.completedAt,
-        });
-      }
+      executions.push({
+        workflowPath: run.path,
+        jobName: job.name,
+        stepName: step.name,
+        conclusion: (step.conclusion || '').toLowerCase(),
+        runId: run.id,
+        runNumber: run.number,
+        runAttempt: run.runAttempt ?? 1,
+        completedAt: step.completedAt ?? run.completedAt,
+      });
     }
   }
 

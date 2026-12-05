@@ -4,7 +4,14 @@ import {
   type DetectionMatch,
   type DetectionReport,
 } from '../../../detectors';
-import { collectTestStepStats, type TestStepStats, type TestStepsInput } from './test-steps';
+import {
+  collectTestStepStats,
+  computeFailureRate,
+  DEFAULT_TEST_STEP_MIN_RUNS,
+  describeStepFailure,
+  type TestStepStats,
+  type TestStepsInput,
+} from './test-steps';
 
 export type { TestTarget, TestExecutionResult, TestStepsInput } from './test-steps';
 
@@ -16,7 +23,6 @@ export interface TestFailureRateInput extends TestStepsInput {
   minFailureRate?: number;
 }
 
-const DEFAULT_MIN_RUNS = 2;
 const DEFAULT_MIN_FAILURE_RATE = 0;
 
 export class TestFailureRateDetector implements Detector<
@@ -29,7 +35,7 @@ export class TestFailureRateDetector implements Detector<
     'Failure rate of test steps in the configured test jobs across pipeline history.';
 
   detect(input: TestFailureRateInput): DetectionReport<TestFailureRateStep> {
-    const minRuns = input.minRuns ?? DEFAULT_MIN_RUNS;
+    const minRuns = input.minRuns ?? DEFAULT_TEST_STEP_MIN_RUNS;
     const minFailureRate = input.minFailureRate ?? DEFAULT_MIN_FAILURE_RATE;
     const assessed = collectTestStepStats(input)
       .filter((stats) => stats.runs >= minRuns)
@@ -60,7 +66,7 @@ export class TestFailureRateDetector implements Detector<
   private withFailureRate(stats: TestStepStats): TestFailureRateStep {
     return {
       ...stats,
-      failureRate: stats.runs === 0 ? 0 : stats.failures / stats.runs,
+      failureRate: computeFailureRate(stats.failures, stats.runs),
     };
   }
 
@@ -72,7 +78,7 @@ export class TestFailureRateDetector implements Detector<
     step: TestFailureRateStep
   ): DetectionMatch<TestFailureRateStep>['evidence'] {
     return {
-      description: `${step.jobName} / ${step.stepName} failed ${step.failures} of ${step.runs} runs`,
+      description: describeStepFailure(step.jobName, step.stepName, step.failures, step.runs),
       details: {
         failureRate: step.failureRate,
         successes: step.successes,

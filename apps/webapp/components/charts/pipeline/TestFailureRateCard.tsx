@@ -1,7 +1,7 @@
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import type { TestFailureRateDetectionReport } from '@/lib/metrics/flaky-tests';
+import type { TestFailureRateDetectionReport } from '@/lib/metrics/test-detectors';
 
 function formatPercent(value: number): string {
   return Number.isFinite(value) ? `${(value * 100).toFixed(2)}%` : 'n/a';

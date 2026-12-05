@@ -698,6 +698,30 @@ export const METRIC_CATALOG = {
       mcp: ['smm_detect_pipelines'],
     },
   },
+  'pl-test-suite-duration': {
+    namespace: 'pl',
+    label: 'Test suite duration',
+    description:
+      'Execution time of the configured test suite jobs, measured from job start to job completion.',
+    unit: 'record',
+    direction: 'lower_is_better',
+    computation: {
+      evidence:
+        'Pipeline run history filtered to the configured test_targets jobs, with job start and completion timestamps.',
+      formula:
+        'For each configured target, computes the job duration (completion minus start) per run and reports the total, average, median, minimum, maximum, and latest duration in minutes; each configured unit/service/UI job is measured independently.',
+      notation:
+        'duration(run) = (job.completed_at − job.started_at) ÷ 60 000; value(target) = {avg, median, min, max, latest}',
+    },
+    shape: 'record',
+    visibility: 'public',
+    status: 'active',
+    surfaces: {
+      cli: ['pipelines detect test-suite-duration'],
+      rest: ['/pipelines/detect'],
+      mcp: ['smm_detect_pipelines'],
+    },
+  },
 
   'code-big-o': {
     namespace: 'code',

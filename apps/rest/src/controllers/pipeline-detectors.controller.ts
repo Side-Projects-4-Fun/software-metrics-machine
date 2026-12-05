@@ -2,12 +2,13 @@ import { BadRequestException, Controller, Get, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import {
   PipelinesDetectorService,
+  resolveDetectorId,
   type DetectionReport,
   type TestStepStats,
+  type TestSuiteDuration,
 } from '@smmachine/core';
 
-const FLAKY_TESTS_DETECTORS = new Set(['flaky-tests', 'pl-flaky-tests']);
-const FAILURE_RATE_DETECTORS = new Set(['test-failure-rate', 'pl-test-failure-rate']);
+const SUPPORTED_DETECTORS = 'flaky-tests, test-failure-rate, test-suite-duration';
 
 @ApiTags('Pipeline Detectors')
 @Controller()
@@ -21,29 +22,43 @@ export class PipelineDetectorsController {
     @Query('end_date') endDate?: string,
     @Query('min_runs') minRuns?: string,
     @Query('min_failure_rate') minFailureRate?: string
-  ): Promise<DetectionReport<TestStepStats>> {
+  ): Promise<DetectionReport<TestStepStats> | DetectionReport<TestSuiteDuration>> {
     const requestedDetector = detector ?? 'flaky-tests';
+    const detectorId = resolveDetectorId(requestedDetector);
 
-    if (FLAKY_TESTS_DETECTORS.has(requestedDetector)) {
-      return this.detectorService.detectFlakyTests({
-        startDate,
-        endDate,
-        minRuns: this.parseNumber(minRuns),
-      });
+    if (!detectorId) {
+      throw new BadRequestException(
+        `Unknown detector "${requestedDetector}". Supported: ${SUPPORTED_DETECTORS}.`
+      );
     }
 
-    if (FAILURE_RATE_DETECTORS.has(requestedDetector)) {
-      return this.detectorService.detectTestFailureRate({
-        startDate,
-        endDate,
-        minRuns: this.parseNumber(minRuns),
-        minFailureRate: this.parseNumber(minFailureRate),
-      });
-    }
+    const minRunsValue = this.parseNumber(minRuns);
 
-    throw new BadRequestException(
-      `Unknown detector "${requestedDetector}". Supported: flaky-tests, test-failure-rate.`
-    );
+    switch (detectorId) {
+      case 'pl-flaky-tests':
+        return this.detectorService.detectFlakyTests({
+          startDate,
+          endDate,
+          minRuns: minRunsValue,
+        });
+      case 'pl-test-failure-rate':
+        return this.detectorService.detectTestFailureRate({
+          startDate,
+          endDate,
+          minRuns: minRunsValue,
+          minFailureRate: this.parseNumber(minFailureRate),
+        });
+      case 'pl-test-suite-duration':
+        return this.detectorService.detectTestSuiteDuration({
+          startDate,
+          endDate,
+          minRuns: minRunsValue,
+        });
+      default:
+        throw new BadRequestException(
+          `Detector "${requestedDetector}" is not a pipeline detector. Supported: ${SUPPORTED_DETECTORS}.`
+        );
+    }
   }
 
   private parseNumber(value?: string): number | undefined {

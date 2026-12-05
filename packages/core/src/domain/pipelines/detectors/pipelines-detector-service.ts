@@ -6,6 +6,8 @@ import { FlakyTestDetector } from './flaky-test-detector';
 import type { FlakyTestInput, FlakyTestStep } from './flaky-test-detector';
 import { TestFailureRateDetector } from './test-failure-rate-detector';
 import type { TestFailureRateInput, TestFailureRateStep } from './test-failure-rate-detector';
+import { TestSuiteDurationDetector } from './test-suite-duration-detector';
+import type { TestSuiteDuration, TestSuiteDurationInput } from './test-suite-duration-detector';
 import type { TestTarget } from './test-steps';
 
 export interface FlakyTestDetectionOptions {
@@ -19,18 +21,14 @@ export interface TestFailureRateDetectionOptions extends FlakyTestDetectionOptio
 }
 
 export class PipelinesDetectorService {
-  private readonly flakyTestDetector: FlakyTestDetector;
-  private readonly testFailureRateDetector: TestFailureRateDetector;
+  private readonly flakyTestDetector = new FlakyTestDetector();
+  private readonly testFailureRateDetector = new TestFailureRateDetector();
+  private readonly testSuiteDurationDetector = new TestSuiteDurationDetector();
 
   constructor(
     private readonly pipelineRepository: PipelinesRepository,
-    private readonly configuration: Configuration,
-    flakyTestDetector: FlakyTestDetector = new FlakyTestDetector(),
-    testFailureRateDetector: TestFailureRateDetector = new TestFailureRateDetector()
-  ) {
-    this.flakyTestDetector = flakyTestDetector;
-    this.testFailureRateDetector = testFailureRateDetector;
-  }
+    private readonly configuration: Configuration
+  ) {}
 
   async detectFlakyTests(
     options: FlakyTestDetectionOptions = {}
@@ -59,6 +57,20 @@ export class PipelinesDetectorService {
     };
 
     return this.testFailureRateDetector.detect(input);
+  }
+
+  async detectTestSuiteDuration(
+    options: FlakyTestDetectionOptions = {}
+  ): Promise<DetectionReport<TestSuiteDuration>> {
+    const input: TestSuiteDurationInput = {
+      targets: this.resolveTargets(),
+      runs: await this.loadRuns(options),
+      minRuns: options.minRuns,
+      startDate: options.startDate,
+      endDate: options.endDate,
+    };
+
+    return this.testSuiteDurationDetector.detect(input);
   }
 
   private async loadRuns(options: FlakyTestDetectionOptions): Promise<PipelineRun[]> {

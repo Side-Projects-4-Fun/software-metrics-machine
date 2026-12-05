@@ -82,3 +82,40 @@ export interface TestFailureRateDetectionReport {
     minFailureRate: number;
   };
 }
+
+export interface TestSuiteDuration {
+  workflowPath: string;
+  jobName: string;
+  runs: number;
+  totalMinutes: number;
+  averageMinutes: number;
+  medianMinutes: number;
+  minMinutes: number;
+  maxMinutes: number;
+  latestMinutes: number;
+  latestCompletedAt?: string;
+}
+
+export interface TestSuiteDurationDetectionReport {
+  detectorId: string;
+  namespace: string;
+  total: number;
+  matchedCount: number;
+  unmatchedCount: number;
+  matchRate: number;
+  matchPercent: number;
+  matched: Array<{
+    item: TestSuiteDuration;
+    evidence: {
+      description: string;
+      details?: Record<string, unknown>;
+    };
+  }>;
+  unmatched: TestSuiteDuration[];
+  summary?: {
+    measuredSuites: number;
+    missingSuites: number;
+    totalSuites: number;
+    totalRuns: number;
+  };
+}

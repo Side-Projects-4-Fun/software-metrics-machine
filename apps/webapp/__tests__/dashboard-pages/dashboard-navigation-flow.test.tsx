@@ -28,6 +28,7 @@ jest.mock('@/server/api', () => ({
     evaluate: jest.fn(),
     detectFlakyTests: jest.fn(),
     detectTestFailureRate: jest.fn(),
+    detectTestSuiteDuration: jest.fn(),
   },
   changeRequestAPI: {
     byAuthor: jest.fn(),
@@ -119,6 +120,18 @@ describe('Dashboard Navigation with Filters Flow', () => {
         minRuns: 2,
         minFailureRate: 0,
       },
+    });
+    mockPipeline.detectTestSuiteDuration.mockResolvedValue({
+      detectorId: 'pl-test-suite-duration',
+      namespace: 'pl',
+      total: 0,
+      matchedCount: 0,
+      unmatchedCount: 0,
+      matchRate: Number.NaN,
+      matchPercent: Number.NaN,
+      matched: [],
+      unmatched: [],
+      summary: { measuredSuites: 0, missingSuites: 0, totalSuites: 0, totalRuns: 0 },
     });
 
     mockPRAPI.byAuthor.mockResolvedValue([{ author: 'alice', count: 12 }]);

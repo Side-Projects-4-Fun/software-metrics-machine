@@ -672,4 +672,28 @@ describe('cli: Pipelines Commands', () => {
       expect(output).toContain('📈 DORA Rating: Low');
     });
   });
+
+  describe('pipelines detect test-suite-duration', () => {
+    it('runs the suite duration detector and prints the report', async () => {
+      const loadPipelines = vi.fn().mockResolvedValue([]);
+      vi.spyOn(PipelineFactory, 'create').mockReturnValue({
+        pipelineRepository: { loadPipelines } as never,
+        pipelineFiltersRepository: {} as never,
+        workflowRepository: { fetchPipelines: fetchPipelinesMock } as never,
+        workflowJobRepository: { fetchJobs: fetchJobsMock } as never,
+      });
+
+      await program.parseAsync(['pipelines', 'detect', 'test-suite-duration'], { from: 'user' });
+
+      expect(loadPipelines).toHaveBeenCalledWith({
+        includeJobs: true,
+        startDate: undefined,
+        endDate: undefined,
+      });
+
+      const output = getOutput();
+      expect(output).toContain('Test Suite Duration');
+      expect(output).toContain('Configured suites');
+    });
+  });
 });

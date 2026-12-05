@@ -43,4 +43,15 @@ describe('pipelineAPI.detectFlakyTests', () => {
       min_failure_rate: 0.5,
     });
   });
+
+  it('calls the detect endpoint with the test-suite-duration detector', async () => {
+    mockFetchAPI.mockResolvedValue({ total: 0 });
+
+    await pipelineAPI.detectTestSuiteDuration({ min_runs: 1 });
+
+    expect(mockFetchAPI).toHaveBeenCalledWith('/pipelines/detect', {
+      detector: 'test-suite-duration',
+      min_runs: 1,
+    });
+  });
 });
