@@ -69,6 +69,7 @@ describe('JiraIssuesClient', () => {
                 status: { name: 'Done' },
                 created: '2024-01-15T10:00:00.000Z',
                 assignee: { displayName: 'Alice' },
+                creator: { displayName: 'Bob' },
                 labels: ['backend'],
               },
             },
@@ -87,6 +88,7 @@ describe('JiraIssuesClient', () => {
         status: 'Done',
         createdAt: '2024-01-15T10:00:00.000Z',
         assignee: 'Alice',
+        author: 'Bob',
         labels: ['backend'],
       });
     });

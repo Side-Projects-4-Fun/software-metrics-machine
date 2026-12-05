@@ -422,6 +422,11 @@ export class IssueBuilder {
     return this;
   }
 
+  withAuthor(author: string | undefined): IssueBuilder {
+    this.issue.author = author;
+    return this;
+  }
+
   withStatus(status: string): IssueBuilder {
     this.issue.status = status;
     return this;

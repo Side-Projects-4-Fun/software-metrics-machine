@@ -492,6 +492,36 @@ export class McpMetricsReader {
     );
   }
 
+  async detectAuthorProportion(
+    filters: IssueMetricFilters & { labels?: string } = {}
+  ): Promise<Awaited<ReturnType<IssuesDetectorService['detectAuthorProportion']>>> {
+    return traceOperation(
+      'detectAuthorProportion',
+      {
+        project: this.configuration.githubRepository,
+        startDate: filters.startDate,
+        endDate: filters.endDate,
+        status: filters.status,
+        labels: filters.labels,
+      },
+      async () => {
+        const { issuesRepository } = IssuesFactory.create(
+          this.configuration,
+          createLogger(this.configuration, 'IssuesDetectorRepository'),
+          this.timeZoneProvider
+        );
+        const service = new IssuesDetectorService(issuesRepository);
+
+        return service.detectAuthorProportion({
+          startDate: filters.startDate,
+          endDate: filters.endDate,
+          status: filters.status,
+          labels: filters.labels ? parseCsvList(filters.labels, 'labels') : undefined,
+        });
+      }
+    );
+  }
+
   async getQualityMetrics(
     filters: MetricFilters = {}
   ): Promise<Awaited<ReturnType<SonarQubeService['getQualityMetrics']>>> {

@@ -1,4 +1,5 @@
 export const DETECTOR_IDS = [
+  'issue-author-proportion',
   'issue-bdd-style',
   'pl-flaky-tests',
   'pl-test-failure-rate',
@@ -8,6 +9,7 @@ export const DETECTOR_IDS = [
 export type DetectorId = (typeof DETECTOR_IDS)[number];
 
 export const DETECTOR_ALIASES = {
+  'author-proportion': 'issue-author-proportion',
   'bdd-style': 'issue-bdd-style',
   'flaky-tests': 'pl-flaky-tests',
   'test-failure-rate': 'pl-test-failure-rate',

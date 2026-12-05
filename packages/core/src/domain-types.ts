@@ -110,6 +110,7 @@ export interface Issue {
   description?: string;
   status: string;
   assignee?: string;
+  author?: string;
   createdAt: string;
   labels?: string[];
   provider?: IssueProvider;

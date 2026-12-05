@@ -181,4 +181,59 @@ export function createIssuesCommands(program: SmmCommand): void {
         process.exit(1);
       }
     });
+
+  detectGroup
+    .subcommand('author-proportion')
+    .description('Show the proportion of tickets created by each author')
+    .option('--start-date <date>', 'Filter issues created on or after this date')
+    .option('--end-date <date>', 'Filter issues created on or before this date')
+    .option('--status <status>', 'Filter by issue status')
+    .option('--label <labels>', 'Filter by comma-separated labels')
+    .option('--output <format>', 'Output format (text|json)', 'text')
+    .actionWithSmm(async (options, command) => {
+      const logger = command.getLogger('IssuesCommand');
+      try {
+        const repository = createIssuesRepository(command);
+        const detector = new IssuesDetectorService(repository);
+
+        const report = await detector.detectAuthorProportion({
+          startDate: options.startDate,
+          endDate: options.endDate,
+          status: options.status,
+          labels: parseLabels(options.label),
+        });
+
+        if (options.output === 'json') {
+          screen.printLine(JSON.stringify(report, null, 2));
+          return;
+        }
+
+        const totalTickets = report.summary?.totalTickets;
+        const unknownAuthorTickets = report.summary?.unknownAuthorTickets;
+        const topAuthor = report.summary?.topAuthor;
+        const topAuthorPercent = report.summary?.topAuthorPercent;
+
+        screen.heading('Ticket Author Proportion');
+        screen.keyValue('Authors', report.total);
+        screen.keyValue('Tickets', typeof totalTickets === 'number' ? totalTickets : 0);
+        screen.keyValue(
+          'Unknown author tickets',
+          typeof unknownAuthorTickets === 'number' ? unknownAuthorTickets : 0
+        );
+
+        if (typeof topAuthor === 'string' && typeof topAuthorPercent === 'number') {
+          screen.keyValue('Top author', `${topAuthor} (${topAuthorPercent.toFixed(2)}%)`);
+        }
+
+        screen.printLine('\nAuthors:');
+        report.matched.forEach((match) => {
+          screen.printLine(
+            `- ${match.item.author}: ${match.item.tickets} tickets (${match.item.proportionPercent.toFixed(2)}%)`
+          );
+        });
+      } catch (error) {
+        logger.error('Failed to calculate author proportion', error);
+        process.exit(1);
+      }
+    });
 }

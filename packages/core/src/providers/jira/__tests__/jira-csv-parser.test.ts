@@ -3,7 +3,7 @@ import { parseCsv, parseJiraCsv, parseJiraCsvDate } from '../jira-csv-parser';
 import { TimeZoneProvider } from '../../../infrastructure/timezone-provider';
 
 const HEADER =
-  'Summary,Issue key,Issue Type,Status,Project key,Assignee,Created,Updated,Resolved,Labels,Labels,Description,Comment,Comment';
+  'Summary,Issue key,Issue Type,Status,Project key,Assignee,Reporter,Created,Updated,Resolved,Labels,Labels,Description,Comment,Comment';
 
 describe('Jira CSV parser', () => {
   describe('parseCsv', () => {
@@ -51,7 +51,7 @@ describe('Jira CSV parser', () => {
     it('maps the export, including repeated Labels and Comment columns', () => {
       const content = [
         HEADER,
-        '"Fix, checkout",KAN-1,Bug,Done,KAN,Alice,09/Oct/26 12:15 PM,10/Oct/26 09:00 AM,10/Oct/26 09:05 AM,smm,feature,"Line one\nLine two","10/Oct/26 09:05 AM;user-1;Looks good","11/Oct/26 10:00 AM;user-2;Done; thanks"',
+        '"Fix, checkout",KAN-1,Bug,Done,KAN,Alice,Bob,09/Oct/26 12:15 PM,10/Oct/26 09:00 AM,10/Oct/26 09:05 AM,smm,feature,"Line one\nLine two","10/Oct/26 09:05 AM;user-1;Looks good","11/Oct/26 10:00 AM;user-2;Done; thanks"',
       ].join('\n');
 
       const records = parseJiraCsv(content);
@@ -63,6 +63,7 @@ describe('Jira CSV parser', () => {
         title: 'Fix, checkout',
         status: 'Done',
         assignee: 'Alice',
+        author: 'Bob',
         createdAt: '2026-10-09T12:15:00.000Z',
         updatedAt: '2026-10-10T09:00:00.000Z',
         closedAt: '2026-10-10T09:05:00.000Z',
@@ -77,12 +78,13 @@ describe('Jira CSV parser', () => {
     });
 
     it('defaults status and assignee when the export leaves them empty', () => {
-      const content = [HEADER, 'Untitled,KAN-2,Task,,KAN,,09/Oct/26 12:15 PM,,,,,,'].join('\n');
+      const content = [HEADER, 'Untitled,KAN-2,Task,,KAN,,,09/Oct/26 12:15 PM,,,,,,,'].join('\n');
 
       const records = parseJiraCsv(content);
 
       expect(records[0].status).toBe('UNKNOWN');
       expect(records[0].assignee).toBe('Unassigned');
+      expect(records[0].author).toBeUndefined();
     });
   });
 });

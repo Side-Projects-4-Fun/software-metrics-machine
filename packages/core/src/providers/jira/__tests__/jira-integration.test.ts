@@ -35,6 +35,7 @@ function createJiraIssue(key: string): Record<string, unknown> {
       created: '2026-05-01T10:00:00.000Z',
       updated: '2026-05-02T11:00:00.000Z',
       assignee: { displayName: 'Alice' },
+      creator: { displayName: 'Bob' },
       labels: ['backend'],
     },
   };
@@ -64,6 +65,7 @@ describe('JiraIssuesClient with MSW', () => {
         createdAt: '2026-05-01T10:00:00.000Z',
         updatedAt: '2026-05-02T11:00:00.000Z',
         assignee: 'Alice',
+        author: 'Bob',
         labels: ['backend'],
         provider: 'jira',
         url: 'https://jira.example.com/browse/PROJ-1',

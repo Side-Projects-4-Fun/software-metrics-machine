@@ -78,4 +78,16 @@ describe('IssuesDetectorController', () => {
       labels: ['bug', 'frontend'],
     });
   });
+
+  it('runs the author-proportion detector', async () => {
+    const { controller } = createController([
+      { ...bddIssue, author: 'Alice' },
+      { ...plainIssue, author: 'Bob' },
+    ]);
+
+    const report = await controller.detect('author-proportion');
+
+    expect(report.detectorId).toBe('issue-author-proportion');
+    expect(report.matchedCount).toBe(2);
+  });
 });

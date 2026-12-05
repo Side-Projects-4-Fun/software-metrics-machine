@@ -284,14 +284,39 @@ export const tools: RegisteredTool[] = [
         project: parsed.project,
         timezone: parsed.timezone,
       });
-      return asToolResult(
-        await reader.detectBddStyle({
-          startDate: parsed.startDate,
-          endDate: parsed.endDate,
-          status: parsed.status,
-          labels: parsed.labels,
-        })
-      );
+      const requestedDetector = parsed.detector ?? 'bdd-style';
+      const detectorId = resolveDetectorId(requestedDetector);
+
+      if (!detectorId) {
+        throw new Error(
+          `Unknown detector "${requestedDetector}". Supported: bdd-style, author-proportion.`
+        );
+      }
+
+      switch (detectorId) {
+        case 'issue-bdd-style':
+          return asToolResult(
+            await reader.detectBddStyle({
+              startDate: parsed.startDate,
+              endDate: parsed.endDate,
+              status: parsed.status,
+              labels: parsed.labels,
+            })
+          );
+        case 'issue-author-proportion':
+          return asToolResult(
+            await reader.detectAuthorProportion({
+              startDate: parsed.startDate,
+              endDate: parsed.endDate,
+              status: parsed.status,
+              labels: parsed.labels,
+            })
+          );
+        default:
+          throw new Error(
+            `Detector "${requestedDetector}" is not an issue detector. Supported: bdd-style, author-proportion.`
+          );
+      }
     },
   },
   {

@@ -37,7 +37,7 @@ describe('buildDetectIssuesInputSchema', () => {
       properties: {
         project: { type: 'string' },
         timezone: { type: 'string' },
-        detector: { type: 'string', enum: ['bdd-style'] },
+        detector: { type: 'string', enum: ['bdd-style', 'author-proportion'] },
         startDate: { type: 'string' },
         endDate: { type: 'string' },
         status: { type: 'string' },

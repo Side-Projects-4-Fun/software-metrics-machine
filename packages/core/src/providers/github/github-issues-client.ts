@@ -284,6 +284,7 @@ export class GitHubIssuesClient implements IIssuesClient {
       description: issue.body ?? undefined,
       status: issue.state,
       assignee: issue.assignee?.login ?? 'Unassigned',
+      author: issue.user?.login,
       createdAt: issue.created_at,
       labels: normalizeLabels(issue.labels),
       provider: 'github',

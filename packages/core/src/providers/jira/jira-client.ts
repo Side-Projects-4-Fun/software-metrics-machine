@@ -27,6 +27,7 @@ type JiraIssueResponse = {
     created?: string;
     updated?: string;
     assignee?: { displayName?: string } | null;
+    creator?: { displayName?: string } | null;
     labels?: string[];
     description?: unknown;
   };
@@ -243,6 +244,7 @@ export class JiraIssuesClient implements IIssuesClient {
           createdAt: issue.fields?.created ?? '',
           description: adfToPlainText(issue.fields?.description) || undefined,
           assignee: issue.fields?.assignee?.displayName || 'Unassigned',
+          author: issue.fields?.creator?.displayName,
           labels: issue.fields?.labels || [],
           provider: 'jira',
           url: this.url ? `${this.url.replace(/\/$/, '')}/browse/${issue.key}` : undefined,

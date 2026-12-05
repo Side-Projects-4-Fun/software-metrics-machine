@@ -7,11 +7,11 @@ import { MockLoggerBuilder } from '../../../test/infrastructure/mock-logger-buil
 import { TimeZoneProvider } from '../../../infrastructure/timezone-provider';
 
 const HEADER =
-  'Summary,Issue key,Issue Type,Status,Project key,Assignee,Created,Updated,Resolved,Labels,Labels,Description,Comment';
+  'Summary,Issue key,Issue Type,Status,Project key,Assignee,Reporter,Created,Updated,Resolved,Labels,Labels,Description,Comment';
 const CSV = [
   HEADER,
-  '"Fix, checkout",KAN-1,Bug,Done,KAN,Alice,09/Oct/26 12:15 PM,10/Oct/26 09:00 AM,10/Oct/26 09:05 AM,smm,feature,Checkout bug,10/Oct/26 09:05 AM;user-1;Looks good',
-  'Slow cart,KAN-2,Task,To Do,KAN,Bob,11/Oct/26 08:00 AM,11/Oct/26 08:00 AM,,smm,,Cart latency,',
+  '"Fix, checkout",KAN-1,Bug,Done,KAN,Alice,Bob,09/Oct/26 12:15 PM,10/Oct/26 09:00 AM,10/Oct/26 09:05 AM,smm,feature,Checkout bug,10/Oct/26 09:05 AM;user-1;Looks good',
+  'Slow cart,KAN-2,Task,To Do,KAN,Bob,Alice,11/Oct/26 08:00 AM,11/Oct/26 08:00 AM,,smm,,Cart latency,',
 ].join('\n');
 
 describe('JiraCsvIssuesClient', () => {
@@ -46,6 +46,7 @@ describe('JiraCsvIssuesClient', () => {
       title: 'Fix, checkout',
       status: 'Done',
       assignee: 'Alice',
+      author: 'Bob',
       createdAt: '2026-10-09T12:15:00.000Z',
       updatedAt: '2026-10-10T09:00:00.000Z',
       closedAt: '2026-10-10T09:05:00.000Z',

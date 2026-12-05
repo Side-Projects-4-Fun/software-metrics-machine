@@ -22,6 +22,7 @@ function createGitHubIssue(
     updated_at: '2026-05-02T10:00:00.000Z',
     closed_at: null,
     assignee: { login: 'alice' },
+    user: { login: 'bob' },
     labels: [{ name: 'bug' }, 'backend'],
     ...overrides,
   };
@@ -72,6 +73,7 @@ describe('GitHubIssuesClient', () => {
           description: 'Body',
           status: 'open',
           assignee: 'alice',
+          author: 'bob',
           createdAt: '2026-05-01T10:00:00.000Z',
           labels: ['bug', 'backend'],
           provider: 'github',

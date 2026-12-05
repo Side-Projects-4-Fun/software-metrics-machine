@@ -14,6 +14,7 @@ export type JiraCsvRecord = {
   description?: string;
   status: string;
   assignee?: string;
+  author?: string;
   createdAt: string;
   updatedAt?: string;
   closedAt?: string;
@@ -194,6 +195,7 @@ export function parseJiraCsv(
         description: readCell(row, header, 'Description') || undefined,
         status: readCell(row, header, 'Status') || 'UNKNOWN',
         assignee: readCell(row, header, 'Assignee') || 'Unassigned',
+        author: readCell(row, header, 'Reporter') || readCell(row, header, 'Creator') || undefined,
         createdAt: parseJiraCsvDate(readCell(row, header, 'Created'), timeZoneProvider) ?? '',
         updatedAt: parseJiraCsvDate(readCell(row, header, 'Updated'), timeZoneProvider),
         closedAt: parseJiraCsvDate(readCell(row, header, 'Resolved'), timeZoneProvider),

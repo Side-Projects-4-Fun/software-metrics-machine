@@ -399,6 +399,7 @@ Detectors are standalone (§1). The planned inventory is:
 | Detector | Domain (namespace) | Kind | Config |
 | --- | --- | --- | --- |
 | `issue-bdd-style` | issues (`issue`) | pattern matching | — |
+| `issue-author-proportion` | issues (`issue`) | rule-based | — |
 | `pl-flaky-tests` | pipelines (`pl`) | history / correlation | `test_targets` |
 | `pl-test-failure-rate` | pipelines (`pl`) | history / correlation | `test_targets` |
 | `pl-test-suite-duration` | pipelines (`pl`) | history / correlation | `test_targets` |

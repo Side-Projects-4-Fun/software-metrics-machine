@@ -68,7 +68,7 @@ smm metrics list --visibility internal
 
 Equivalent surfaces: `GET /metrics?namespace=eh&visibility=public`, the MCP tool `smm_list_metrics`, and the
 webapp `/references` page (documented metrics, grouped by namespace). On
-every surface, omitting `visibility` means no filter (all 90 metrics); pass `public` or `internal` to narrow.
+every surface, omitting `visibility` means no filter (all 91 metrics); pass `public` or `internal` to narrow.
 
 ---
 
@@ -172,6 +172,7 @@ every surface, omitting `visibility` means no filter (all 90 metrics); pass `pub
 | `issue-total` | Issue count   | Total issues for a window/status              | REST `GET /api/metrics/issues` · MCP                          |
 | `issue-list`  | Issue records | Raw issue rows backing the count              | internal                                                      |
 | `issue-bdd-style` | BDD style issues | Share of issues whose text has Given/When/Then clauses | CLI `issues detect bdd-style` · REST · MCP         |
+| `issue-author-proportion` | Author proportion | Proportion of tickets created by each author | CLI `issues detect author-proportion` · REST · MCP      |
 
 > Note: `smm issues fetch-comments` is a data-fetch operation, not a metric, and is not in the catalog.
 > The source can be Jira, GitHub, or a Jira CSV export (`issues_provider: jira-csv`). Issue tracking

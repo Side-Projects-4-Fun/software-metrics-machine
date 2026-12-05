@@ -192,6 +192,7 @@ export const METRIC_IMPLEMENTATIONS = {
   'issue-total': { service: 'IssuesRepository', method: 'getIssues' },
   'issue-list': { service: 'IssuesRepository', method: 'getIssues' },
   'issue-bdd-style': { service: 'IssuesDetectorService', method: 'detectBddStyle' },
+  'issue-author-proportion': { service: 'IssuesDetectorService', method: 'detectAuthorProportion' },
 
   'deployment-frequency': { service: 'DeploymentFrequencyMetric', method: 'calculate' },
   'lead-time': { service: 'LeadTimeMetric', method: 'calculate' },

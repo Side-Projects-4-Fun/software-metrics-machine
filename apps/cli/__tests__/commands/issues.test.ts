@@ -265,4 +265,42 @@ describe('cli: Issues Commands', () => {
       expect(output).toContain('PROJ-2: Bug');
     });
   });
+
+  describe('issues detect author-proportion', () => {
+    it('prints the author proportions', async () => {
+      mocks.getIssues.mockResolvedValueOnce([
+        {
+          id: '1',
+          key: 'PROJ-1',
+          title: 'A',
+          status: 'open',
+          createdAt: '2026-01-01T00:00:00Z',
+          author: 'Alice',
+        },
+        {
+          id: '2',
+          key: 'PROJ-2',
+          title: 'B',
+          status: 'open',
+          createdAt: '2026-01-02T00:00:00Z',
+          author: 'Alice',
+        },
+        {
+          id: '3',
+          key: 'PROJ-3',
+          title: 'C',
+          status: 'open',
+          createdAt: '2026-01-03T00:00:00Z',
+          author: 'Bob',
+        },
+      ]);
+
+      await program.parseAsync(['issues', 'detect', 'author-proportion'], { from: 'user' });
+
+      const output = getOutput();
+      expect(output).toContain('Ticket Author Proportion');
+      expect(output).toContain('Alice: 2 tickets (66.67%)');
+      expect(output).toContain('Bob: 1 tickets (33.33%)');
+    });
+  });
 });

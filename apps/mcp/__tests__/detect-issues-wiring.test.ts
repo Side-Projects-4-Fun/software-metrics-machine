@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = {
   detectBddStyle: vi.fn(async () => ({ detectorId: 'issue-bdd-style' })),
+  detectAuthorProportion: vi.fn(async () => ({ detectorId: 'issue-author-proportion' })),
 };
 
 vi.mock('../src/metrics-reader', () => ({
@@ -36,5 +37,23 @@ describe('smm_detect_issues wiring', () => {
       status: 'open',
       labels: 'bug,frontend',
     });
+  });
+
+  it('dispatches author-proportion to the author-proportion reader', async () => {
+    const tool = findTool('smm_detect_issues');
+
+    await tool!.handler({
+      project: 'owner/repo',
+      detector: 'author-proportion',
+      status: 'open',
+    });
+
+    expect(mocks.detectAuthorProportion).toHaveBeenCalledWith({
+      startDate: undefined,
+      endDate: undefined,
+      status: 'open',
+      labels: undefined,
+    });
+    expect(mocks.detectBddStyle).not.toHaveBeenCalled();
   });
 });

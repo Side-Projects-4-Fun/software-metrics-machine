@@ -1623,6 +1623,27 @@ export const METRIC_CATALOG = {
       mcp: ['smm_detect_issues'],
     },
   },
+  'issue-author-proportion': {
+    namespace: 'issue',
+    label: 'Author proportion',
+    description: 'Proportion of tickets created by each author.',
+    unit: 'record',
+    direction: 'neutral',
+    computation: {
+      evidence: 'Issue records from the configured issue tracker with their creator/author.',
+      formula:
+        'Groups issues by creator (issues without a creator are grouped as Unknown), counts tickets per author, and divides by the total number of issues.',
+      notation: 'proportion(author) = |{issue: author(issue) = author}| ÷ |issues| × 100',
+    },
+    shape: 'record',
+    visibility: 'public',
+    status: 'active',
+    surfaces: {
+      cli: ['issues detect author-proportion'],
+      rest: ['/issues/detect'],
+      mcp: ['smm_detect_issues'],
+    },
+  },
 
   'deployment-frequency': {
     namespace: 'eh',
