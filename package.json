@@ -73,7 +73,7 @@
     "node": ">=26.13.1",
     "pnpm": ">=12.23.0"
   },
-  "packageManager": "pnpm@12.23.0",
+  "packageManager": "pnpm@12.26.0",
   "dependencies": {
     "@emotion/cache": "catalog:",
     "@emotion/react": "catalog:",
