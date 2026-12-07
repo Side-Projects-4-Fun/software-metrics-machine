@@ -26,8 +26,11 @@ import {
   SonarqubeEvaluationService,
   SonarqubeFactory,
   SonarQubeService,
+  TestSmellsFactory,
   type ArchitectureDashboardData,
   type ArchitectureViewLevel,
+  type TestSmellFramework,
+  type TestSmellLanguage,
   type CodeDashboardData,
   type CodeMaatChurnOptions,
   type CodeMaatEntityFilterOptions,
@@ -45,6 +48,7 @@ import {
   type RunsByPeriod,
   type SavedFilterEntry,
   type SonarqubeRepository,
+  type TestSmellsService,
   type ChangeRequestDashboardData,
   type ChangeRequestFilters,
   type SonarqubeDashboardData,
@@ -1011,6 +1015,30 @@ export class McpMetricsReader {
           startDate: filters.startDate,
           endDate: filters.endDate,
           minRuns: filters.minRuns,
+        });
+      }
+    );
+  }
+
+  async getTestSmells(
+    filters: { language?: TestSmellLanguage; framework?: TestSmellFramework } = {}
+  ): Promise<Awaited<ReturnType<TestSmellsService['getTestSmells']>>> {
+    return traceOperation(
+      'getTestSmells',
+      {
+        project: this.configuration.githubRepository,
+        language: filters.language,
+        framework: filters.framework,
+      },
+      async () => {
+        const service = TestSmellsFactory.createService(
+          this.configuration,
+          createLogger(this.configuration, 'TestSmellsService')
+        );
+
+        return service.getTestSmells({
+          language: filters.language,
+          framework: filters.framework,
         });
       }
     );

@@ -1,12 +1,16 @@
 import type { SmmCommand } from './smm-command';
 import {
+  TEST_SMELL_FRAMEWORKS,
+  TEST_SMELL_LANGUAGES,
   BigOService,
   CodemaatFactory,
   CodemaatService,
   GitFactory,
   PairingFactory,
+  TestSmellsFactory,
   stringifyCsv,
 } from '@smmachine/core';
+import type { TestSmellFramework, TestSmellLanguage } from '@smmachine/core';
 import { TimeZoneProvider } from '@smmachine/core/infrastructure/timezone-provider';
 import type { CodeChurn } from '@smmachine/core/providers/codemaat/types';
 import fs from 'fs';
@@ -537,6 +541,86 @@ export function createCodeCommands(program: SmmCommand): void {
       }
     });
 
+  const detectGroup = codeGroup.subcommand('detect').description('Run read-only code detectors');
+
+  detectGroup
+    .subcommand('test-smells')
+    .description('Count test smells in the local test suite')
+    .option('--language <language>', 'Filter test files by language')
+    .option('--framework <framework>', 'Filter test files by framework')
+    .option('--include <patterns>', 'Comma-separated repository-relative include patterns')
+    .option('--ignore <patterns>', 'Comma-separated repository-relative ignore patterns')
+    .option('--limit <number>', 'Maximum test files to analyze', '500')
+    .option('--refresh', 'Re-run analysis instead of using cached results', false)
+    .option('--output <format>', 'Output format (text|json)', 'text')
+    .actionWithSmm(async (options, command) => {
+      const logger = command.getLogger('CodeCommand');
+      try {
+        const config = command.getConfiguration();
+        const service = TestSmellsFactory.createService(config, logger);
+        const limit = Number.parseInt(options.limit, 10);
+
+        const report = await service.detectTestSmells({
+          language: parseTestSmellLanguage(options.language),
+          framework: parseTestSmellFramework(options.framework),
+          includePatterns: options.include,
+          ignorePatterns: options.ignore,
+          limit: Number.isNaN(limit) ? undefined : limit,
+          refresh: Boolean(options.refresh),
+        });
+
+        if (options.output === 'json') {
+          screen.printLine(JSON.stringify(report, null, 2));
+          return;
+        }
+
+        const summary = report.summary ?? {};
+        const filesAnalyzed = Number(summary.filesAnalyzed ?? 0);
+        const failedFiles = Number(summary.failedFiles ?? 0);
+        const testsAnalyzed = Number(summary.testsAnalyzed ?? 0);
+        const testsWithSmells = Number(summary.testsWithSmells ?? 0);
+        const smellCount = Number(summary.smellCount ?? 0);
+        const smellsPerTest = Number(summary.smellsPerTest ?? 0);
+        const smellCounts =
+          summary.smellCounts && typeof summary.smellCounts === 'object'
+            ? (summary.smellCounts as Record<string, number>)
+            : {};
+
+        screen.heading('Test Smells');
+        screen.keyValue('Files analyzed', filesAnalyzed);
+        screen.keyValue('Failed files', failedFiles);
+        screen.keyValue('Tests analyzed', testsAnalyzed);
+        screen.keyValue('Tests with smells', testsWithSmells);
+        screen.keyValue('Test smells', smellCount);
+        screen.keyValue('Smells per test', smellsPerTest.toFixed(2));
+
+        const detectedTypes = Object.entries(smellCounts)
+          .filter(([, count]) => count > 0)
+          .sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0]));
+
+        if (detectedTypes.length > 0) {
+          screen.printLine('\nSmells by type:');
+          detectedTypes.forEach(([name, count]) => {
+            screen.printLine(`- ${name}: ${count}`);
+          });
+        }
+
+        if (report.matchedCount > 0) {
+          screen.printLine('\nTests with smells:');
+          report.matched.forEach((match) => {
+            screen.printLine(
+              `- ${match.item.filePath}: ${match.item.testName} [${match.item.smells
+                .map((smell) => smell.name)
+                .join(', ')}]`
+            );
+          });
+        }
+      } catch (error) {
+        logger.error('Failed to detect test smells', error);
+        process.exit(1);
+      }
+    });
+
   codeGroup
     .subcommand('pairing-index')
     .description('Calculate developer pairing index')
@@ -574,6 +658,32 @@ export function createCodeCommands(program: SmmCommand): void {
         process.exit(1);
       }
     });
+}
+
+function parseTestSmellLanguage(value?: string): TestSmellLanguage | undefined {
+  if (!value) {
+    return undefined;
+  }
+
+  const normalized = value.toLowerCase();
+  if (!(TEST_SMELL_LANGUAGES as readonly string[]).includes(normalized)) {
+    throw new Error(`language must be one of: ${TEST_SMELL_LANGUAGES.join(', ')}`);
+  }
+
+  return normalized as TestSmellLanguage;
+}
+
+function parseTestSmellFramework(value?: string): TestSmellFramework | undefined {
+  if (!value) {
+    return undefined;
+  }
+
+  const normalized = value.toLowerCase();
+  if (!(TEST_SMELL_FRAMEWORKS as readonly string[]).includes(normalized)) {
+    throw new Error(`framework must be one of: ${TEST_SMELL_FRAMEWORKS.join(', ')}`);
+  }
+
+  return normalized as TestSmellFramework;
 }
 
 function parseAuthors(authors?: string): string[] | undefined {

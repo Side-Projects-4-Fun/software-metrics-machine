@@ -29,6 +29,50 @@ export type CodeEvaluationSignal = {
   metrics: Array<{ label: string; value: string }>;
 };
 
+export type AnalyzedTestSmell = {
+  name: string;
+  startLine: number;
+  startColumn: number;
+  endLine: number;
+  endColumn: number;
+};
+
+export type AnalyzedTest = {
+  filePath: string;
+  language: string;
+  framework: string;
+  suiteName: string;
+  testName: string;
+  startLine: number;
+  endLine: number;
+  smells: AnalyzedTestSmell[];
+};
+
+export type TestSmellsDetectionReport = {
+  detectorId: string;
+  namespace: string;
+  total: number;
+  matchedCount: number;
+  unmatchedCount: number;
+  matchRate: number;
+  matchPercent: number;
+  matched: Array<{
+    item: AnalyzedTest;
+    evidence: { description: string; details?: Record<string, unknown> };
+  }>;
+  unmatched: AnalyzedTest[];
+  summary?: {
+    filesAnalyzed: number;
+    failedFiles: number;
+    testsAnalyzed: number;
+    testsWithSmells: number;
+    smellCount: number;
+    smellsPerTest: number;
+    smellCounts: Record<string, number>;
+    topSmell?: string;
+  };
+};
+
 export type CodeEvaluation = {
   generatedAt: string;
   signals: CodeEvaluationSignal[];
@@ -109,4 +153,7 @@ export const sourceCodeAPI = {
 
   evaluate: (params?: ApiParams) =>
     fetchAPI<CodeEvaluation | null>('/code/evaluate', params),
+
+  testSmells: (params?: ApiParams) =>
+    fetchAPI<TestSmellsDetectionReport>('/code/detect', params),
 };

@@ -17,6 +17,7 @@ jest.mock('@/server/api', () => ({
     entityOwnership: jest.fn(),
     pairingIndex: jest.fn(),
     bigOFiles: jest.fn(),
+    testSmells: jest.fn(),
   },
   sonarqubeAPI: {
     componentTree: jest.fn(),
@@ -53,6 +54,26 @@ function setupMockApiResponse() {
     new PairingIndexBuilder().build()
   );
   mockSourceCode.bigOFiles.mockResolvedValue([]);
+  mockSourceCode.testSmells.mockResolvedValue({
+    detectorId: 'code-test-smells',
+    namespace: 'code',
+    total: 0,
+    matchedCount: 0,
+    unmatchedCount: 0,
+    matchRate: Number.NaN,
+    matchPercent: Number.NaN,
+    matched: [],
+    unmatched: [],
+    summary: {
+      filesAnalyzed: 0,
+      failedFiles: 0,
+      testsAnalyzed: 0,
+      testsWithSmells: 0,
+      smellCount: 0,
+      smellsPerTest: 0,
+      smellCounts: {},
+    },
+  });
   mockSonarqube.componentTree.mockResolvedValue([]);
 }
 
@@ -83,6 +104,7 @@ describe('Source Code Dashboard - User Journey', () => {
     expect(screen.getByText('Who Paired The Most With Whom')).toBeInTheDocument();
 
     expect(screen.getByText('Layered Coupling')).toBeInTheDocument();
+    expect(screen.getByText('Test Smells')).toBeInTheDocument();
   });
 
   it('handles empty/null data gracefully', async () => {

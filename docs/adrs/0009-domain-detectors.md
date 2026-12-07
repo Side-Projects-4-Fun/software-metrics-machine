@@ -252,9 +252,10 @@ GET /pipelines/detect?detector=flaky-tests
 smm_detect_issues({ detector: 'bdd-style' })
 smm_detect_change_requests({ detector: '<id>' })
 smm_detect_pipelines({ detector: 'flaky-tests' })
+smm_detect_code({ detector: 'test-smells' })
 ```
 
-All three are declared in the catalog entry's `surfaces` field, so the existing surface-coverage tests
+All four are declared in the catalog entry's `surfaces` field, so the existing surface-coverage tests
 enforce that the CLI command, REST route and MCP tool exist and stay in sync. The webapp consumes the same
 REST route through `pipelineAPI.detectFlakyTests` and renders the report on the pipelines dashboard, so it
 shows detector results without adding a write path.
@@ -403,11 +404,49 @@ Detectors are standalone (§1). The planned inventory is:
 | `pl-flaky-tests` | pipelines (`pl`) | history / correlation | `test_targets` |
 | `pl-test-failure-rate` | pipelines (`pl`) | history / correlation | `test_targets` |
 | `pl-test-suite-duration` | pipelines (`pl`) | history / correlation | `test_targets` |
-| `code-test-smell` | code (`code`) | pattern / static analysis | — |
+| `code-test-smells` | code (`code`) | external analysis (AromaDr) | `aromadr_url` |
 | `pl-mutation-test` | pipelines (`pl`) | capability / presence | `mutation_test_targets` |
 | `pl-deploy-job` | pipelines (`pl`) | capability / presence | `deployment_frequency_targets` |
 
 Built-in detector names are provisional until confirmed.
+
+### 11. Test-smell detector via pluggable providers
+
+`code-test-smells` (namespace `code`, shape `record`) answers *how many test smells exist in the test
+suite*. Unlike the issue and pipeline detectors, its input is test source code, and detecting AST-level
+smells reliably across languages is not something SonarQube provides: SonarQube exposes test-execution
+metrics and a handful of test-scoped lint rules, but no aggregate test-smell taxonomy, and it excludes
+test code from normal code metrics by default.
+
+The detector therefore integrates **AromaDr**, the reference implementation of the AromaLIA approach
+(SBES 2025). AromaDr parses C#, Java, JavaScript, TypeScript and Python test files into a
+language-agnostic test model and applies ten rule-based smells: Assertion Roulette, Conditional Test
+Logic, Duplicate Assert, Empty Test, Exception Handling, Ignored Test, Magic Number, Redundant Print,
+Sleepy Test and Unknown Test.
+
+The integration follows the SonarQube layering:
+
+- `ITestSmellProvider` is the provider contract: a `provider` id, the `targets` it can analyze
+  (`{ language, framework }` pairs), and `detectFileTestSmells` that returns a normalized per-file result.
+- `TestSmellProviderRegistry` resolves a provider for a given `(language, framework)` pair; the
+  `TestSmellProviderFactory` instantiates the known providers.
+- `AromaDrTestSmellProvider` is the built-in provider — it calls `POST /file-test-smells/detect` and maps
+  AromaDr's response onto the normalized model.
+- `TestSmellFetchRepository` discovers test files under `git_repository_location`, dispatches each file to
+  the provider that supports its language/framework, and persists a timestamped normalized analysis.
+- `TestSmellRepository` reads the latest persisted analysis.
+- `TestSmellsService` runs the pure `TestSmellsDetector` over the analysis.
+- CLI `code detect test-smells` may fetch (or refresh) and persist; REST `GET /code/detect` and MCP
+  `smm_detect_code` only read the persisted analysis, preserving the read-only boundary.
+
+Adding another engine is an interface implementation, not a rewrite: a new library becomes a second
+`ITestSmellProvider` added to the registry, declares the languages/frameworks it supports, and returns the
+same normalized shape. The detector, discovery, persistence, and all surfaces stay unchanged.
+
+The report's headline is `summary.smellCount` — every `(test, smell type)` occurrence counted once.
+`summary.smellCounts` gives the per-type breakdown, while `matched` lists the affected tests and
+`summary.testsWithSmells` / `summary.filesAnalyzed` describe the blast radius. Files that a provider cannot
+parse are recorded with an `error` and counted in `summary.failedFiles` instead of failing the whole run.
 
 ## Rationale
 

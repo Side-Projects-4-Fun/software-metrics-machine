@@ -68,7 +68,7 @@ smm metrics list --visibility internal
 
 Equivalent surfaces: `GET /metrics?namespace=eh&visibility=public`, the MCP tool `smm_list_metrics`, and the
 webapp `/references` page (documented metrics, grouped by namespace). On
-every surface, omitting `visibility` means no filter (all 91 metrics); pass `public` or `internal` to narrow.
+every surface, omitting `visibility` means no filter (all 92 metrics); pass `public` or `internal` to narrow.
 
 ---
 
@@ -130,6 +130,7 @@ every surface, omitting `visibility` means no filter (all 91 metrics); pass `pub
 | `code-crap`             | CRAP score        | Complexity × coverage risk per file                                                                                                                                                                  | Code evaluation payload                                |
 | `code-*-history`        | Historical series | `code-churn-history`, `code-coupling-history`, `code-layered-coupling-history`, `code-entity-churn-history`, `code-entity-effort-history`, `code-entity-ownership-history`                           | REST `/history` routes · MCP                           |
 | `code-evaluation`       | Code signals      | `churn_hotspot`, `churn_trend`, `coupling_top`, `coupling_burst`, `ownership_concentration`, `ownership_unknown`, `complexity_hotspot`, `complexity_big_o`, `pairing_index`, `pairing_concentration` | `GET /code/evaluate` · MCP                             |
+| `code-test-smells`      | Test smells       | Test smells detected by the configured test-smell provider across test files, with per-type counts and affected tests/files                                                                     | CLI `code detect test-smells` · REST `/code/detect` · MCP |
 
 ## 4. Quality / SonarQube (`sq-`)
 

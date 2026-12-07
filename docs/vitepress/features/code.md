@@ -21,6 +21,7 @@ The Source Code dashboard tab includes:
 - Entity Effort chart and treemap.
 - Ownership by author, file, and entity.
 - Code Coupling.
+- Test Smells.
 
 ## Fetching data
 
@@ -400,6 +401,53 @@ smm code big-o --search=src --limit=50 --output=json
 
 :::
 
+## Test smells
+
+Counts test smells in the local test suite. The detector sends test files to [AromaDr](https://github.com/publiosilva/aromadr)
+— a language-independent test-smell analyzer — which parses C#, Java, JavaScript, TypeScript, and Python test files and
+applies ten rule-based smells: Assertion Roulette, Conditional Test Logic, Duplicate Assert, Empty Test, Exception
+Handling, Ignored Test, Magic Number, Redundant Print, Sleepy Test, and Unknown Test.
+
+AromaDr runs as a separate service. Start it with Docker, then run the detector:
+
+```bash
+docker run --rm -it -p 3000:3000 publioblenilio/aromadr
+```
+
+The service URL is configured with `aromadr_url` (default `http://localhost:3000`); see
+[Configuration](./configuration.md).
+
+:::tabs key:cli
+== Dashboard
+
+The **Test Smells** card in the Source Code tab shows the total smell count, the affected tests, the smells-per-test
+ratio, a per-type breakdown, and the tests that contain smells.
+
+== CLI
+
+```bash
+smm code detect test-smells --refresh
+```
+
+| Option     | Description                                                     | Example                    |
+|------------|-----------------------------------------------------------------|----------------------------|
+| Language   | Only analyze test files of this language.                        | `--language=typescript`    |
+| Framework  | Only analyze test files using this framework.                    | `--framework=jest`         |
+| Include    | Comma-separated repository-relative include patterns.            | `--include=src/**`         |
+| Ignore     | Comma-separated repository-relative ignore patterns.             | `--ignore=**/legacy/**`    |
+| Limit      | Maximum test files to analyze (default: 500).                    | `--limit=100`              |
+| Refresh    | Re-run AromaDr instead of using the cached analysis.             | `--refresh`                |
+| Output     | Output format (`text` or `json`).                                | `--output=json`            |
+
+```bash
+smm code detect test-smells --language typescript --framework jest --refresh --output json
+```
+
+:::
+
+The detector records files that AromaDr cannot parse as failed rather than stopping the run; the report's
+`failedFiles` summary surfaces them. The REST and MCP read the persisted analysis, so they never trigger a re-analysis.
+
 
 ## Dashboard coverage
 
@@ -412,6 +460,7 @@ The Source Code tab is backed by:
 - `GET /code/entity-ownership`
 - `GET /code/pairing-index`
 - `GET /code/big-o`
+- `GET /code/detect`
 
 ## Dashboard filters
 

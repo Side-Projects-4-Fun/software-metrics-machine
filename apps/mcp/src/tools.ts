@@ -24,6 +24,7 @@ import {
   buildCodeMetricsInputSchema,
   buildDetectIssuesInputSchema,
   buildDetectPipelinesInputSchema,
+  buildDetectCodeInputSchema,
   buildDoraMetricsInputSchema,
   buildEngineeringHealthInputSchema,
   buildEvaluationInputSchema,
@@ -44,6 +45,7 @@ import {
   parseCodeMetricsArguments,
   parseDetectIssuesArguments,
   parseDetectPipelinesArguments,
+  parseDetectCodeArguments,
   parseDoraMetricsArguments,
   parseEngineeringHealthArguments,
   parseHealthCheckArguments,
@@ -481,6 +483,39 @@ export const tools: RegisteredTool[] = [
         default:
           throw new Error(
             `Detector "${requestedDetector}" is not a pipeline detector. Supported: flaky-tests, test-failure-rate, test-suite-duration.`
+          );
+      }
+    },
+  },
+  {
+    name: 'smm_detect_code',
+    description:
+      'Run read-only code detectors. Currently supports test-smells, which counts test smells across the supported languages in the persisted analysis.',
+    inputSchema: buildDetectCodeInputSchema('Code detector filters.'),
+    async handler(argumentsValue: unknown): Promise<McpToolResult> {
+      const parsed = parseDetectCodeArguments(argumentsValue);
+      const reader = createMcpMetricsReader({
+        project: parsed.project,
+        timezone: parsed.timezone,
+      });
+      const requestedDetector = parsed.detector ?? 'test-smells';
+      const detectorId = resolveDetectorId(requestedDetector);
+
+      if (!detectorId) {
+        throw new Error(`Unknown detector "${requestedDetector}". Supported: test-smells.`);
+      }
+
+      switch (detectorId) {
+        case 'code-test-smells':
+          return asToolResult(
+            await reader.getTestSmells({
+              language: parsed.language,
+              framework: parsed.framework,
+            })
+          );
+        default:
+          throw new Error(
+            `Detector "${requestedDetector}" is not a code detector. Supported: test-smells.`
           );
       }
     },

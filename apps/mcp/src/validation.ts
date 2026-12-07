@@ -1,4 +1,10 @@
 import type { JsonObject } from './mcp-types';
+import {
+  TEST_SMELL_FRAMEWORKS,
+  TEST_SMELL_LANGUAGES,
+  type TestSmellFramework,
+  type TestSmellLanguage,
+} from '@smmachine/core';
 
 export type MetricsToolArguments = {
   project?: string;
@@ -43,6 +49,12 @@ export type DetectPipelinesArguments = MetricsToolArguments & {
   detector?: string;
   minRuns?: number;
   minFailureRate?: number;
+};
+
+export type DetectCodeArguments = MetricsToolArguments & {
+  detector?: string;
+  language?: TestSmellLanguage;
+  framework?: TestSmellFramework;
 };
 
 export type CodeEntityArguments = MetricsToolArguments & {
@@ -423,6 +435,20 @@ export function parseDetectPipelinesArguments(argumentsValue: unknown): DetectPi
     detector: readString(args.detector, 'detector'),
     minRuns: readNumber(args.minRuns, 'minRuns'),
     minFailureRate: readNumber(args.minFailureRate, 'minFailureRate'),
+  };
+}
+
+export function parseDetectCodeArguments(argumentsValue: unknown): DetectCodeArguments {
+  const args = readObject(argumentsValue);
+  if (!args) {
+    return {};
+  }
+
+  return {
+    ...parseMetricsToolArguments(args),
+    detector: readString(args.detector, 'detector'),
+    language: readEnum(args.language, 'language', TEST_SMELL_LANGUAGES),
+    framework: readEnum(args.framework, 'framework', TEST_SMELL_FRAMEWORKS),
   };
 }
 
@@ -1198,6 +1224,32 @@ export function buildDetectPipelinesInputSchema(description: string): JsonObject
           'Minimum failure rate (0 to 1) for the test-failure-rate detector. Defaults to 0 (any failure).',
       },
     },
+  };
+}
+
+export function buildDetectCodeInputSchema(description: string): JsonObject {
+  return {
+    type: 'object',
+    description,
+    additionalProperties: false,
+    properties: {
+      ...baseMetricsProperties(),
+      detector: {
+        type: 'string',
+        enum: ['test-smells'],
+        description: 'Read-only code detector to run.',
+      },
+      language: {
+        type: 'string',
+        enum: [...TEST_SMELL_LANGUAGES],
+        description: 'Optional test-file language filter.',
+      },
+      framework: {
+        type: 'string',
+        enum: [...TEST_SMELL_FRAMEWORKS],
+        description: 'Optional test framework filter.',
+      },
+    } as JsonObject,
   };
 }
 

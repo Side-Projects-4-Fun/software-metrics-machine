@@ -7,6 +7,8 @@ import {
   CodemaatService,
   GitFactory,
   PairingFactory,
+  TestSmellsService,
+  buildDetectionReport,
 } from '@smmachine/core';
 
 describe('cli: Code Commands', () => {
@@ -21,6 +23,7 @@ describe('cli: Code Commands', () => {
   let getFileCouplingSpy: ReturnType<typeof vi.spyOn>;
   let getEntityEffortSpy: ReturnType<typeof vi.spyOn>;
   let getEntityOwnershipSpy: ReturnType<typeof vi.spyOn>;
+  let detectTestSmellsSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
     vi.stubEnv('SMM_STORE_DATA_AT', '/tmp');
@@ -123,12 +126,101 @@ describe('cli: Code Commands', () => {
         },
       ] as unknown as Awaited<ReturnType<CodemaatService['getEntityOwnership']>>);
 
+    detectTestSmellsSpy = vi
+      .spyOn(TestSmellsService.prototype, 'detectTestSmells')
+      .mockResolvedValue(
+        buildDetectionReport({
+          detectorId: 'code-test-smells',
+          namespace: 'code',
+          total: 1,
+          matched: [
+            {
+              item: {
+                filePath: 'src/app.spec.ts',
+                language: 'typescript',
+                framework: 'jest',
+                suiteName: 'App',
+                testName: 'works',
+                startLine: 1,
+                endLine: 4,
+                smells: [
+                  {
+                    name: 'AssertionRoulette',
+                    startLine: 2,
+                    startColumn: 3,
+                    endLine: 2,
+                    endColumn: 20,
+                  },
+                ],
+              },
+              evidence: { description: 'works has AssertionRoulette' },
+            },
+          ],
+          unmatched: [],
+          summary: {
+            filesAnalyzed: 1,
+            failedFiles: 0,
+            testsAnalyzed: 1,
+            testsWithSmells: 1,
+            smellCount: 1,
+            smellsPerTest: 1,
+            smellCounts: { AssertionRoulette: 1, UnknownTest: 0 },
+            topSmell: 'AssertionRoulette',
+          },
+        })
+      );
+
     program = commands();
   });
 
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.restoreAllMocks();
+  });
+
+  describe('code detect test-smells', () => {
+    it('passes language, framework and refresh filters to the service', async () => {
+      await program.parseAsync(
+        [
+          'code',
+          'detect',
+          'test-smells',
+          '--language',
+          'typescript',
+          '--framework',
+          'jest',
+          '--include',
+          'src/**',
+          '--ignore',
+          '**/legacy/**',
+          '--limit',
+          '25',
+          '--refresh',
+        ],
+        { from: 'user' }
+      );
+
+      expect(detectTestSmellsSpy).toHaveBeenCalledWith({
+        language: 'typescript',
+        framework: 'jest',
+        includePatterns: 'src/**',
+        ignorePatterns: '**/legacy/**',
+        limit: 25,
+        refresh: true,
+      });
+    });
+
+    it('rejects an unsupported language', async () => {
+      vi.spyOn(process, 'exit').mockImplementation((code?: number) => {
+        throw new Error(`process.exit(${code ?? 0})`);
+      });
+
+      await expect(
+        program.parseAsync(['code', 'detect', 'test-smells', '--language', 'ruby'], {
+          from: 'user',
+        })
+      ).rejects.toThrow('process.exit(1)');
+    });
   });
 
   describe('code big-o', () => {

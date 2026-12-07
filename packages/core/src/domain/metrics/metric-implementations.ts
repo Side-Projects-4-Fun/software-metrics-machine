@@ -4,6 +4,7 @@ import type { ArchitectureEvaluationService } from '../architecture/architecture
 import type { ArchitectureService } from '../architecture/architecture-service';
 import type { BigOService } from '../code/big-o/big-o-service';
 import type { CodeEvaluationService } from '../code/code-evaluation-service';
+import type { TestSmellsService } from '../code/detectors/test-smells-service';
 import type { CodemaatService } from '../code/codemaat/codemaat-service';
 import type { ICodeMetricsRepository } from '../code/codemaat/repositories/codemaat-metrics-repository';
 import type { PairingService } from '../code/pairing/pairing-service';
@@ -51,6 +52,7 @@ export interface MetricServiceRegistry {
   PairingService: PairingService;
   BigOService: BigOService;
   CodeEvaluationService: CodeEvaluationService;
+  TestSmellsService: TestSmellsService;
   SonarqubeRepository: SonarqubeRepository;
   SonarqubeEvaluationService: SonarqubeEvaluationService;
   ArchitectureService: ArchitectureService;
@@ -156,6 +158,7 @@ export const METRIC_IMPLEMENTATIONS = {
     method: 'getEntityOwnershipHistory',
   },
   'code-evaluation': { service: 'CodeEvaluationService', method: 'evaluate' },
+  'code-test-smells': { service: 'TestSmellsService', method: 'detectTestSmells' },
 
   'sq-coverage': { service: 'SonarqubeRepository', method: 'loadAll' },
   'sq-maintainability-rating': { service: 'SonarqubeRepository', method: 'loadAll' },

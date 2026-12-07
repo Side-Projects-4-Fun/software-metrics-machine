@@ -169,6 +169,10 @@ export class ConfigurationRepository implements IConfigurationRepository {
       this.getString(configData, 'sonar_project') ||
       this.getProjectEnv(repository, 'SONAR_PROJECT');
     config.sonarLocalRunnerToken = this.getString(configData, 'sonar_local_runner_token');
+    config.aromadrUrl =
+      this.getString(configData, 'aromadr_url') ||
+      this.getProjectEnv(repository, 'AROMADR_URL') ||
+      'http://localhost:3000';
     config.storeLogs = this.resolveStoreLogs(configData, repository);
     config.timezone =
       this.getString(configData, 'timezone') ||
@@ -330,6 +334,7 @@ export class ConfigurationRepository implements IConfigurationRepository {
       'sonar_token',
       'sonar_project',
       'sonar_local_runner_token',
+      'aromadr_url',
       'timezone',
     ];
 

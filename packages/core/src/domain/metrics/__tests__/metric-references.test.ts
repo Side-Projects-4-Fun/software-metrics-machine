@@ -40,7 +40,7 @@ describe('metric references', () => {
   });
 
   it('only references metric families that exist', () => {
-    expect(Object.keys(METRIC_REFERENCES)).toHaveLength(42);
+    expect(Object.keys(METRIC_REFERENCES)).toHaveLength(43);
     expect(getMetricReference('cr-review-time')?.target.description).toBe('< 1 day');
     expect(getMetricReference('eh' as never)).toBeUndefined();
   });

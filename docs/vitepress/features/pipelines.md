@@ -412,6 +412,99 @@ smm pipelines jobs-steps-time --method average --job=build
 
 
 
+## Detectors
+
+Pipelines also expose read-only **detectors** that classify the test suite from the cached pipeline history. They read
+the `test_targets` configured in `smm_config.json` — the same `{ "pipeline", "job" }` shape as
+`deployment_frequency_targets` — to know which jobs are the test suite. See
+[Configuration](./configuration.md) for how to set `test_targets`.
+
+```json
+{
+  "test_targets": [{ "pipeline": ".github/workflows/ci.yml", "job": "test" }]
+}
+```
+
+Each detector shares the `--start-date` and `--end-date` filters and the `--output text|json` option. When a detector
+needs a minimum number of observations, it is configurable with `--min-runs`.
+
+### Flaky tests
+
+Flags a test step that passed in some runs and failed in others, which usually points at a flaky assertion or an
+environment-dependent test.
+
+:::tabs key:cli
+== Dashboard
+
+The **Flaky Test Detection** card in the Pipelines tab shows the assessed steps, the flaky share, and the list of
+flaky steps with their run counts.
+
+== CLI
+
+```bash
+smm pipelines detect flaky-tests --start-date 2026-01-01 --end-date 2026-01-31
+```
+
+| Option      | Description                                                | Example                  |
+|-------------|------------------------------------------------------------|--------------------------|
+| Start date  | Only runs created after this date.                         | `--start-date=2026-01-01`|
+| End date    | Only runs created before this date.                        | `--end-date=2026-01-31`  |
+| Min runs    | Minimum runs a step must appear in to be assessed (default: 2). | `--min-runs=3`        |
+| Output      | Output format (`text` or `json`).                          | `--output=json`          |
+
+:::
+
+### Test failure rate
+
+Shows the failure rate of test steps, flagging steps whose failures-to-runs ratio meets a threshold.
+
+:::tabs key:cli
+== Dashboard
+
+The **Test Failure Rate** card in the Pipelines tab shows the assessed steps, the overall failure rate, and the
+failing steps with their failure rate and run counts.
+
+== CLI
+
+```bash
+smm pipelines detect test-failure-rate --start-date 2026-01-01 --end-date 2026-01-31 --min-failure-rate 0.1
+```
+
+| Option           | Description                                                   | Example                 |
+|------------------|---------------------------------------------------------------|-------------------------|
+| Start date       | Only runs created after this date.                            | `--start-date=2026-01-01` |
+| End date         | Only runs created before this date.                           | `--end-date=2026-01-31`   |
+| Min runs         | Minimum runs a step must appear in to be assessed (default: 2). | `--min-runs=3`         |
+| Min failure rate | Failure-rate threshold, from 0 to 1 (default: 0).             | `--min-failure-rate=0.1`  |
+| Output           | Output format (`text` or `json`).                             | `--output=json`           |
+
+:::
+
+### Test suite duration
+
+Measures how long the configured test-suite jobs take to run, so you can track the suite's execution cost over time.
+
+:::tabs key:cli
+== Dashboard
+
+The **Test Suite Duration** card in the Pipelines tab shows each configured suite with its average, median, min, max,
+and latest run time.
+
+== CLI
+
+```bash
+smm pipelines detect test-suite-duration --start-date 2026-01-01 --end-date 2026-01-31
+```
+
+| Option     | Description                                                   | Example                 |
+|------------|---------------------------------------------------------------|-------------------------|
+| Start date | Only runs created after this date.                            | `--start-date=2026-01-01` |
+| End date   | Only runs created before this date.                           | `--end-date=2026-01-31`   |
+| Min runs   | Minimum runs a suite must appear in to be measured (default: 1). | `--min-runs=2`         |
+| Output     | Output format (`text` or `json`).                             | `--output=json`           |
+
+:::
+
 ## Deployment Frequency
 
 Calculates deployment frequency, a key DORA metric that measures how often code is successfully deployed to production.

@@ -4,6 +4,8 @@ export {
 } from './pairing/pairing-service';
 export * from './pairing/pairing-factory';
 
+export * from './detectors/index';
+
 export * from './sonarqube/sonarqube-service';
 export * from './sonarqube/sonarqube-factory';
 export * from './sonarqube/sonarqube-evaluation-service';

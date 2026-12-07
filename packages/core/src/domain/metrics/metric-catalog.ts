@@ -1090,6 +1090,29 @@ export const METRIC_CATALOG = {
     },
   },
 
+  'code-test-smells': {
+    namespace: 'code',
+    label: 'Test smells',
+    description: 'Number of test smells detected in the test suite.',
+    unit: 'record',
+    direction: 'lower_is_better',
+    computation: {
+      evidence:
+        'Test code analyzed by the configured test-smell provider across its supported languages and frameworks.',
+      formula:
+        'Normalizes each test file into a language-agnostic test model, applies the provider test-smell rules, and counts every (test, smell type) occurrence; the summary also reports the tests and files affected.',
+      notation: 'smells = Σ detected(test, smell_type); smells_per_test = smells ÷ tests',
+    },
+    shape: 'record',
+    visibility: 'public',
+    status: 'active',
+    surfaces: {
+      cli: ['code detect test-smells'],
+      rest: ['/code/detect'],
+      mcp: ['smm_detect_code'],
+    },
+  },
+
   'sq-coverage': {
     namespace: 'sq',
     label: 'Coverage',

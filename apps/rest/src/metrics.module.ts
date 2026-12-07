@@ -2,6 +2,7 @@ import { Module, MiddlewareConsumer, NestModule, Scope } from '@nestjs/common';
 import { REQUEST } from '@nestjs/core';
 import { MetricsController } from './metrics.controller';
 import { CodeController } from './controllers/code.controller';
+import { CodeDetectorsController } from './controllers/code-detectors.controller';
 import { PipelinesController } from './controllers/pipelines.controller';
 import { PipelineDetectorsController } from './controllers/pipeline-detectors.controller';
 import { IssuesDetectorController } from './controllers/issues-detectors.controller';
@@ -32,6 +33,8 @@ import {
   SonarqubeFactory,
   PairingFactory,
   BigOService,
+  TestSmellsFactory,
+  TestSmellsService,
   ArchitectureService,
   PipelineFactory,
   PipelineImplementation,
@@ -82,6 +85,7 @@ function createRequestTimeZoneProvider(
   controllers: [
     MetricsController,
     CodeController,
+    CodeDetectorsController,
     PipelinesController,
     PipelineDetectorsController,
     IssuesDetectorController,
@@ -325,6 +329,13 @@ function createRequestTimeZoneProvider(
       provide: BigOService,
       useFactory: (config: Configuration): BigOService => {
         return new BigOService(config);
+      },
+      inject: [Configuration],
+    },
+    {
+      provide: TestSmellsService,
+      useFactory: (config: Configuration): TestSmellsService => {
+        return TestSmellsFactory.createService(config, createLogger(config, 'TestSmellsService'));
       },
       inject: [Configuration],
     },

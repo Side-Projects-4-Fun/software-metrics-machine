@@ -139,6 +139,20 @@ export const METRIC_REFERENCES = {
       },
     ],
   },
+  'code-test-smells': {
+    target: { operator: 'lte', value: 0, description: '0 test smells' },
+    sources: [
+      {
+        label:
+          'Silva et al. (2025) — AromaDr: A Language-Independent Tool for Detecting Test Smells (SBES)',
+        url: 'https://doi.org/10.5753/sbes.2025.11114',
+      },
+      {
+        label: 'Peruma et al. (2020) — tsDetect: An Open Source Test Smells Detection Tool (FSE)',
+        url: 'https://doi.org/10.1145/3368089.3417921',
+      },
+    ],
+  },
   'code-crap': {
     target: { operator: 'lte', value: 30, description: '<= 30' },
     sources: [

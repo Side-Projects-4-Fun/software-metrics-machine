@@ -85,6 +85,7 @@ Common query params:
 - `GET /pipelines/events`
 - `GET /pipelines/jobs`
 - `GET /pipelines/evaluate`
+- `GET /pipelines/detect`
 
 Common query params:
 
@@ -114,6 +115,7 @@ Common query params:
 - `GET /code/big-o`
 - `GET /code/big-o/file`
 - `GET /code/evaluate`
+- `GET /code/detect`
 
 Common query params:
 
@@ -127,6 +129,7 @@ Common query params:
 ## Issue tracking
 
 - `GET /api/metrics/issues`
+- `GET /issues/detect`
 
 Common query params:
 

@@ -191,6 +191,37 @@ export, so neither needs the warning.
 There is no `smm issues fetch-changelog` command. Jira changelog and GitHub timeline history are
 not fetched in this version.
 
+## Detectors
+
+Issues also expose read-only **detectors** over the cached issue records.
+
+### BDD style
+
+Classifies issues by whether their text follows Given/When/Then style (case-insensitive, Gherkin-style). The description
+is used first, falling back to the title.
+
+```bash
+smm issues detect bdd-style --start-date 2026-01-01 --end-date 2026-03-31
+```
+
+| Option       | Description                                                        | Example                |
+| ------------ | ------------------------------------------------------------------ | ---------------------- |
+| Start date   | Issues created on or after this date.                              | `--start-date=2026-01-01` |
+| End date     | Issues created on or before this date.                             | `--end-date=2026-03-31`   |
+| Status       | Issue status filter.                                               | `--status=open`           |
+| Label        | Comma-separated labels to filter by.                               | `--label=bug,backend`     |
+| Output       | Output format (`text` or `json`).                                  | `--output=json`           |
+
+### Author proportion
+
+Shows the proportion of tickets created by each author, grouping issues without a creator under `Unknown`.
+
+```bash
+smm issues detect author-proportion --start-date 2026-01-01 --end-date 2026-03-31
+```
+
+The same `--start-date`, `--end-date`, `--status`, `--label`, and `--output` options apply.
+
 ## Data storage
 
 Fetched data is stored under the project data directory:
@@ -211,7 +242,9 @@ independent of `git_provider`.
 ## REST and MCP
 
 - `GET /api/metrics/issues` returns `{ provider, totalIssues, issues }`.
+- `GET /issues/detect?detector=bdd-style|author-proportion` runs the issue detectors.
 - MCP tool `smm_get_issue_metrics` uses the same configured provider.
+- MCP tool `smm_detect_issues` runs the BDD-style and author-proportion detectors.
 - Comments are cached by the CLI but are not exposed by REST or MCP yet.
 
 ## Limitations

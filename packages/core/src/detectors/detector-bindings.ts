@@ -1,4 +1,5 @@
 export const DETECTOR_IDS = [
+  'code-test-smells',
   'issue-author-proportion',
   'issue-bdd-style',
   'pl-flaky-tests',
@@ -13,6 +14,7 @@ export const DETECTOR_ALIASES = {
   'bdd-style': 'issue-bdd-style',
   'flaky-tests': 'pl-flaky-tests',
   'test-failure-rate': 'pl-test-failure-rate',
+  'test-smells': 'code-test-smells',
   'test-suite-duration': 'pl-test-suite-duration',
 } as const satisfies Record<string, DetectorId>;
 

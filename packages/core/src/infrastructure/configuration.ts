@@ -52,6 +52,8 @@ export interface IConfiguration {
 
   sonarLocalRunnerToken?: string;
 
+  aromadrUrl?: string;
+
   storeLogs?: boolean;
 
   timezone?: string;
@@ -89,6 +91,7 @@ export interface ISmmProjectConfig extends JsonObject {
   sonar_token?: string;
   sonar_project?: string;
   sonar_local_runner_token?: string;
+  aromadr_url?: string;
   store_logs?: boolean;
   timezone?: string;
 }
@@ -121,6 +124,7 @@ export class Configuration implements IConfiguration {
   sonarToken?: string;
   sonarProject?: string;
   sonarLocalRunnerToken?: string;
+  aromadrUrl?: string;
   storeLogs?: boolean;
   timezone?: string;
 
@@ -176,6 +180,10 @@ export class Configuration implements IConfiguration {
 
   getSonarqubePath(): string {
     return path.join(this.getBaseDirectory(), 'sonarqube');
+  }
+
+  getTestSmellsPath(): string {
+    return path.join(this.getBaseDirectory(), 'test-smells');
   }
 
   getJiraPath(): string {

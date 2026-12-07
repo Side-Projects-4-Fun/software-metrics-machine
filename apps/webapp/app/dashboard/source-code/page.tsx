@@ -24,9 +24,11 @@ import {
 import { LatestPairedCommitsCard } from '@/components/charts/source-code/LatestPairedCommitsCard';
 import { TopPairingsCard } from '@/components/charts/source-code/TopPairingsCard';
 import { BigOAnalysisCard } from '@/components/charts/source-code/BigOAnalysisCard';
+import { TestSmellsCard } from '@/components/charts/source-code/TestSmellsCard';
 import type {
   BigOFileSummary as BigOFileSummaryResponse,
   CodeEvaluation,
+  TestSmellsDetectionReport,
 } from '@/server/api/sourceCode';
 import CodeEvaluationCard from '@/components/charts/source-code/CodeEvaluationCard';
 
@@ -111,6 +113,7 @@ export default async function SourceCodePage({
     subject: string;
   }> = [];
   let evaluation: CodeEvaluation | null = null;
+  let testSmells: TestSmellsDetectionReport | null = null;
 
   try {
     const apiParams = buildSourceCodeApiParams(filters);
@@ -130,6 +133,7 @@ export default async function SourceCodePage({
       pairing,
       bigO,
       sonarqubeTree,
+      testSmellsReport,
     ] = await Promise.all([
       sourceCodeAPI.evaluate(apiParams),
       sourceCodeAPI.entityChurn(apiParams),
@@ -141,8 +145,10 @@ export default async function SourceCodePage({
       sourceCodeAPI.pairingIndex(apiParams),
       sourceCodeAPI.bigOFiles({ ...apiParams, search: bigOSearch, limit: 200 }),
       sonarqubeAPI.componentTree(sonarqubeParams),
+      sourceCodeAPI.testSmells(apiParams),
     ]);
     evaluation = sourceCodeEval;
+    testSmells = testSmellsReport;
 
     entityChurn = ensureArray<EntityChurnData>(
       unwrapResult(churn as EntityChurnData[] | ResultWrapper<EntityChurnData[]>)
@@ -196,6 +202,7 @@ export default async function SourceCodePage({
     topPairings = [];
     latestPairedCommits = [];
     evaluation = null;
+    testSmells = null;
   }
 
   return (
@@ -207,6 +214,10 @@ export default async function SourceCodePage({
       ) : null}
       <div className="grid grid-cols-1 gap-6">
         <BigOAnalysisCard files={bigOFiles} search={bigOSearch} />
+      </div>
+
+      <div className="grid grid-cols-1 gap-6">
+        <TestSmellsCard report={testSmells} />
       </div>
 
       <div className="grid grid-cols-1 gap-6">

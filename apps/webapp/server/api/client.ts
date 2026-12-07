@@ -38,6 +38,7 @@ const ALLOWED_API_ENDPOINTS = new Set<string>([
   '/code/big-o',
   '/code/code-churn',
   '/code/coupling',
+  '/code/detect',
   '/code/entity-churn',
   '/code/entity-effort',
   '/code/entity-ownership',
