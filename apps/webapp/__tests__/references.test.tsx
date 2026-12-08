@@ -240,7 +240,9 @@ describe('ReferencesPage', () => {
     await userEvent.click(screen.getByRole('button', { name: '2 documented metrics' }));
     await userEvent.click(screen.getByRole('button', { name: '5 sources' }));
 
-    expect(screen.queryByTestId('references-documented-panel')).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByTestId('references-documented-panel')).not.toBeInTheDocument();
+    });
     expect(screen.getByTestId('references-sources-panel')).toBeInTheDocument();
   });
 
