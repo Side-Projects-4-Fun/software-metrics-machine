@@ -47,10 +47,10 @@ function run_seeded_gitlab_pipelines_command() {
 
 function test_gitlab_change_requests_help_renders_successfully() {
   run_smm change-requests --help
-  assert_smm_success
   assert_smm_output_contains "Usage:"
   assert_smm_output_contains "fetch"
   assert_smm_output_contains "summary"
+  assert_smm_success
 }
 
 function test_gitlab_change_requests_fetch_persists_merge_requests_from_gitlab_api() {
@@ -144,10 +144,10 @@ function test_gitlab_mrs_summary_renders_statistics_from_cached_merge_requests()
     --end-date 2026-01-31 \
     --output json
 
-  assert_smm_success
   assert_smm_output_contains '"total_change_requests": 2'
   assert_smm_output_contains '"merged_change_requests": 1'
   assert_smm_output_contains '"unique_authors": 2'
+  assert_smm_success
 }
 
 function test_gitlab_mrs_summary_text_renders_readable_output() {
@@ -155,11 +155,11 @@ function test_gitlab_mrs_summary_text_renders_readable_output() {
     --start-date 2026-01-01 \
     --end-date 2026-01-31
 
-  assert_smm_success
   assert_smm_output_contains "Change Requests Summary:"
   assert_smm_output_contains "Total change requests: 2"
   assert_smm_output_contains "Merged change requests: 1"
   assert_smm_output_contains "Unique Authors: 2"
+  assert_smm_success
 }
 
 function test_gitlab_mrs_by_month_renders_cached_metrics() {
@@ -168,9 +168,9 @@ function test_gitlab_mrs_by_month_renders_cached_metrics() {
     --end-date 2026-01-31 \
     --output json
 
-  assert_smm_success
   assert_smm_output_contains '"period": "2026-01"'
   assert_smm_output_contains '"count": 2'
+  assert_smm_success
 }
 
 function test_gitlab_mrs_by_author_renders_cached_authors() {
@@ -179,10 +179,10 @@ function test_gitlab_mrs_by_author_renders_cached_authors() {
     --end-date 2026-01-31 \
     --top 10
 
-  assert_smm_success
   assert_smm_output_contains "Change Requests by Author"
   assert_smm_output_contains "alice"
   assert_smm_output_contains "bob"
+  assert_smm_success
 }
 
 function test_gitlab_mrs_review_time_renders_with_average_method() {
@@ -192,8 +192,8 @@ function test_gitlab_mrs_review_time_renders_with_average_method() {
     --method average \
     --top 10
 
-  assert_smm_success
   assert_smm_output_contains "AVERAGE Review Time by Author"
+  assert_smm_success
 }
 
 # ---------------------------------------------------------------------------
@@ -207,10 +207,10 @@ function test_gitlab_pipelines_summary_renders_statistics_from_cached_pipelines(
     --raw-filters "status=completed" \
     --output json
 
-  assert_smm_success
   assert_smm_output_contains '"total_runs": 2'
   assert_smm_output_contains '"successful_runs": 1'
   assert_smm_output_contains '"failed_runs": 1'
+  assert_smm_success
 }
 
 function test_gitlab_pipelines_by_status_renders_cached_workflow_statuses() {
@@ -220,9 +220,9 @@ function test_gitlab_pipelines_by_status_renders_cached_workflow_statuses() {
     --raw-filters "status=completed" \
     --output json
 
-  assert_smm_success
   assert_smm_output_contains '"status": "completed"'
   assert_smm_output_contains '"count": 2'
+  assert_smm_success
 }
 
 function test_gitlab_pipelines_jobs_summary_renders_cached_job_metrics() {
@@ -232,11 +232,11 @@ function test_gitlab_pipelines_jobs_summary_renders_cached_job_metrics() {
     --raw-filters "status=completed" \
     --output json
 
-  assert_smm_success
   assert_smm_output_contains '"job_name": "build"'
   assert_smm_output_contains '"total_runs": 2'
   assert_smm_output_contains '"job_name": "deploy"'
   assert_smm_output_contains '"total_runs": 1'
+  assert_smm_success
 }
 
 function test_gitlab_pipelines_runs_by_period() {
@@ -247,8 +247,8 @@ function test_gitlab_pipelines_runs_by_period() {
     --raw-filters "status=completed" \
     --output json
 
-  assert_smm_success
   assert_smm_output_contains '"period": "2026-02-03"'
   assert_smm_output_contains '"period": "2026-02-04"'
   assert_smm_output_contains '"runs": 1'
+  assert_smm_success
 }

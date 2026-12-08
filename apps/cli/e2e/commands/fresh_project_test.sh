@@ -56,13 +56,12 @@ function test_code_commands_work_without_git_history() {
 
   run_smm code churn --help
   assert_smm_output_contains "Usage:"
-  assert_smm_success
 
   run_smm code coupling --help
   assert_smm_output_contains "Usage:"
-  assert_smm_success
 
   unset SMM_STORE_DATA_AT
+  assert_smm_success
 }
 
 function test_config_file_is_valid_json() {

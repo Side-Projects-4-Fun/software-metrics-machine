@@ -22,6 +22,9 @@ function create_pipelines_workspace() {
       "log_level": "CRITICAL",
       "deployment_frequency_targets": [
         { "pipeline": ".github/workflows/deploy.yml", "job": "deploy" }
+      ],
+      "test_targets": [
+        { "pipeline": ".github/workflows/deploy.yml", "job": "build" }
       ]
     }
   ]
@@ -50,7 +53,6 @@ function run_seeded_pipelines_command() {
 
 function test_pipelines_help_renders_successfully() {
   run_smm pipelines --help
-  assert_smm_success
   assert_smm_output_contains "Usage:"
   assert_smm_output_contains "fetch"
   assert_smm_output_contains "fetch-jobs"
@@ -59,11 +61,39 @@ function test_pipelines_help_renders_successfully() {
   run_smm pipelines fetch --help
   assert_smm_output_contains "--force"
   assert_smm_output_contains "--by-day"
-  assert_smm_success
 
   run_smm pipelines fetch-jobs --help
   assert_smm_output_contains "--run-start-date"
   assert_smm_output_contains "--raw-filters"
+  assert_smm_success
+}
+
+function test_pipelines_detect_help_renders_successfully() {
+  run_smm pipelines detect --help
+  assert_smm_output_contains "flaky-tests"
+  assert_smm_output_contains "test-failure-rate"
+  assert_smm_output_contains "test-suite-duration"
+
+  run_smm pipelines detect flaky-tests --help
+  assert_smm_output_contains "--min-runs"
+  assert_smm_output_contains "--output"
+  assert_smm_success
+}
+
+function test_pipelines_detect_flaky_tests_reports_flaky_step() {
+  local workspace
+
+  workspace="$(create_pipelines_workspace)"
+  seed_pipelines_workspace "${workspace}"
+  export SMM_STORE_DATA_AT="${workspace}"
+
+  run_smm pipelines detect flaky-tests --output json
+
+  unset SMM_STORE_DATA_AT
+
+  assert_smm_output_contains '"stepName": "Test"'
+  assert_smm_output_contains '"failures": 1'
+  assert_smm_output_contains '"runs": 2'
   assert_smm_success
 }
 
@@ -344,7 +374,6 @@ function test_pipelines_summary_applies_saved_filter() {
     --branch main \
     --weekends exclude \
     --outlier-mode flag
-  assert_smm_success
 
   run_smm pipelines summary --filter pl-test-filter
 
@@ -371,13 +400,12 @@ function test_pipelines_by_status_applies_saved_filter() {
     --branch main \
     --outlier-mode exclude \
     --weekends include
-  assert_smm_success
 
   run_smm pipelines by-status --filter pl-status-filter
 
   unset SMM_STORE_DATA_AT
 
-  assert_smm_success
   assert_smm_output_contains "Pipelines by Status"
   assert_smm_output_contains "completed: 2"
+  assert_smm_success
 }

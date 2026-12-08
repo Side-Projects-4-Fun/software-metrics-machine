@@ -104,13 +104,13 @@ function test_project_configure_clones_repository_when_path_left_empty() {
 
   run_smm_project_configure_clone "${workspace}" "octocat/Hello-World"
 
-  assert_smm_success
   assert_smm_output_contains "No repository path provided. Cloning octocat/Hello-World"
   assert_smm_output_contains "Repository cloned to"
   assert_smm_file_exists "${config_file}"
   assert_smm_file_contains "${config_file}" "octocat/Hello-World"
   assert_smm_file_contains "${config_file}" "${repo_dir}"
   assert_smm_file_exists "${repo_dir}/.git/HEAD"
+  assert_smm_success
 }
 
 function test_project_delete_help_renders_successfully() {

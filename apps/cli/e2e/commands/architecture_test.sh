@@ -18,8 +18,8 @@ function test_architecture_list_snapshots_renders_empty_when_no_snapshots() {
 
   unset SMM_STORE_DATA_AT
 
-  assert_smm_success
   assert_smm_output_contains "No snapshots found"
+  assert_smm_success
 }
 
 function test_architecture_list_snapshots_renders_cached_snapshots() {
@@ -33,11 +33,11 @@ function test_architecture_list_snapshots_renders_cached_snapshots() {
 
   unset SMM_STORE_DATA_AT
 
-  assert_smm_success
   assert_smm_output_contains "snap-1"
   assert_smm_output_contains "42"
   assert_smm_output_contains "container"
   assert_smm_output_contains "context"
+  assert_smm_success
 }
 
 function test_architecture_export_renders_view_json() {
@@ -51,11 +51,11 @@ function test_architecture_export_renders_view_json() {
 
   unset SMM_STORE_DATA_AT
 
-  assert_smm_success
   assert_smm_output_contains "Web Application"
   assert_smm_output_contains "REST API"
   assert_smm_output_contains "webapp"
   assert_smm_output_contains "api"
+  assert_smm_success
 }
 
 function test_architecture_export_renders_mermaid_output() {
@@ -69,10 +69,10 @@ function test_architecture_export_renders_mermaid_output() {
 
   unset SMM_STORE_DATA_AT
 
-  assert_smm_success
   assert_smm_output_contains "flowchart LR"
   assert_smm_output_contains "Web Application"
   assert_smm_output_contains "REST API"
+  assert_smm_success
 }
 
 function test_architecture_generate_creates_snapshot_from_git_repo() {
@@ -95,11 +95,11 @@ function test_architecture_generate_creates_snapshot_from_git_repo() {
 
   unset SMM_STORE_DATA_AT
 
-  assert_smm_success
   assert_smm_output_contains "Architecture Snapshot Generated"
   assert_smm_output_contains "Project: acme/widgets"
   assert_smm_output_contains "Commits considered: 1"
   assert_smm_output_contains "Views:"
+  assert_smm_success
 }
 
 function test_architecture_export_fails_for_missing_snapshot() {
@@ -112,8 +112,8 @@ function test_architecture_export_fails_for_missing_snapshot() {
 
   unset SMM_STORE_DATA_AT
 
-  assert_smm_failure
   assert_smm_output_contains "No architecture view found"
+  assert_smm_failure
 }
 
 function test_architecture_filters_save_and_list_for_architecture_section() {
@@ -124,11 +124,10 @@ function test_architecture_filters_save_and_list_for_architecture_section() {
 
   run_smm filters save arch-filter --section architecture --start-date 2026-01-01 --end-date 2026-12-31
   assert_smm_output_contains 'Saved filter: "arch-filter" [architecture]'
-  assert_smm_success
 
   run_smm filters list --section architecture
   assert_smm_output_contains "[architecture] arch-filter"
-  assert_smm_success
 
   unset SMM_STORE_DATA_AT
+  assert_smm_success
 }

@@ -22,6 +22,7 @@ const NON_METRIC_CLI_COMMANDS = new Set<string>([
   'health-check',
   'mcp server start',
   'sonarqube analysis run',
+  'code test-smells run',
   // Configuration and saved-filter management.
   'filters delete',
   'filters list',

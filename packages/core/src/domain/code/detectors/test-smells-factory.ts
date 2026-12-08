@@ -18,9 +18,13 @@ export interface TestSmellsDependencies {
 }
 
 export class TestSmellsFactory {
-  static create(configuration: Configuration, logger: Logger): TestSmellsDependencies {
+  static create(
+    configuration: Configuration,
+    logger: Logger,
+    aromadrUrl?: string
+  ): TestSmellsDependencies {
     const repository = this.createRepository(configuration, logger);
-    const providers = TestSmellProviderFactory.create(configuration, logger);
+    const providers = TestSmellProviderFactory.create(configuration, logger, aromadrUrl);
     const fetchRepository = new TestSmellFetchRepository(providers, configuration, logger);
 
     return {
@@ -38,7 +42,11 @@ export class TestSmellsFactory {
     return new TestSmellRepository(testSmellsRepository);
   }
 
-  static createService(configuration: Configuration, logger: Logger): TestSmellsService {
-    return this.create(configuration, logger).service;
+  static createService(
+    configuration: Configuration,
+    logger: Logger,
+    aromadrUrl?: string
+  ): TestSmellsService {
+    return this.create(configuration, logger, aromadrUrl).service;
   }
 }

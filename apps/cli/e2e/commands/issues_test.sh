@@ -19,8 +19,8 @@ function test_issues_fetch_renders_cached_issues() {
 
   unset SMM_STORE_DATA_AT
 
-  assert_smm_success
   assert_smm_output_contains "Fetched 3 issues from Jira"
+  assert_smm_success
 }
 
 function test_issues_fetch_output_json_renders_cached_issues() {
@@ -34,11 +34,11 @@ function test_issues_fetch_output_json_renders_cached_issues() {
 
   unset SMM_STORE_DATA_AT
 
-  assert_smm_success
   assert_smm_output_contains "KAN-123"
   assert_smm_output_contains "KAN-456"
   assert_smm_output_contains "In Progress"
   assert_smm_output_contains "Done"
+  assert_smm_success
 }
 
 function test_issues_fetch_comments_with_issue_renders_cached_comments() {
@@ -52,8 +52,8 @@ function test_issues_fetch_comments_with_issue_renders_cached_comments() {
 
   unset SMM_STORE_DATA_AT
 
-  assert_smm_success
   assert_smm_output_contains "Fetched 2 comments from Jira"
+  assert_smm_success
 }
 
 function test_issues_fetch_comments_without_issue_renders_cached_comments() {
@@ -67,9 +67,9 @@ function test_issues_fetch_comments_without_issue_renders_cached_comments() {
 
   unset SMM_STORE_DATA_AT
 
-  assert_smm_success
   assert_smm_output_contains "fetching all comments can be slow on Jira"
   assert_smm_output_contains "Fetched 3 comments from Jira"
+  assert_smm_success
 }
 
 function test_issues_fetch_changelog_is_not_a_command() {
@@ -82,8 +82,8 @@ function test_issues_fetch_changelog_is_not_a_command() {
 
   unset SMM_STORE_DATA_AT
 
-  assert_smm_failure
   assert_smm_output_contains "unknown command"
+  assert_smm_failure
 }
 
 function test_jira_group_is_removed() {
@@ -96,8 +96,8 @@ function test_jira_group_is_removed() {
 
   unset SMM_STORE_DATA_AT
 
-  assert_smm_failure
   assert_smm_output_contains "unknown command"
+  assert_smm_failure
 }
 
 function test_issues_fetch_from_jira_csv_export() {
@@ -130,14 +130,13 @@ CSV
   export SMM_STORE_DATA_AT="${workspace}"
 
   run_smm issues fetch --force
-  assert_smm_success
   assert_smm_output_contains "Fetched 2 issues from Jira CSV"
 
   run_smm issues fetch-comments --issue KAN-1
-  assert_smm_success
   assert_smm_output_contains "Fetched 1 comments from Jira CSV"
 
   unset SMM_STORE_DATA_AT
+  assert_smm_success
 }
 
 function test_issues_filters_save_and_list_across_sections() {
@@ -147,19 +146,54 @@ function test_issues_filters_save_and_list_across_sections() {
   export SMM_STORE_DATA_AT="${workspace}"
 
   run_smm filters save issues-pipeline --section pipelines --start-date 2026-01-01
-  assert_smm_success
   run_smm filters save issues-change-request --section change-requests --start-date 2026-01-01
-  assert_smm_success
 
   run_smm filters list
   assert_smm_output_contains "[pipelines] issues-pipeline"
   assert_smm_output_contains "[change-requests] issues-change-request"
-  assert_smm_success
 
   run_smm filters delete issues-pipeline
-  assert_smm_success
   run_smm filters delete issues-change-request
-  assert_smm_success
 
   unset SMM_STORE_DATA_AT
+  assert_smm_success
+}
+
+function test_issues_detect_help_renders_successfully() {
+  run_smm issues detect --help
+  assert_smm_output_contains "bdd-style"
+  assert_smm_output_contains "author-proportion"
+  assert_smm_success
+}
+
+function test_issues_detect_bdd_style_classifies_gherkin_issue() {
+  local workspace
+
+  workspace="$(create_smm_e2e_workspace)"
+  seed_issues_workspace "${workspace}"
+  export SMM_STORE_DATA_AT="${workspace}"
+
+  run_smm issues detect bdd-style --output json
+
+  unset SMM_STORE_DATA_AT
+
+  assert_smm_output_contains '"matchedCount": 1'
+  assert_smm_output_contains '"key": "KAN-123"'
+  assert_smm_success
+}
+
+function test_issues_detect_author_proportion_reports_author_share() {
+  local workspace
+
+  workspace="$(create_smm_e2e_workspace)"
+  seed_issues_workspace "${workspace}"
+  export SMM_STORE_DATA_AT="${workspace}"
+
+  run_smm issues detect author-proportion --output json
+
+  unset SMM_STORE_DATA_AT
+
+  assert_smm_output_contains '"topAuthor": "alice"'
+  assert_smm_output_contains '"totalTickets": 3'
+  assert_smm_success
 }

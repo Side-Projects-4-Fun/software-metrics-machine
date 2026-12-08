@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Command } from 'commander';
 import { commands } from '../../src';
 import {
+  AromaDrLocalAnalysis,
   BigOService,
   CodemaatFactory,
   CodemaatService,
@@ -24,6 +25,7 @@ describe('cli: Code Commands', () => {
   let getEntityEffortSpy: ReturnType<typeof vi.spyOn>;
   let getEntityOwnershipSpy: ReturnType<typeof vi.spyOn>;
   let detectTestSmellsSpy: ReturnType<typeof vi.spyOn>;
+  let aromaDrRunSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
     vi.stubEnv('SMM_STORE_DATA_AT', '/tmp');
@@ -170,6 +172,10 @@ describe('cli: Code Commands', () => {
         })
       );
 
+    aromaDrRunSpy = vi
+      .spyOn(AromaDrLocalAnalysis.prototype, 'run')
+      .mockResolvedValue({ hostUrl: 'http://localhost:3999' });
+
     program = commands();
   });
 
@@ -220,6 +226,41 @@ describe('cli: Code Commands', () => {
           from: 'user',
         })
       ).rejects.toThrow('process.exit(1)');
+    });
+  });
+
+  describe('code test-smells run', () => {
+    it('starts the container and runs detection against the resolved URL', async () => {
+      await program.parseAsync(
+        [
+          'code',
+          'test-smells',
+          'run',
+          '--container-name',
+          'my-aromadr',
+          '--container-image',
+          'aromadr:custom',
+          '--port',
+          '3999',
+          '--language',
+          'typescript',
+        ],
+        { from: 'user' }
+      );
+
+      expect(aromaDrRunSpy).toHaveBeenCalledWith({
+        containerName: 'my-aromadr',
+        containerImage: 'aromadr:custom',
+        hostPort: '3999',
+      });
+      expect(detectTestSmellsSpy).toHaveBeenCalledWith({
+        language: 'typescript',
+        framework: undefined,
+        includePatterns: undefined,
+        ignorePatterns: undefined,
+        limit: 500,
+        refresh: true,
+      });
     });
   });
 

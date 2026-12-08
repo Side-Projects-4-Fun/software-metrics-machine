@@ -53,9 +53,9 @@ Use bashunit function names beginning with `test_`:
 function test_command_help_renders_successfully() {
   run_smm command --help
 
-  assert_smm_success
   assert_smm_output_contains "Usage:"
   assert_smm_output_contains "command"
+  assert_smm_success
 }
 ```
 
@@ -78,7 +78,10 @@ Use helpers from `support/bootstrap.sh`:
 
 Do not call the real GitHub API in acceptance tests. Use cached JSON fixtures or the MSW runner.
 
-`assert_smm_success` always go last in the list of assertions.
+**Assertion order (mandatory):** `assert_smm_success` (or `assert_smm_failure`) MUST be the very last
+assertion in a test. Never place it at the start or in the middle, and never repeat it — call it exactly
+once, after all `assert_smm_output_contains` / `assert_smm_output_not_contains` /
+`assert_smm_file_exists` / `assert_smm_file_contains` / `assert_smm_equals` assertions.
 
 ## Workspace and Environment Pattern
 
@@ -96,8 +99,8 @@ function test_command_renders_cached_metrics() {
 
   unset SMM_STORE_DATA_AT
 
-  assert_smm_success
   assert_smm_output_contains "Report Title"
+  assert_smm_success
 }
 ```
 
@@ -165,9 +168,9 @@ function test_change_requests_fetch_persists_change_requests_from_mocked_github(
   unset DEBUG
   unset SMM_STORE_DATA_AT
 
-  assert_smm_success
   assert_smm_output_contains "Fetch data has been completed"
   assert_smm_output_contains "GET /repos/acme/widgets/pulls?state=all"
+  assert_smm_success
 }
 ```
 
@@ -181,7 +184,7 @@ When validating SQLite migrations or persisted database records, prefer a tiny l
 2. Add the new case to the relevant `*_test.sh`, or create a new command file if the command group does not exist.
 3. Use `run_smm` for local/cached flows and `run_smm_with_github_change_requests_msw` for mocked GitHub HTTP flows.
 4. Use isolated workspaces for any test that reads or writes store data.
-5. Assert success or failure explicitly before checking output details.
+5. End every test with a single `assert_smm_success` (or `assert_smm_failure`) as the final assertion; never call it earlier or more than once.
 6. Keep output assertions stable and user-facing.
 7. Run `pnpm run test:cli:acceptance`.
 
@@ -192,4 +195,5 @@ When validating SQLite migrations or persisted database records, prefer a tiny l
 - Environment variables are unset after command execution.
 - Fixtures use fixed dates, authors, IDs, paths, and repository names.
 - Assertions cover exit status plus meaningful output or persisted side effects.
+- `assert_smm_success` / `assert_smm_failure` appears exactly once, as the final assertion.
 - New command groups include a help smoke test where useful.

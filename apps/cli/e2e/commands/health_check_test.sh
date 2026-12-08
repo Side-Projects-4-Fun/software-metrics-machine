@@ -63,9 +63,9 @@ function test_health_check_rejects_invalid_max_gap_days() {
 
   unset SMM_STORE_DATA_AT
 
-  assert_smm_failure
   assert_smm_output_contains "max-gap-days"
   assert_smm_output_contains "positive integer"
+  assert_smm_failure
 }
 
 function test_health_check_filters_save_and_delete_for_pipelines_section() {
@@ -76,11 +76,10 @@ function test_health_check_filters_save_and_delete_for_pipelines_section() {
 
   run_smm filters save hc-filter --section pipelines --start-date 2026-01-01
   assert_smm_output_contains 'Saved filter: "hc-filter" [pipelines]'
-  assert_smm_success
 
   run_smm filters delete hc-filter
   assert_smm_output_contains 'Deleted filter: "hc-filter"'
-  assert_smm_success
 
   unset SMM_STORE_DATA_AT
+  assert_smm_success
 }

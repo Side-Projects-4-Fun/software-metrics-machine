@@ -166,13 +166,12 @@ function test_engineering_health_filters_save_and_show_for_engineering_health_se
     --start-date 2026-02-01 \
     --end-date 2026-02-28
   assert_smm_output_contains 'Saved filter: "eh-filter" [engineering-health]'
-  assert_smm_success
 
   run_smm filters show eh-filter
   assert_smm_output_contains "Section: engineering-health"
   assert_smm_output_contains "metric: pipeline-duration"
   assert_smm_output_contains "category: delivery"
-  assert_smm_success
 
   unset SMM_STORE_DATA_AT
+  assert_smm_success
 }

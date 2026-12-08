@@ -28,9 +28,16 @@ export class TestSmellProviderRegistry {
 }
 
 export class TestSmellProviderFactory {
-  static create(configuration: Configuration, logger: Logger): TestSmellProviderRegistry {
+  static create(
+    configuration: Configuration,
+    logger: Logger,
+    aromadrUrl?: string
+  ): TestSmellProviderRegistry {
     const providers: ITestSmellProvider[] = [
-      new AromaDrTestSmellProvider(configuration.aromadrUrl ?? 'http://localhost:3000', logger),
+      new AromaDrTestSmellProvider(
+        aromadrUrl ?? configuration.aromadrUrl ?? 'http://localhost:3000',
+        logger
+      ),
     ];
 
     return new TestSmellProviderRegistry(providers);

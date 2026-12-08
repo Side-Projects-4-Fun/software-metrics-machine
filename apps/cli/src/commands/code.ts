@@ -1,5 +1,6 @@
 import type { SmmCommand } from './smm-command';
 import {
+  AromaDrLocalAnalysis,
   TEST_SMELL_FRAMEWORKS,
   TEST_SMELL_LANGUAGES,
   BigOService,
@@ -10,9 +11,10 @@ import {
   TestSmellsFactory,
   stringifyCsv,
 } from '@smmachine/core';
-import type { TestSmellFramework, TestSmellLanguage } from '@smmachine/core';
+import type { TestSmellFramework, TestSmellLanguage, TestSmellsService } from '@smmachine/core';
 import { TimeZoneProvider } from '@smmachine/core/infrastructure/timezone-provider';
 import type { CodeChurn } from '@smmachine/core/providers/codemaat/types';
+import type { Screen } from '../screen';
 import fs from 'fs';
 import path from 'path';
 
@@ -569,54 +571,57 @@ export function createCodeCommands(program: SmmCommand): void {
           refresh: Boolean(options.refresh),
         });
 
-        if (options.output === 'json') {
-          screen.printLine(JSON.stringify(report, null, 2));
-          return;
-        }
-
-        const summary = report.summary ?? {};
-        const filesAnalyzed = Number(summary.filesAnalyzed ?? 0);
-        const failedFiles = Number(summary.failedFiles ?? 0);
-        const testsAnalyzed = Number(summary.testsAnalyzed ?? 0);
-        const testsWithSmells = Number(summary.testsWithSmells ?? 0);
-        const smellCount = Number(summary.smellCount ?? 0);
-        const smellsPerTest = Number(summary.smellsPerTest ?? 0);
-        const smellCounts =
-          summary.smellCounts && typeof summary.smellCounts === 'object'
-            ? (summary.smellCounts as Record<string, number>)
-            : {};
-
-        screen.heading('Test Smells');
-        screen.keyValue('Files analyzed', filesAnalyzed);
-        screen.keyValue('Failed files', failedFiles);
-        screen.keyValue('Tests analyzed', testsAnalyzed);
-        screen.keyValue('Tests with smells', testsWithSmells);
-        screen.keyValue('Test smells', smellCount);
-        screen.keyValue('Smells per test', smellsPerTest.toFixed(2));
-
-        const detectedTypes = Object.entries(smellCounts)
-          .filter(([, count]) => count > 0)
-          .sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0]));
-
-        if (detectedTypes.length > 0) {
-          screen.printLine('\nSmells by type:');
-          detectedTypes.forEach(([name, count]) => {
-            screen.printLine(`- ${name}: ${count}`);
-          });
-        }
-
-        if (report.matchedCount > 0) {
-          screen.printLine('\nTests with smells:');
-          report.matched.forEach((match) => {
-            screen.printLine(
-              `- ${match.item.filePath}: ${match.item.testName} [${match.item.smells
-                .map((smell) => smell.name)
-                .join(', ')}]`
-            );
-          });
-        }
+        renderTestSmellsReport(screen, report, options.output);
       } catch (error) {
         logger.error('Failed to detect test smells', error);
+        process.exit(1);
+      }
+    });
+
+  const testSmellsGroup = codeGroup
+    .subcommand('test-smells')
+    .description('Run the test-smell provider');
+
+  testSmellsGroup
+    .subcommand('run')
+    .description('Start the AromaDr container and analyze the local test suite')
+    .option('--container-name <name>', 'AromaDr container name', 'aromadr')
+    .option('--container-image <image>', 'AromaDr Docker image', 'publioblenilio/aromadr')
+    .option('--port <port>', 'Host port mapped to the AromaDr backend', '3000')
+    .option('--language <language>', 'Filter test files by language')
+    .option('--framework <framework>', 'Filter test files by framework')
+    .option('--include <patterns>', 'Comma-separated repository-relative include patterns')
+    .option('--ignore <patterns>', 'Comma-separated repository-relative ignore patterns')
+    .option('--limit <number>', 'Maximum test files to analyze', '500')
+    .option('--output <format>', 'Output format (text|json)', 'text')
+    .actionWithSmm(async (options, command) => {
+      const logger = command.getLogger('CodeCommand');
+      try {
+        const config = command.getConfiguration();
+        const analysis = new AromaDrLocalAnalysis(logger);
+        const { hostUrl } = await analysis.run({
+          containerName: String(options.containerName),
+          containerImage: String(options.containerImage),
+          hostPort: String(options.port),
+        });
+
+        screen.printLine(`AromaDr is ready at ${hostUrl}`);
+
+        const service = TestSmellsFactory.createService(config, logger, hostUrl);
+        const limit = Number.parseInt(options.limit, 10);
+
+        const report = await service.detectTestSmells({
+          language: parseTestSmellLanguage(options.language),
+          framework: parseTestSmellFramework(options.framework),
+          includePatterns: options.include,
+          ignorePatterns: options.ignore,
+          limit: Number.isNaN(limit) ? undefined : limit,
+          refresh: true,
+        });
+
+        renderTestSmellsReport(screen, report, options.output);
+      } catch (error) {
+        logger.error('Failed to run the test-smell provider', error);
         process.exit(1);
       }
     });
@@ -693,4 +698,55 @@ function parseAuthors(authors?: string): string[] | undefined {
     .filter(Boolean);
 
   return parsed && parsed.length > 0 ? parsed : undefined;
+}
+
+type TestSmellsReport = Awaited<ReturnType<TestSmellsService['detectTestSmells']>>;
+
+function renderTestSmellsReport(screen: Screen, report: TestSmellsReport, output: string): void {
+  if (output === 'json') {
+    screen.printLine(JSON.stringify(report, null, 2));
+    return;
+  }
+
+  const summary = report.summary ?? {};
+  const filesAnalyzed = Number(summary.filesAnalyzed ?? 0);
+  const failedFiles = Number(summary.failedFiles ?? 0);
+  const testsAnalyzed = Number(summary.testsAnalyzed ?? 0);
+  const testsWithSmells = Number(summary.testsWithSmells ?? 0);
+  const smellCount = Number(summary.smellCount ?? 0);
+  const smellsPerTest = Number(summary.smellsPerTest ?? 0);
+  const smellCounts =
+    summary.smellCounts && typeof summary.smellCounts === 'object'
+      ? (summary.smellCounts as Record<string, number>)
+      : {};
+
+  screen.heading('Test Smells');
+  screen.keyValue('Files analyzed', filesAnalyzed);
+  screen.keyValue('Failed files', failedFiles);
+  screen.keyValue('Tests analyzed', testsAnalyzed);
+  screen.keyValue('Tests with smells', testsWithSmells);
+  screen.keyValue('Test smells', smellCount);
+  screen.keyValue('Smells per test', smellsPerTest.toFixed(2));
+
+  const detectedTypes = Object.entries(smellCounts)
+    .filter(([, count]) => count > 0)
+    .sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0]));
+
+  if (detectedTypes.length > 0) {
+    screen.printLine('\nSmells by type:');
+    detectedTypes.forEach(([name, count]) => {
+      screen.printLine(`- ${name}: ${count}`);
+    });
+  }
+
+  if (report.matchedCount > 0) {
+    screen.printLine('\nTests with smells:');
+    report.matched.forEach((match) => {
+      screen.printLine(
+        `- ${match.item.filePath}: ${match.item.testName} [${match.item.smells
+          .map((smell) => smell.name)
+          .join(', ')}]`
+      );
+    });
+  }
 }

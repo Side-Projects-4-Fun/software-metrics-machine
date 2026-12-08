@@ -13,3 +13,8 @@ export type {
   AromaDrApiTestWithSmells,
   AromaDrFileResponse,
 } from './aromadr-response-types';
+export {
+  AromaDrLocalAnalysis,
+  type AromaDrLocalAnalysisOptions,
+  type AromaDrLocalAnalysisResult,
+} from './aromadr-local-analysis';

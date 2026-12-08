@@ -653,9 +653,9 @@ function seedJira() {
   clearNamespaces([ns, commentsNs]);
   const updatedAt = new Date().toISOString();
   const issues = [
-    { id: 'KAN-123', key: 'KAN-123', status: 'In Progress', title: 'Add checkout metrics', createdAt: '2026-01-09T12:00:00Z' },
-    { id: 'KAN-456', key: 'KAN-456', status: 'Done', title: 'Refine cart logic', createdAt: '2026-01-10T09:00:00Z' },
-    { id: 'KAN-789', key: 'KAN-789', status: 'To Do', title: 'Implement payment gateway', createdAt: '2026-01-11T14:00:00Z' },
+    { id: 'KAN-123', key: 'KAN-123', status: 'In Progress', title: 'Add checkout metrics', description: 'Given a user When they add an item Then the cart updates', author: 'alice', createdAt: '2026-01-09T12:00:00Z' },
+    { id: 'KAN-456', key: 'KAN-456', status: 'Done', title: 'Refine cart logic', description: 'Plain bug report', author: 'bob', createdAt: '2026-01-10T09:00:00Z' },
+    { id: 'KAN-789', key: 'KAN-789', status: 'To Do', title: 'Implement payment gateway', author: 'alice', createdAt: '2026-01-11T14:00:00Z' },
   ];
   const comments = [
     { id: 'comment-1', issueKey: 'KAN-123', author: 'Alice', body: 'Looks good', createdAt: '2026-01-10T12:00:00Z' },
@@ -838,6 +838,43 @@ function seedCodeAnalysis() {
   `).run('src/checkout.ts', 'Bob', 10, 2, 1, storedAt, storedAt);
 }
 
+function seedTestSmells() {
+  const ns = 'test-smells/test-smells.json';
+  clearNamespaces([ns]);
+  const updatedAt = new Date().toISOString();
+  const payload = {
+    entries: [
+      {
+        fetchedAt: '2026-03-05T10:00:00.000Z',
+        data: [
+          {
+            filePath: 'src/app.spec.ts',
+            language: 'typescript',
+            framework: 'jest',
+            tests: [
+              {
+                name: 'adds numbers',
+                suiteName: 'App',
+                startLine: 3,
+                endLine: 9,
+                smells: [
+                  { name: 'AssertionRoulette', startLine: 5, startColumn: 3, endLine: 5, endColumn: 30 },
+                  { name: 'MagicNumberTest', startLine: 6, startColumn: 3, endLine: 6, endColumn: 20 },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+  db.prepare(`
+    INSERT INTO repository_records
+    (namespace, record_key, payload, position, updated_at)
+    VALUES (?, ?, ?, ?, ?)
+  `).run(ns, '__singleton__', JSON.stringify(payload), 0, updatedAt);
+}
+
 try {
   ensureSchema();
 
@@ -856,6 +893,9 @@ try {
       break;
     case 'code-analysis':
       seedCodeAnalysis();
+      break;
+    case 'test-smells':
+      seedTestSmells();
       break;
     default:
       throw new Error(`Unknown fixture: ${fixture}`);
@@ -889,6 +929,11 @@ seed_sqlite_architecture_fixture() {
 seed_sqlite_code_analysis_fixture() {
   local workspace="$1"
   seed_sqlite_fixture "${workspace}" code-analysis
+}
+
+seed_sqlite_test_smells_fixture() {
+  local workspace="$1"
+  seed_sqlite_fixture "${workspace}" test-smells
 }
 
 seed_sqlite_gitlab_change_requests_fixture() {

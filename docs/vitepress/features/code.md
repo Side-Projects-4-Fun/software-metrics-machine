@@ -408,14 +408,21 @@ Counts test smells in the local test suite. The detector sends test files to [Ar
 applies ten rule-based smells: Assertion Roulette, Conditional Test Logic, Duplicate Assert, Empty Test, Exception
 Handling, Ignored Test, Magic Number, Redundant Print, Sleepy Test, and Unknown Test.
 
-AromaDr runs as a separate service. Start it with Docker, then run the detector:
+AromaDr runs as a separate service. You can start it yourself, or let SMM start and wait for it:
 
 ```bash
+# Let SMM start the container, wait for it to be ready, then analyze
+smm code test-smells run
+
+# Or start it manually
 docker run --rm -it -p 3000:3000 publioblenilio/aromadr
 ```
 
-The service URL is configured with `aromadr_url` (default `http://localhost:3000`); see
-[Configuration](./configuration.md).
+`smm code test-smells run` starts the `publioblenilio/aromadr` container on port 3000, waits for it to
+become ready, then fetches and analyzes the test suite. Use `--container-name`, `--container-image`, and
+`--port` to customize the container, plus the same language/framework/include/ignore/limit filters as
+`detect`. When you connect to an already-running or remote AromaDr instead, set `aromadr_url`
+(default `http://localhost:3000`); see [Configuration](./configuration.md).
 
 :::tabs key:cli
 == Dashboard
@@ -436,11 +443,17 @@ smm code detect test-smells --refresh
 | Include    | Comma-separated repository-relative include patterns.            | `--include=src/**`         |
 | Ignore     | Comma-separated repository-relative ignore patterns.             | `--ignore=**/legacy/**`    |
 | Limit      | Maximum test files to analyze (default: 500).                    | `--limit=100`              |
-| Refresh    | Re-run AromaDr instead of using the cached analysis.             | `--refresh`                |
+| Refresh    | Re-run analysis instead of using cached results.                 | `--refresh`                |
 | Output     | Output format (`text` or `json`).                                | `--output=json`            |
 
 ```bash
 smm code detect test-smells --language typescript --framework jest --refresh --output json
+```
+
+To start AromaDr automatically before analyzing:
+
+```bash
+smm code test-smells run --language typescript
 ```
 
 :::

@@ -88,22 +88,20 @@ CSV
 
 function test_code_help_renders_successfully() {
   run_smm code --help
-  assert_smm_success
   assert_smm_output_contains "fetch-commits"
   assert_smm_output_contains "codemaat-fetch"
   assert_smm_output_contains "big-o"
 
   run_smm code fetch-commits --help
-  assert_smm_success
   assert_smm_output_contains "--buffer"
   assert_smm_output_contains "--authors"
 
   run_smm code codemaat-fetch --help
-  assert_smm_success
   assert_smm_output_contains "--group-depth"
   assert_smm_output_contains "--min-revs"
   assert_smm_output_contains "--min-shared-revs"
   assert_smm_output_contains "--min-coupling"
+  assert_smm_success
 }
 
 function test_code_fetch_commits_persists_commits_from_git_repository() {
@@ -123,9 +121,9 @@ function test_code_fetch_commits_persists_commits_from_git_repository() {
 
   unset SMM_STORE_DATA_AT
 
-  assert_smm_success
   assert_smm_output_contains '"commits": 2'
   assert_smm_file_exists "${sqlite_db}"
+  assert_smm_success
 }
 
 function test_code_fetch_commits_filters_by_author() {
@@ -144,8 +142,8 @@ function test_code_fetch_commits_filters_by_author() {
 
   unset SMM_STORE_DATA_AT
 
-  assert_smm_success
   assert_smm_output_contains '"commits": 1'
+  assert_smm_success
 }
 
 function test_code_big_o_analyzes_repository_source_file() {
@@ -165,10 +163,10 @@ function test_code_big_o_analyzes_repository_source_file() {
 
   unset SMM_STORE_DATA_AT
 
-  assert_smm_success
   assert_smm_output_contains '"filePath": "src/nested.ts"'
   assert_smm_output_contains '"classification": "O(n^2)"'
   assert_smm_output_contains '"lineNumber": 2'
+  assert_smm_success
 }
 
 function test_code_summary_reports_pairing_insights_from_commits_store() {
@@ -185,11 +183,11 @@ function test_code_summary_reports_pairing_insights_from_commits_store() {
 
   unset SMM_STORE_DATA_AT
 
-  assert_smm_success
   assert_smm_output_contains '"pairingIndexPercentage": 50'
   assert_smm_output_contains '"totalAnalyzedCommits": 2'
   assert_smm_output_contains '"pairedCommits": 1'
   assert_smm_output_contains '"coAuthor": "Bob"'
+  assert_smm_success
 }
 
 function test_code_codemaat_fetch_reports_threshold_params_in_output() {
@@ -229,11 +227,11 @@ function test_code_churn_reads_codemaat_churn_csv() {
 
   unset SMM_STORE_DATA_AT
 
-  assert_smm_success
   assert_smm_output_contains '"date": "2026-03-01"'
   assert_smm_output_contains '"date": "2026-03-02"'
   assert_smm_output_contains '"added": 10'
   assert_smm_output_contains '"added": 7'
+  assert_smm_success
 }
 
 function test_code_churn_filters_by_author() {
@@ -251,10 +249,10 @@ function test_code_churn_filters_by_author() {
 
   unset SMM_STORE_DATA_AT
 
-  assert_smm_success
   assert_smm_output_contains '"author": "Alice"'
   assert_smm_output_contains '"added": 10'
   assert_smm_output_not_contains '"author": "Bob"'
+  assert_smm_success
 }
 
 function test_code_coupling_reads_codemaat_coupling_csv() {
@@ -272,10 +270,10 @@ function test_code_coupling_reads_codemaat_coupling_csv() {
 
   unset SMM_STORE_DATA_AT
 
-  assert_smm_success
   assert_smm_output_contains '"entity": "src/checkout.ts"'
   assert_smm_output_contains '"coupled": "src/cart.ts"'
   assert_smm_output_contains '"degree": 75'
+  assert_smm_success
 }
 
 function test_code_entity_churn_reports_total_churn() {
@@ -292,10 +290,10 @@ function test_code_entity_churn_reports_total_churn() {
 
   unset SMM_STORE_DATA_AT
 
-  assert_smm_success
   assert_smm_output_contains "=== Entity Churn Metrics ==="
   assert_smm_output_contains "Top Entities: 1"
   assert_smm_output_contains "Total Churn: 22"
+  assert_smm_success
 }
 
 function test_code_entity_effort_reads_codemaat_entity_effort_csv() {
@@ -313,11 +311,11 @@ function test_code_entity_effort_reads_codemaat_entity_effort_csv() {
 
   unset SMM_STORE_DATA_AT
 
-  assert_smm_success
   assert_smm_output_contains '"entityEffort"'
   assert_smm_output_contains '"entity": "src/cart.ts"'
   assert_smm_output_contains '"total-revs": 5'
   assert_smm_output_not_contains '"entity": "src/checkout.ts"'
+  assert_smm_success
 }
 
 function test_code_entity_ownership_filters_by_entity() {
@@ -335,11 +333,11 @@ function test_code_entity_ownership_filters_by_entity() {
 
   unset SMM_STORE_DATA_AT
 
-  assert_smm_success
   assert_smm_output_contains '"ownership"'
   assert_smm_output_contains '"entity": "src/cart.ts"'
   assert_smm_output_contains '"author": "Alice"'
   assert_smm_output_not_contains '"entity": "src/checkout.ts"'
+  assert_smm_success
 }
 
 function test_code_pairing_index_reports_pairing_percentage() {
@@ -357,10 +355,10 @@ function test_code_pairing_index_reports_pairing_percentage() {
 
   unset SMM_STORE_DATA_AT
 
-  assert_smm_success
   assert_smm_output_contains '"pairingIndex"'
   assert_smm_output_contains '"pairingIndexPercentage": 50'
   assert_smm_output_contains '"pairedCommits": 1'
+  assert_smm_success
 }
 
 function test_code_filters_save_and_list_for_source_code_section() {
@@ -378,7 +376,6 @@ function test_code_filters_save_and_list_for_source_code_section() {
     --top-entries 10 \
     --type-churn added
   assert_smm_output_contains 'Saved filter: "source-filter" [source-code]'
-  assert_smm_success
 
   run_smm filters show source-filter
   assert_smm_output_contains "startDate: 2026-03-01"
@@ -387,7 +384,44 @@ function test_code_filters_save_and_list_for_source_code_section() {
   assert_smm_output_contains "includePatternFiles: src/*.ts"
   assert_smm_output_contains "topEntries: 10"
   assert_smm_output_contains "typeChurn: added"
-  assert_smm_success
 
   unset SMM_STORE_DATA_AT
+  assert_smm_success
+}
+
+function test_code_test_smells_help_renders_successfully() {
+  run_smm code detect --help
+  assert_smm_output_contains "test-smells"
+
+  run_smm code detect test-smells --help
+  assert_smm_output_contains "--language"
+  assert_smm_output_contains "--framework"
+  assert_smm_output_contains "--refresh"
+  assert_smm_output_contains "--limit"
+
+  run_smm code test-smells --help
+  assert_smm_output_contains "run"
+
+  run_smm code test-smells run --help
+  assert_smm_output_contains "--container-name"
+  assert_smm_output_contains "--container-image"
+  assert_smm_output_contains "--port"
+  assert_smm_success
+}
+
+function test_code_detect_test_smells_reports_persisted_analysis() {
+  local workspace
+
+  workspace="$(create_smm_e2e_workspace)"
+  seed_sqlite_test_smells_fixture "${workspace}"
+  export SMM_STORE_DATA_AT="${workspace}"
+
+  run_smm code detect test-smells --output json
+
+  unset SMM_STORE_DATA_AT
+
+  assert_smm_output_contains '"smellCount": 2'
+  assert_smm_output_contains '"AssertionRoulette"'
+  assert_smm_output_contains '"adds numbers"'
+  assert_smm_success
 }

@@ -22,21 +22,19 @@ function run_seeded_change_requests_command() {
 
 function test_change_requests_help_renders_successfully() {
   run_smm change-requests --help
-  assert_smm_success
   assert_smm_output_contains "Usage:"
   assert_smm_output_contains "fetch"
   assert_smm_output_contains "fetch-comments"
   assert_smm_output_contains "summary"
 
   run_smm change-requests fetch --help
-  assert_smm_success
   assert_smm_output_contains "--force"
   assert_smm_output_contains "--start-date"
 
   run_smm change-requests fetch-comments --help
-  assert_smm_success
   assert_smm_output_contains "--update"
   assert_smm_output_contains "--raw-filters"
+  assert_smm_success
 }
 
 function test_change_requests_fetch_persists_change_requests_from_mocked_github() {
@@ -95,12 +93,12 @@ function test_change_requests_summary_renders_statistics_from_cached_change_requ
     --labels feature,analytics \
     --output json
 
-  assert_smm_success
   assert_smm_output_contains '"total_change_requests": 2'
   assert_smm_output_contains '"merged_change_requests": 1'
   assert_smm_output_contains '"unique_authors": 2'
   assert_smm_output_contains '"comments_per_change_request": 0.5'
   assert_smm_output_contains '"login": "reviewer"'
+  assert_smm_success
 }
 
 function test_change_requests_by_month_renders_cached_change_request_metrics() {
@@ -111,10 +109,10 @@ function test_change_requests_by_month_renders_cached_change_request_metrics() {
     --exclude-commenters nobody \
     --output json
 
-  assert_smm_success
   assert_smm_output_contains '"period": "2026-01"'
   assert_smm_output_contains '"count": 2'
   assert_smm_output_contains '"comments": 0.5'
+  assert_smm_success
 }
 
 function test_change_requests_by_week_renders_cached_change_request_metrics() {
@@ -125,9 +123,9 @@ function test_change_requests_by_week_renders_cached_change_request_metrics() {
     --exclude-commenters nobody \
     --output json
 
-  assert_smm_success
   assert_smm_output_contains '"count": 1'
   assert_smm_output_contains '"comments": 1'
+  assert_smm_success
 }
 
 function test_change_requests_through_time_renders_opened_and_closed_counts() {
@@ -141,12 +139,12 @@ function test_change_requests_through_time_renders_opened_and_closed_counts() {
     --aggregate-by day \
     --output json
 
-  assert_smm_success
   assert_smm_output_contains '"date": "2026-01-05"'
   assert_smm_output_contains '"kind": "Opened"'
   assert_smm_output_contains '"kind": "Closed"'
   assert_smm_output_contains '"date": "2026-01-07"'
   assert_smm_output_contains '"date": "2026-01-12"'
+  assert_smm_success
 }
 
 function test_change_requests_by_author_renders_cached_change_request_authors() {
@@ -160,10 +158,10 @@ function test_change_requests_by_author_renders_cached_change_request_authors() 
     --top 5 \
     --output json
 
-  assert_smm_success
   assert_smm_output_contains '"author": "alice"'
   assert_smm_output_contains '"author": "bob"'
   assert_smm_output_contains '"count": 1'
+  assert_smm_success
 }
 
 function test_change_requests_review_time_renders_cached_change_request_averages() {
@@ -178,9 +176,9 @@ function test_change_requests_review_time_renders_cached_change_request_averages
     --method median \
     --output json
 
-  assert_smm_success
   assert_smm_output_contains '"author": "alice"'
   assert_smm_output_contains '"method": "median"'
+  assert_smm_success
 }
 
 function test_change_requests_open_time_renders_cached_change_request_averages() {
@@ -195,10 +193,10 @@ function test_change_requests_open_time_renders_cached_change_request_averages()
     --method p90 \
     --output json
 
-  assert_smm_success
   assert_smm_output_contains '"period": "2026-01-05"'
   assert_smm_output_contains '"period": "2026-01-12"'
   assert_smm_output_contains '"method": "p90"'
+  assert_smm_success
 }
 
 function test_change_requests_comments_renders_cached_change_request_average() {
@@ -212,9 +210,9 @@ function test_change_requests_comments_renders_cached_change_request_average() {
     --method average \
     --output json
 
-  assert_smm_success
   assert_smm_output_contains '"comments": 0.5'
   assert_smm_output_contains '"method": "average"'
+  assert_smm_success
 }
 
 function test_change_requests_summary_applies_saved_filter() {
@@ -232,7 +230,6 @@ function test_change_requests_summary_applies_saved_filter() {
     --aggregate-by week \
     --weekends exclude \
     --outlier-mode flag
-  assert_smm_success
 
   run_smm change-requests summary --filter change-request-test-filter
 
@@ -257,12 +254,11 @@ function test_change_requests_through_time_applies_saved_filter() {
     --end-date 2026-01-31 \
     --change-request-status merged \
     --aggregate-by day
-  assert_smm_success
 
   run_smm change-requests through-time --filter change-request-through-filter
 
   unset SMM_STORE_DATA_AT
 
-  assert_smm_success
   assert_smm_output_contains "Change Requests Through Time"
+  assert_smm_success
 }
