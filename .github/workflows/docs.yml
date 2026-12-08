@@ -11,11 +11,9 @@ on:
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
 
-# Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
+# Sets permissions of the GITHUB_TOKEN to allow reading the repository contents
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 # Allow only one concurrent deployment, skipping runs queued between the run in-progress and latest queued.
 # However, do NOT cancel in-progress runs as we want to allow these production deployments to complete.
@@ -24,11 +22,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Single deploy job since we're just deploying
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  build:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -65,8 +59,45 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
-          # Upload entire repository
           path: 'docs/vitepress/.vitepress/dist'
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+      actions: read
+    steps:
+      - name: Wait for the github-pages artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+          REPO: ${{ github.repository }}
+        run: |
+          for attempt in $(seq 1 24); do
+            count=$(gh api "repos/${REPO}/actions/runs/${RUN_ID}/artifacts?per_page=100" --jq '[.artifacts[] | select(.name == "github-pages")] | length' 2>/dev/null) || count=0
+
+            if [ "${count}" -eq 1 ]; then
+              echo "Found exactly one github-pages artifact"
+              exit 0
+            fi
+
+            if [ "${count}" -gt 1 ]; then
+              echo "Found ${count} github-pages artifacts, but the deployment requires exactly one." >&2
+              echo "Re-run only the failed jobs instead of the entire workflow so the artifact is not uploaded twice." >&2
+              exit 1
+            fi
+
+            echo "Attempt ${attempt}/24: no github-pages artifact yet, retrying in 5s"
+            sleep 5
+          done
+
+          echo "The github-pages artifact never became visible for this workflow run." >&2
+          exit 1
 
       - name: Deploy to GitHub Pages
         id: deployment
