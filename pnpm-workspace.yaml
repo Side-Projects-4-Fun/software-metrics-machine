@@ -6,7 +6,7 @@ allowBuilds:
   '@parcel/watcher': false
   '@scarf/scarf': false
   '@swc/core': false
-  cypress: false
+  cypress: true
   esbuild: true
   msw: false
   unrs-resolver: false
@@ -42,8 +42,8 @@ catalog:
   '@types/react': ^19.2.18
   '@types/react-dom': ^19.2.4
   '@types/supertest': ^7.2.1
-  '@typescript-eslint/eslint-plugin': ^8.74.0
-  '@typescript-eslint/parser': ^8.74.0
+  '@typescript-eslint/eslint-plugin': ^8.75.0
+  '@typescript-eslint/parser': ^8.75.0
   '@typescript/native': npm:typescript@^7.0.2
   '@vitest/coverage-v8': ^5.1.2
   axios: ^1.22.0
@@ -55,7 +55,7 @@ catalog:
   concurrently: ^10.1.0
   csv-parse: ^7.0.3
   csv-stringify: ^6.9.0
-  cypress: ^16.2.0
+  cypress: ^16.5.0
   date-fns: ^4.4.0
   dayjs: ^1.11.23
   dependency-cruiser: ^18.9.0
