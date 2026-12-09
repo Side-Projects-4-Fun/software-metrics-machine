@@ -2,7 +2,7 @@ import * as fs from 'fs/promises';
 import * as path from 'path';
 import type { DatabaseSync } from 'node:sqlite';
 import type { Logger } from '@smmachine/utils';
-import type { IRepository } from './repository';
+import type { Repository } from './repository';
 import { applySqliteMigrations } from './sqlite-migrations';
 import { openSqliteConnection } from './sqlite-connection';
 
@@ -12,19 +12,19 @@ type PayloadRow = {
 
 type RecordLike = Record<string, unknown>;
 
-export class SqliteRepository<T> implements IRepository<T> {
+export class SqliteRepository<Item> implements Repository<Item> {
   constructor(
     private readonly dbPath: string,
     private readonly namespace: string,
     private readonly logger: Logger
   ) {}
 
-  serialize(item: T): string {
+  serialize(item: Item): string {
     return JSON.stringify(item);
   }
 
-  deserialize(data: string): T {
-    return JSON.parse(data) as T;
+  deserialize(data: string): Item {
+    return JSON.parse(data) as Item;
   }
 
   async initialize(): Promise<void> {
@@ -37,7 +37,7 @@ export class SqliteRepository<T> implements IRepository<T> {
     }
   }
 
-  async save(item: T): Promise<void> {
+  async save(item: Item): Promise<void> {
     await this.ensureDirectoryExists();
     const db = this.openDatabase();
     try {
@@ -56,7 +56,7 @@ export class SqliteRepository<T> implements IRepository<T> {
     }
   }
 
-  async saveAll(items: T[]): Promise<void> {
+  async saveAll(items: Item[]): Promise<void> {
     await this.ensureDirectoryExists();
     const db = this.openDatabase();
     try {
@@ -86,7 +86,7 @@ export class SqliteRepository<T> implements IRepository<T> {
     }
   }
 
-  async load(): Promise<T | null> {
+  async load(): Promise<Item | null> {
     await this.ensureDirectoryExists();
     const db = this.openDatabase();
     try {
@@ -110,7 +110,7 @@ export class SqliteRepository<T> implements IRepository<T> {
     }
   }
 
-  async loadAll(): Promise<T[]> {
+  async loadAll(): Promise<Item[]> {
     await this.ensureDirectoryExists();
     const db = this.openDatabase();
     try {
@@ -182,7 +182,7 @@ export class SqliteRepository<T> implements IRepository<T> {
     applySqliteMigrations(db);
   }
 
-  private saveGenericRecords(db: DatabaseSync, items: T[]): void {
+  private saveGenericRecords(db: DatabaseSync, items: Item[]): void {
     db.prepare('DELETE FROM repository_records WHERE namespace = ?').run(this.namespace);
     const insert = db.prepare(
       `INSERT INTO repository_records
@@ -202,7 +202,7 @@ export class SqliteRepository<T> implements IRepository<T> {
     });
   }
 
-  private savePipelineRuns(db: DatabaseSync, items: T[]): void {
+  private savePipelineRuns(db: DatabaseSync, items: Item[]): void {
     db.prepare('DELETE FROM pipeline_runs WHERE namespace = ?').run(this.namespace);
     const insert = db.prepare(
       `INSERT INTO pipeline_runs
@@ -238,7 +238,7 @@ export class SqliteRepository<T> implements IRepository<T> {
     });
   }
 
-  private savePipelineJobs(db: DatabaseSync, items: T[]): void {
+  private savePipelineJobs(db: DatabaseSync, items: Item[]): void {
     db.prepare('DELETE FROM pipeline_jobs WHERE namespace = ?').run(this.namespace);
     const insert = db.prepare(
       `INSERT INTO pipeline_jobs
@@ -268,7 +268,7 @@ export class SqliteRepository<T> implements IRepository<T> {
     });
   }
 
-  private saveCommits(db: DatabaseSync, items: T[]): void {
+  private saveCommits(db: DatabaseSync, items: Item[]): void {
     db.prepare('DELETE FROM commits WHERE namespace = ?').run(this.namespace);
     db.prepare('DELETE FROM repository_records WHERE namespace = ?').run(this.namespace);
     const insert = db.prepare(
@@ -300,7 +300,7 @@ export class SqliteRepository<T> implements IRepository<T> {
     });
   }
 
-  private saveChangeRequests(db: DatabaseSync, items: T[]): void {
+  private saveChangeRequests(db: DatabaseSync, items: Item[]): void {
     db.prepare('DELETE FROM change_requests WHERE namespace = ?').run(this.namespace);
     const insert = db.prepare(
       `INSERT INTO change_requests
@@ -336,7 +336,7 @@ export class SqliteRepository<T> implements IRepository<T> {
     });
   }
 
-  private saveChangeRequestComments(db: DatabaseSync, items: T[]): void {
+  private saveChangeRequestComments(db: DatabaseSync, items: Item[]): void {
     db.prepare('DELETE FROM change_request_comments WHERE namespace = ?').run(this.namespace);
     const insert = db.prepare(
       `INSERT INTO change_request_comments
@@ -370,7 +370,7 @@ export class SqliteRepository<T> implements IRepository<T> {
     });
   }
 
-  private saveSonarqubeEntries(db: DatabaseSync, item: T, tableName: string): void {
+  private saveSonarqubeEntries(db: DatabaseSync, item: Item, tableName: string): void {
     db.prepare(`DELETE FROM ${tableName} WHERE namespace = ?`).run(this.namespace);
     const store = this.asRecord(item);
     const entries = store.entries as Array<Record<string, unknown>> | undefined;
@@ -390,13 +390,13 @@ export class SqliteRepository<T> implements IRepository<T> {
         this.namespace,
         index,
         this.toNullableString(entry.fetchedAt) ?? '',
-        this.serialize(entry as unknown as T),
+        this.serialize(entry as unknown as Item),
         storedAt
       );
     });
   }
 
-  private loadSonarqubeEntries(db: DatabaseSync, tableName: string): T | null {
+  private loadSonarqubeEntries(db: DatabaseSync, tableName: string): Item | null {
     const rows = db
       .prepare(
         `SELECT payload
@@ -411,7 +411,7 @@ export class SqliteRepository<T> implements IRepository<T> {
     }
 
     const entries = rows.map((row) => this.deserialize(row.payload));
-    return { entries } as unknown as T;
+    return { entries } as unknown as Item;
   }
 
   private loadRows(db: DatabaseSync): PayloadRow[] {
@@ -564,7 +564,7 @@ export class SqliteRepository<T> implements IRepository<T> {
     return 'sonarqube_historical_measures';
   }
 
-  private getRecordKey(item: T, index: number): string {
+  private getRecordKey(item: Item, index: number): string {
     return this.getRequiredRecordId(this.asRecord(item), index);
   }
 
@@ -572,7 +572,7 @@ export class SqliteRepository<T> implements IRepository<T> {
     return this.toRequiredString(record.id, String(fallback));
   }
 
-  private asRecord(item: T): RecordLike {
+  private asRecord(item: Item): RecordLike {
     return item && typeof item === 'object' ? (item as RecordLike) : {};
   }
 

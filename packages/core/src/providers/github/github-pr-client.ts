@@ -11,7 +11,7 @@ import { RawFiltersParser } from './raw-filters-parser';
 
 type PrStatuses = 'open' | 'closed' | 'all' | 'draft' | 'merged';
 
-export interface IGithubPrsClient {
+export interface GithubPrsClient {
   fetchPRs(options?: {
     startDate?: string;
     endDate?: string;
@@ -22,7 +22,7 @@ export interface IGithubPrsClient {
   fetchPRComments(prNumber: number): Promise<PullRequestCommentJsonResponse[]>;
 }
 
-export class GithubPrsClient implements IGithubPrsClient {
+export class HttpGithubPrsClient implements GithubPrsClient {
   private readonly axiosInstance: AxiosInstance;
   private logger: Logger;
   private readonly baseUrl = 'https://api.github.com';

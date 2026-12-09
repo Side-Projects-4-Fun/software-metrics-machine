@@ -3,7 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import axios from 'axios';
-import { GithubPrsClient, GitHubPullRequestsFetchRepository, type IGithubPrsClient } from '..';
+import { HttpGithubPrsClient, GitHubPullRequestsFetchRepository, type GithubPrsClient } from '..';
 import { RepositoryFactory } from '../../../infrastructure/repository-factory';
 import { PullRequestJsonResponseBuilder } from '../../../test/github/github-builders';
 import { MockLoggerBuilder } from '../../../test/infrastructure/mock-logger-builder';
@@ -32,13 +32,13 @@ type MockRateLimitManager = ReturnType<typeof createMockRateLimitManager>;
 // GithubPrsClient basic functionality
 // ---------------------------------------------------------------------------
 describe('GithubPrsClient basic functionality', () => {
-  let client: GithubPrsClient;
+  let client: HttpGithubPrsClient;
 
   beforeEach(() => {
     vi.spyOn(axios, 'create').mockReturnValue({
       get: vi.fn().mockResolvedValue({ data: [] }),
     } as any);
-    client = new GithubPrsClient(
+    client = new HttpGithubPrsClient(
       'fake-token',
       'owner',
       'repo',
@@ -80,7 +80,13 @@ describe('GithubPrsClient rate limit integration', () => {
     it('should call waitIfNeeded before making a request', async () => {
       mockGet.mockResolvedValue({ data: [], headers: {} });
 
-      const client = new GithubPrsClient('token', 'owner', 'repo', rateLimitManager as any, logger);
+      const client = new HttpGithubPrsClient(
+        'token',
+        'owner',
+        'repo',
+        rateLimitManager as any,
+        logger
+      );
       await client.fetchPRs();
 
       expect(rateLimitManager.waitIfNeeded).toHaveBeenCalled();
@@ -90,7 +96,13 @@ describe('GithubPrsClient rate limit integration', () => {
       const headers = { 'x-ratelimit-remaining': '4999', 'x-ratelimit-limit': '5000' };
       mockGet.mockResolvedValue({ data: [], headers });
 
-      const client = new GithubPrsClient('token', 'owner', 'repo', rateLimitManager as any, logger);
+      const client = new HttpGithubPrsClient(
+        'token',
+        'owner',
+        'repo',
+        rateLimitManager as any,
+        logger
+      );
       await client.fetchPRs();
 
       expect(rateLimitManager.updateFromHeaders).toHaveBeenCalledWith(headers);
@@ -107,7 +119,13 @@ describe('GithubPrsClient rate limit integration', () => {
         .mockRejectedValueOnce({ isAxiosError: true, response: { status: 429, headers } })
         .mockResolvedValueOnce({ data: [], headers });
 
-      const client = new GithubPrsClient('token', 'owner', 'repo', rateLimitManager as any, logger);
+      const client = new HttpGithubPrsClient(
+        'token',
+        'owner',
+        'repo',
+        rateLimitManager as any,
+        logger
+      );
       await client.fetchPRs();
 
       expect(rateLimitManager.waitForReset).toHaveBeenCalled();
@@ -123,7 +141,13 @@ describe('GithubPrsClient rate limit integration', () => {
         .mockRejectedValueOnce({ isAxiosError: true, response: { status: 403, headers } })
         .mockResolvedValueOnce({ data: [], headers });
 
-      const client = new GithubPrsClient('token', 'owner', 'repo', rateLimitManager as any, logger);
+      const client = new HttpGithubPrsClient(
+        'token',
+        'owner',
+        'repo',
+        rateLimitManager as any,
+        logger
+      );
       await client.fetchPRs();
 
       expect(rateLimitManager.waitForReset).toHaveBeenCalled();
@@ -134,7 +158,13 @@ describe('GithubPrsClient rate limit integration', () => {
 
       mockGet.mockRejectedValue(error);
 
-      const client = new GithubPrsClient('token', 'owner', 'repo', rateLimitManager as any, logger);
+      const client = new HttpGithubPrsClient(
+        'token',
+        'owner',
+        'repo',
+        rateLimitManager as any,
+        logger
+      );
       await expect(client.fetchPRs()).rejects.toThrow();
 
       // Called 2 times (attempt 0, 1) — on attempt 2 it throws without waiting
@@ -150,7 +180,13 @@ describe('GithubPrsClient rate limit integration', () => {
 
       mockGet.mockRejectedValue(error);
 
-      const client = new GithubPrsClient('token', 'owner', 'repo', rateLimitManager as any, logger);
+      const client = new HttpGithubPrsClient(
+        'token',
+        'owner',
+        'repo',
+        rateLimitManager as any,
+        logger
+      );
       await expect(client.fetchPRs()).rejects.toThrow();
 
       expect(rateLimitManager.waitForReset).not.toHaveBeenCalled();
@@ -161,7 +197,13 @@ describe('GithubPrsClient rate limit integration', () => {
 
       mockGet.mockRejectedValue(error);
 
-      const client = new GithubPrsClient('token', 'owner', 'repo', rateLimitManager as any, logger);
+      const client = new HttpGithubPrsClient(
+        'token',
+        'owner',
+        'repo',
+        rateLimitManager as any,
+        logger
+      );
       await expect(client.fetchPRs()).rejects.toThrow();
 
       expect(rateLimitManager.waitForReset).not.toHaveBeenCalled();
@@ -176,7 +218,13 @@ describe('GithubPrsClient rate limit integration', () => {
     it('should sort by created DESC (newest first) by default', async () => {
       mockGet.mockResolvedValue({ data: [], headers: {} });
 
-      const client = new GithubPrsClient('token', 'owner', 'repo', rateLimitManager as any, logger);
+      const client = new HttpGithubPrsClient(
+        'token',
+        'owner',
+        'repo',
+        rateLimitManager as any,
+        logger
+      );
       await client.fetchPRs();
 
       const callParams = mockGet.mock.calls[0][1]?.params;
@@ -195,7 +243,13 @@ describe('GithubPrsClient rate limit integration', () => {
           headers: {},
         });
 
-      const client = new GithubPrsClient('token', 'owner', 'repo', rateLimitManager as any, logger);
+      const client = new HttpGithubPrsClient(
+        'token',
+        'owner',
+        'repo',
+        rateLimitManager as any,
+        logger
+      );
       const prs = await client.fetchPRs({ startDate: '2026-06-12T00:00:00Z' });
 
       // Only PRs created on or after startDate
@@ -209,7 +263,13 @@ describe('GithubPrsClient rate limit integration', () => {
     it('should call waitIfNeeded before making a request', async () => {
       mockGet.mockResolvedValue({ data: [], headers: {} });
 
-      const client = new GithubPrsClient('token', 'owner', 'repo', rateLimitManager as any, logger);
+      const client = new HttpGithubPrsClient(
+        'token',
+        'owner',
+        'repo',
+        rateLimitManager as any,
+        logger
+      );
       await client.fetchPRComments(1);
 
       expect(rateLimitManager.waitIfNeeded).toHaveBeenCalled();
@@ -219,7 +279,13 @@ describe('GithubPrsClient rate limit integration', () => {
       const headers = { 'x-ratelimit-remaining': '4998', 'x-ratelimit-limit': '5000' };
       mockGet.mockResolvedValue({ data: [], headers });
 
-      const client = new GithubPrsClient('token', 'owner', 'repo', rateLimitManager as any, logger);
+      const client = new HttpGithubPrsClient(
+        'token',
+        'owner',
+        'repo',
+        rateLimitManager as any,
+        logger
+      );
       await client.fetchPRComments(1);
 
       expect(rateLimitManager.updateFromHeaders).toHaveBeenCalledWith(headers);
@@ -230,7 +296,13 @@ describe('GithubPrsClient rate limit integration', () => {
         .mockRejectedValueOnce({ isAxiosError: true, response: { status: 429, headers: {} } })
         .mockResolvedValueOnce({ data: [], headers: {} });
 
-      const client = new GithubPrsClient('token', 'owner', 'repo', rateLimitManager as any, logger);
+      const client = new HttpGithubPrsClient(
+        'token',
+        'owner',
+        'repo',
+        rateLimitManager as any,
+        logger
+      );
       await client.fetchPRComments(1);
 
       expect(rateLimitManager.waitForReset).toHaveBeenCalled();
@@ -264,7 +336,7 @@ describe('GitHubPullRequestsFetchRepository', () => {
       description: '',
     };
 
-    const githubPrsClient: IGithubPrsClient = {
+    const githubPrsClient: GithubPrsClient = {
       fetchPRs: vi
         .fn()
         .mockResolvedValue([

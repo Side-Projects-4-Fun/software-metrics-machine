@@ -1,7 +1,7 @@
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import type { DatabaseSync } from 'node:sqlite';
-import type { Configuration } from '../../../infrastructure';
+import type { EnvironmentConfiguration } from '../../../infrastructure';
 import { RepositoryFactory } from '../../../infrastructure';
 import { applySqliteMigrations } from '../../../infrastructure/sqlite-migrations';
 import { openSqliteConnection } from '../../../infrastructure/sqlite-connection';
@@ -13,7 +13,7 @@ import type {
   PullRequestCommentJsonResponse,
   PullRequestJsonResponse,
 } from '../../../providers/github/github-response-types';
-import type { IReadChangeRequestsRepository } from './change-requests-repository';
+import type { ReadChangeRequestsRepository } from './change-requests-repository';
 import {
   applyPayloadChangeRequestFilters,
   mapChangeRequestToDetails,
@@ -33,14 +33,14 @@ type PayloadQuery = {
 
 export class ChangeRequestsSqliteRepository
   extends ParseRawFiltersRepository
-  implements IReadChangeRequestsRepository
+  implements ReadChangeRequestsRepository
 {
   private readonly sqliteDbPath: string;
   private readonly changeRequestsNamespace: string;
   private readonly changeRequestCommentsNamespace: string;
 
   constructor(
-    configuration: Configuration,
+    configuration: EnvironmentConfiguration,
     private readonly timeZoneProvider: TimeZoneProvider
   ) {
     super();
@@ -273,8 +273,8 @@ export class ChangeRequestsSqliteRepository
     return match ? Number(match[1]) : Number.NaN;
   }
 
-  private chunkValues<T>(values: T[], size: number): T[][] {
-    const chunks: T[][] = [];
+  private chunkValues<Item>(values: Item[], size: number): Item[][] {
+    const chunks: Item[][] = [];
     for (let index = 0; index < values.length; index += size) {
       chunks.push(values.slice(index, index + size));
     }

@@ -6,7 +6,7 @@ import type { BigOService } from '../code/big-o/big-o-service';
 import type { CodeEvaluationService } from '../code/code-evaluation-service';
 import type { TestSmellsService } from '../code/detectors/test-smells-service';
 import type { CodemaatService } from '../code/codemaat/codemaat-service';
-import type { ICodeMetricsRepository } from '../code/codemaat/repositories/codemaat-metrics-repository';
+import type { CodeMetricsRepository } from '../code/codemaat/repositories/codemaat-metrics-repository';
 import type { PairingService } from '../code/pairing/pairing-service';
 import type { SonarqubeEvaluationService } from '../code/sonarqube/sonarqube-evaluation-service';
 import type { IssuesRepository } from '../issues/issues-repository';
@@ -14,7 +14,7 @@ import type { IssuesDetectorService } from '../issues/detectors/issues-detector-
 import type { PipelineEvaluationService } from '../pipelines/services/pipeline-evaluation-service';
 import type { PipelinesDetectorService } from '../pipelines/detectors/pipelines-detector-service';
 import type { PipelineImplementation } from '../pipelines/services/pipeline-implementation';
-import type { PipelinesService } from '../pipelines/services/pipelines-service';
+import type { PipelinesService } from '../pipelines/service';
 import type { SonarqubeRepository } from '../../providers/sonarqube/repositories/sonarqube-repository';
 import type {
   ComponentsMetric,
@@ -48,7 +48,7 @@ export interface MetricServiceRegistry {
   PipelinesDetectorService: PipelinesDetectorService;
   PipelineEvaluationService: PipelineEvaluationService;
   CodemaatService: CodemaatService;
-  CodeMaatMetricsRepository: ICodeMetricsRepository;
+  CodeMaatMetricsRepository: CodeMetricsRepository;
   PairingService: PairingService;
   BigOService: BigOService;
   CodeEvaluationService: CodeEvaluationService;
@@ -76,9 +76,9 @@ export interface MetricServiceRegistry {
 }
 
 export type MetricMethodReference = {
-  [TService in keyof MetricServiceRegistry]: {
-    readonly service: TService;
-    readonly method: keyof MetricServiceRegistry[TService];
+  [Service in keyof MetricServiceRegistry]: {
+    readonly service: Service;
+    readonly method: keyof MetricServiceRegistry[Service];
   };
 }[keyof MetricServiceRegistry];
 
@@ -213,11 +213,11 @@ export const METRIC_IMPLEMENTATIONS = {
   components: { service: 'ComponentsMetric', method: 'calculate' },
 } as const satisfies Record<CatalogMetricId, MetricMethodReference>;
 
-type Equal<TLeft, TRight> =
-  (<TType>() => TType extends TLeft ? 1 : 2) extends <TType>() => TType extends TRight ? 1 : 2
+type Equal<Left, Right> =
+  (<Type>() => Type extends Left ? 1 : 2) extends <Type>() => Type extends Right ? 1 : 2
     ? true
     : false;
-type Expect<TValue extends true> = TValue;
+type Expect<Value extends true> = Value;
 
 export type MetricImplementationCoverage = Expect<
   Equal<keyof typeof METRIC_IMPLEMENTATIONS, CatalogMetricId>

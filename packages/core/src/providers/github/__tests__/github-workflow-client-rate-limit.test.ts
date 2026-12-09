@@ -1,9 +1,9 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import axios from 'axios';
-import { GithubWorkflowClient, GitHubRateLimitManager } from '../../..';
+import { HttpGithubWorkflowClient, GitHubRateLimitManager } from '../../..';
 import { MockLoggerBuilder } from '../../../test/infrastructure/mock-logger-builder';
 
-async function runWithTimers<T>(action: () => Promise<T>): Promise<T> {
+async function runWithTimers<Result>(action: () => Promise<Result>): Promise<Result> {
   vi.useFakeTimers();
 
   try {
@@ -46,7 +46,7 @@ describe('GithubWorkflowClient rate limit integration', () => {
       headers: {},
     });
 
-    const client = new GithubWorkflowClient('token', 'owner', 'repo', rateLimitManager, logger);
+    const client = new HttpGithubWorkflowClient('token', 'owner', 'repo', rateLimitManager, logger);
     await client.fetchWorkflows();
 
     expect(waitSpy).toHaveBeenCalled();
@@ -60,7 +60,7 @@ describe('GithubWorkflowClient rate limit integration', () => {
       headers,
     });
 
-    const client = new GithubWorkflowClient('token', 'owner', 'repo', rateLimitManager, logger);
+    const client = new HttpGithubWorkflowClient('token', 'owner', 'repo', rateLimitManager, logger);
     await client.fetchWorkflows();
 
     expect(headersSpy).toHaveBeenCalledWith(headers);
@@ -76,7 +76,7 @@ describe('GithubWorkflowClient rate limit integration', () => {
         headers: {},
       });
 
-    const client = new GithubWorkflowClient('token', 'owner', 'repo', rateLimitManager, logger);
+    const client = new HttpGithubWorkflowClient('token', 'owner', 'repo', rateLimitManager, logger);
     const result = await runWithTimers(() => client.fetchWorkflows());
 
     expect(waitForResetSpy).toHaveBeenCalled();
@@ -93,7 +93,7 @@ describe('GithubWorkflowClient rate limit integration', () => {
         headers: {},
       });
 
-    const client = new GithubWorkflowClient('token', 'owner', 'repo', rateLimitManager, logger);
+    const client = new HttpGithubWorkflowClient('token', 'owner', 'repo', rateLimitManager, logger);
     const result = await runWithTimers(() => client.fetchWorkflows());
 
     expect(waitForResetSpy).toHaveBeenCalled();
@@ -106,7 +106,7 @@ describe('GithubWorkflowClient rate limit integration', () => {
 
     mockGet.mockRejectedValue(error);
 
-    const client = new GithubWorkflowClient('token', 'owner', 'repo', rateLimitManager, logger);
+    const client = new HttpGithubWorkflowClient('token', 'owner', 'repo', rateLimitManager, logger);
     await expect(runWithTimers(() => client.fetchWorkflows())).rejects.toThrow();
 
     // Called 2 times (attempt 0, 1) — on attempt 2 it throws without waiting
@@ -123,7 +123,7 @@ describe('GithubWorkflowClient rate limit integration', () => {
 
     mockGet.mockRejectedValue(error);
 
-    const client = new GithubWorkflowClient('token', 'owner', 'repo', rateLimitManager, logger);
+    const client = new HttpGithubWorkflowClient('token', 'owner', 'repo', rateLimitManager, logger);
     await expect(client.fetchWorkflows()).rejects.toThrow();
 
     expect(waitForResetSpy).not.toHaveBeenCalled();
@@ -135,7 +135,7 @@ describe('GithubWorkflowClient rate limit integration', () => {
 
     mockGet.mockRejectedValue(error);
 
-    const client = new GithubWorkflowClient('token', 'owner', 'repo', rateLimitManager, logger);
+    const client = new HttpGithubWorkflowClient('token', 'owner', 'repo', rateLimitManager, logger);
     await expect(client.fetchWorkflows()).rejects.toThrow();
 
     expect(waitForResetSpy).not.toHaveBeenCalled();
@@ -149,7 +149,7 @@ describe('GithubWorkflowClient rate limit integration', () => {
       headers: {},
     });
 
-    const client = new GithubWorkflowClient('token', 'owner', 'repo', rateLimitManager, logger);
+    const client = new HttpGithubWorkflowClient('token', 'owner', 'repo', rateLimitManager, logger);
     await client.fetchWorkflows({
       startDate: '2026-05-10T00:00:00Z',
       endDate: '2026-05-11T23:59:59Z',

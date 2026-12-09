@@ -3,7 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Configuration } from '../../../infrastructure';
+import { EnvironmentConfiguration } from '../../../infrastructure';
 import { CodemaatFetchRepository } from '../codemaat-fetch-repository';
 import { CodemaatFetchSqliteRepository } from '../codemaat-fetch-repository-sqlite';
 import { MockLoggerBuilder } from '../../../test/infrastructure/mock-logger-builder';
@@ -12,11 +12,13 @@ describe('CodemaatFetchRepository', () => {
   const logger = new MockLoggerBuilder().build();
   const tempStoreDirs: string[] = [];
 
-  const createConfiguration = (values: Partial<Configuration> = {}): Configuration => {
+  const createConfiguration = (
+    values: Partial<EnvironmentConfiguration> = {}
+  ): EnvironmentConfiguration => {
     const storeData = fs.mkdtempSync(path.join(os.tmpdir(), 'smm-codemaat-wrapper-store-'));
     tempStoreDirs.push(storeData);
 
-    return new Configuration({
+    return new EnvironmentConfiguration({
       storeData,
       gitProvider: 'github',
       githubRepository: 'owner/repo',
@@ -140,7 +142,7 @@ describe('CodemaatFetchRepository', () => {
 
   it('stores fetchedAt using the analysis run timestamp and creates a new snapshot on later runs', async () => {
     const storeData = fs.mkdtempSync(path.join(os.tmpdir(), 'smm-codemaat-sqlite-store-'));
-    const configuration = new Configuration({
+    const configuration = new EnvironmentConfiguration({
       storeData,
       gitProvider: 'github',
       githubRepository: 'owner/repo',
@@ -201,7 +203,7 @@ describe('CodemaatFetchRepository', () => {
 
   it('uses one fetchedAt value across all tables for a single run', async () => {
     const storeData = fs.mkdtempSync(path.join(os.tmpdir(), 'smm-codemaat-sqlite-run-'));
-    const configuration = new Configuration({
+    const configuration = new EnvironmentConfiguration({
       storeData,
       gitProvider: 'github',
       githubRepository: 'owner/repo',

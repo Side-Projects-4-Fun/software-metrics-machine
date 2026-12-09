@@ -7,7 +7,7 @@ export interface JsonObject {
   [key: string]: JsonValue | undefined;
 }
 
-export interface IConfiguration {
+export interface Configuration {
   gitProvider?: string;
 
   githubToken?: string;
@@ -69,7 +69,7 @@ export interface ConfigurableTestTarget extends JsonObject {
   job: string;
 }
 
-export interface ISmmProjectConfig extends JsonObject {
+export interface SmmProjectConfig extends JsonObject {
   git_provider?: string;
   github_token?: string;
   gitlab_token?: string;
@@ -96,12 +96,12 @@ export interface ISmmProjectConfig extends JsonObject {
   timezone?: string;
 }
 
-export interface ISmmConfigFile extends JsonObject {
+export interface SmmConfigFile extends JsonObject {
   github_token?: string;
-  projects?: ISmmProjectConfig[];
+  projects?: SmmProjectConfig[];
 }
 
-export class Configuration implements IConfiguration {
+export class EnvironmentConfiguration implements Configuration {
   gitProvider?: string;
   githubToken?: string;
   gitlabToken?: string;
@@ -128,7 +128,7 @@ export class Configuration implements IConfiguration {
   storeLogs?: boolean;
   timezone?: string;
 
-  constructor(values: Partial<IConfiguration> = {}) {
+  constructor(values: Partial<Configuration> = {}) {
     Object.assign(this, values);
   }
 

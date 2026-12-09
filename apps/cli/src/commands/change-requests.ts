@@ -3,24 +3,24 @@ import { TimeZoneProvider } from '@smmachine/core/infrastructure/timezone-provid
 import type {
   ChangeRequestFilters,
   ChangeRequestSummary,
-  IReadChangeRequestsRepository,
+  ReadChangeRequestsRepository,
 } from '@smmachine/core';
 import {
-  GithubPrsClient,
+  HttpGithubPrsClient,
   GitlabMrClient,
   defaultGitlabCliRunner,
   GitHubRateLimitManager,
   GitHubPullRequestsFetchRepository,
   normalizeMetricMethod,
   parseMetricCleaningOptions,
-  ChangeRequestsService,
+  DefaultChangeRequestsService,
   ChangeRequestFactory,
 } from '@smmachine/core';
 import { formatDuration } from '@smmachine/utils';
 import { resolveSavedFilterOptions } from './helpers/filter-helper';
 import { createOutlierPrinter } from './helpers/outliers';
 
-function createChangeRequestsOrchestratorRead(command: SmmCommand): IReadChangeRequestsRepository {
+function createChangeRequestsOrchestratorRead(command: SmmCommand): ReadChangeRequestsRepository {
   const config = command.getConfiguration();
   return ChangeRequestFactory.create(
     config,
@@ -46,15 +46,21 @@ function createChangeRequestsOrchestratorFetch(
         defaultGitlabCliRunner,
         config.gitlabUrl
       )
-    : new GithubPrsClient(config.githubToken!, githubOwner, githubRepo, rateLimitManager, logger);
+    : new HttpGithubPrsClient(
+        config.githubToken!,
+        githubOwner,
+        githubRepo,
+        rateLimitManager,
+        logger
+      );
 
   return new GitHubPullRequestsFetchRepository(changeRequestsClient, config, logger);
 }
 
-function createChangeRequestsService(command: SmmCommand): ChangeRequestsService {
+function createChangeRequestsService(command: SmmCommand): DefaultChangeRequestsService {
   const config = command.getConfiguration();
   const changeRequestRepository = createChangeRequestsOrchestratorRead(command);
-  return new ChangeRequestsService(
+  return new DefaultChangeRequestsService(
     changeRequestRepository,
     new TimeZoneProvider(config.timezone),
     command.getLogger('ChangeRequestsCommand')

@@ -34,24 +34,24 @@ export interface SonarqubeMeasure {
   value: string;
 }
 
-export interface TimestampedEntry<T> {
+export interface TimestampedEntry<Payload> {
   fetchedAt: string;
-  data: T;
+  data: Payload;
 }
 
-export interface TimestampedStore<T> {
-  entries: TimestampedEntry<T>[];
+export interface TimestampedStore<Payload> {
+  entries: TimestampedEntry<Payload>[];
 }
 
-export function extractLatestData<T>(raw: TimestampedStore<T> | null): T | null {
+export function extractLatestData<Payload>(raw: TimestampedStore<Payload> | null): Payload | null {
   if (!raw) return null;
-  const rawRecord = raw as unknown as { entries?: TimestampedEntry<T>[] };
+  const rawRecord = raw as unknown as { entries?: TimestampedEntry<Payload>[] };
   if (Array.isArray(rawRecord.entries) && rawRecord.entries.length > 0) {
     return rawRecord.entries[rawRecord.entries.length - 1].data;
   }
 
   if (!rawRecord.entries) {
-    return raw as unknown as T;
+    return raw as unknown as Payload;
   }
   return null;
 }

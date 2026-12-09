@@ -2,8 +2,8 @@ import axios from 'axios';
 import type { Logger } from '@smmachine/utils';
 import type { SonarqubeComponentMeasure, SonarqubeComponentTreeMeasure, CodeMetric } from '.';
 
-export interface SonarqubeHttpResponse<T> {
-  data: T;
+export interface SonarqubeHttpResponse<Payload> {
+  data: Payload;
 }
 
 export interface SonarqubeHttpRequestConfig {
@@ -11,7 +11,10 @@ export interface SonarqubeHttpRequestConfig {
 }
 
 export interface SonarqubeHttpClient {
-  get<T>(url: string, config?: SonarqubeHttpRequestConfig): Promise<SonarqubeHttpResponse<T>>;
+  get<Payload>(
+    url: string,
+    config?: SonarqubeHttpRequestConfig
+  ): Promise<SonarqubeHttpResponse<Payload>>;
 }
 
 export interface SonarqubeAxiosOptions {
@@ -27,7 +30,8 @@ export const createSonarqubeHttpClient: SonarqubeHttpClientFactory = (options) =
   const instance = axios.create(options);
 
   return {
-    get: <T>(url: string, config?: SonarqubeHttpRequestConfig) => instance.get<T>(url, config),
+    get: <Payload>(url: string, config?: SonarqubeHttpRequestConfig) =>
+      instance.get<Payload>(url, config),
   };
 };
 
@@ -56,7 +60,7 @@ interface ComponentTreePayload {
   paging?: { total?: number };
 }
 
-export interface ISonarqubeMeasuresClient {
+export interface SonarqubeMeasuresClient {
   fetchComponentMeasures(options?: { metrics?: string[] }): Promise<SonarqubeComponentMeasure>;
 
   fetchHistoricalMeasures(options?: {
@@ -72,7 +76,7 @@ export interface ISonarqubeMeasuresClient {
   }): Promise<SonarqubeComponentTreeMeasure[]>;
 }
 
-export class SonarqubeMeasuresClient implements ISonarqubeMeasuresClient {
+export class HttpSonarqubeMeasuresClient implements SonarqubeMeasuresClient {
   private httpClient: SonarqubeHttpClient;
   private logger: Logger;
   private isSonarCloud: boolean;

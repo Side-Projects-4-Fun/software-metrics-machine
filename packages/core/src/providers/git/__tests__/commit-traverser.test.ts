@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { CommitTraverser, type CommitTraverserDependencies } from '../commit-traverser';
+import { GitCommitTraverser, type CommitTraverserDependencies } from '../commit-traverser';
 import { MockLoggerBuilder } from '../../../test/infrastructure/mock-logger-builder';
 
 const mockExecFileSync = vi.fn<CommitTraverserDependencies['execFileSync']>();
@@ -8,7 +8,7 @@ const logger = new MockLoggerBuilder().build();
 
 describe('CommitTraverser', () => {
   const GIT_OUTPUT = `abc123\nAlice\nalice@b.com\n2025-01-01T00:00:00Z\nInitial commit\n\n---COMMIT-SEPARATOR---\ndef456\nBob\nbob@c.com\n2025-01-02T00:00:00Z\nAdd feature\nCo-authored-by: Alice <alice@b.com>\n---COMMIT-SEPARATOR---\n`;
-  const traverser = new CommitTraverser('/fake/path', logger, dependencies);
+  const traverser = new GitCommitTraverser('/fake/path', logger, dependencies);
 
   beforeEach(() => {
     vi.clearAllMocks();

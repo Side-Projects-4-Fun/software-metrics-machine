@@ -64,18 +64,18 @@ export interface TestSmellTarget {
   framework: TestSmellFramework;
 }
 
-export interface TestSmellTimestampedEntry<T> {
+export interface TestSmellTimestampedEntry<Payload> {
   fetchedAt: string;
-  data: T;
+  data: Payload;
 }
 
-export interface TestSmellTimestampedStore<T> {
-  entries: TestSmellTimestampedEntry<T>[];
+export interface TestSmellTimestampedStore<Payload> {
+  entries: TestSmellTimestampedEntry<Payload>[];
 }
 
-export function extractLatestTestSmellData<T>(
-  raw: TestSmellTimestampedStore<T> | null
-): T | undefined {
+export function extractLatestTestSmellData<Payload>(
+  raw: TestSmellTimestampedStore<Payload> | null
+): Payload | undefined {
   if (!raw) {
     return undefined;
   }

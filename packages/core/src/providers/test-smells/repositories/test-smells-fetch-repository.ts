@@ -1,7 +1,7 @@
 import { promises as fs } from 'fs';
 import path from 'path';
 import type { Logger } from '@smmachine/utils';
-import type { Configuration, IRepository } from '../../../infrastructure';
+import type { EnvironmentConfiguration, Repository } from '../../../infrastructure';
 import { RepositoryFactory } from '../../../infrastructure';
 import type { TestSmellProviderRegistry } from '../test-smells-provider-factory';
 import { TestFileDiscovery } from '../test-file-discovery';
@@ -21,18 +21,18 @@ export interface TestSmellFetchOptions {
   limit?: number;
 }
 
-export interface ITestSmellFetchRepository {
+export interface TestSmellFetchRepository {
   fetchTestSmells(options?: TestSmellFetchOptions): Promise<TestSmellFileAnalysis[]>;
 }
 
-export class TestSmellFetchRepository implements ITestSmellFetchRepository {
-  private readonly testSmellsRepository: IRepository<
+export class CachedTestSmellFetchRepository implements TestSmellFetchRepository {
+  private readonly testSmellsRepository: Repository<
     TestSmellTimestampedStore<TestSmellFileAnalysis[]>
   >;
 
   constructor(
     private readonly providers: TestSmellProviderRegistry,
-    private readonly configuration: Configuration,
+    private readonly configuration: EnvironmentConfiguration,
     private readonly logger: Logger,
     private readonly discovery: TestFileDiscovery = new TestFileDiscovery()
   ) {

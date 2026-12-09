@@ -6,31 +6,31 @@ export interface MetricCleaningOptions {
   outlierMode?: OutlierMode;
 }
 
-export interface MetricSample<TItem = unknown> {
+export interface MetricSample<Item = unknown> {
   value: number;
   timestamp: string;
-  item: TItem;
+  item: Item;
 }
 
-export interface MetricOutlier<TItem = unknown> {
+export interface MetricOutlier<Item = unknown> {
   value: number;
   timestamp: string;
-  item: TItem;
+  item: Item;
   lowerBound: number;
   upperBound: number;
 }
 
-export interface CleanedMetricSamples<TItem = unknown> {
-  samples: Array<MetricSample<TItem>>;
-  outliers: Array<MetricOutlier<TItem>>;
+export interface CleanedMetricSamples<Item = unknown> {
+  samples: Array<MetricSample<Item>>;
+  outliers: Array<MetricOutlier<Item>>;
   originalCount: number;
   filteredCount: number;
 }
 
-export function cleanMetricSamples<TItem>(
-  samples: Array<MetricSample<TItem>>,
+export function cleanMetricSamples<Item>(
+  samples: Array<MetricSample<Item>>,
   options?: MetricCleaningOptions
-): CleanedMetricSamples<TItem> {
+): CleanedMetricSamples<Item> {
   const weekends = options?.weekends || 'include';
   const outlierMode = options?.outlierMode || 'include';
   const weekendFilteredSamples = samples.filter((sample) =>
@@ -54,8 +54,8 @@ export function cleanMetricSamples<TItem>(
 
 export type MetricMethod = 'average' | 'median' | 'p75' | 'p90' | 'p95' | 'min' | 'max';
 
-export function computeMetricSamples<TItem>(
-  samples: Array<MetricSample<TItem>>,
+export function computeMetricSamples<Item>(
+  samples: Array<MetricSample<Item>>,
   method: MetricMethod = 'average'
 ): number {
   if (samples.length === 0) return 0;
@@ -79,7 +79,7 @@ export function computeMetricSamples<TItem>(
   }
 }
 
-export function averageMetricSamples<TItem>(samples: Array<MetricSample<TItem>>): number {
+export function averageMetricSamples<Item>(samples: Array<MetricSample<Item>>): number {
   return computeMetricSamples(samples, 'average');
 }
 
@@ -131,7 +131,7 @@ function isWeekday(timestamp?: string): boolean {
   return day >= 1 && day <= 5;
 }
 
-function findIqrOutliers<TItem>(samples: Array<MetricSample<TItem>>): Array<MetricOutlier<TItem>> {
+function findIqrOutliers<Item>(samples: Array<MetricSample<Item>>): Array<MetricOutlier<Item>> {
   if (samples.length < 4) {
     return [];
   }

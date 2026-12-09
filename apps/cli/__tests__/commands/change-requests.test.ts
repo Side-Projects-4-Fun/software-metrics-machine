@@ -5,7 +5,7 @@ import { formatChangeRequestMetrics } from '../../src/formatters';
 import { formatChangeRequestSummary } from '../../src/commands/change-requests';
 import {
   GitHubPullRequestsFetchRepository,
-  ChangeRequestsService,
+  DefaultChangeRequestsService,
   ChangeRequestFactory,
 } from '@smmachine/core';
 import type { ChangeRequestFilters, ChangeRequestSummaryResponse } from '@smmachine/core';
@@ -137,18 +137,24 @@ describe('cli: Change Request Commands', () => {
     );
 
     // Service: stub every method the CLI invokes so we can assert call args.
-    vi.spyOn(ChangeRequestsService.prototype, 'getSummary').mockImplementation(getSummaryMock);
-    vi.spyOn(ChangeRequestsService.prototype, 'getMetrics').mockImplementation(getMetricsMock);
-    vi.spyOn(ChangeRequestsService.prototype, 'getMetricsByMonth').mockImplementation(
+    vi.spyOn(DefaultChangeRequestsService.prototype, 'getSummary').mockImplementation(
+      getSummaryMock
+    );
+    vi.spyOn(DefaultChangeRequestsService.prototype, 'getMetrics').mockImplementation(
+      getMetricsMock
+    );
+    vi.spyOn(DefaultChangeRequestsService.prototype, 'getMetricsByMonth').mockImplementation(
       getMetricsByMonthMock
     );
-    vi.spyOn(ChangeRequestsService.prototype, 'getMetricsByWeek').mockImplementation(
+    vi.spyOn(DefaultChangeRequestsService.prototype, 'getMetricsByWeek').mockImplementation(
       getMetricsByWeekMock
     );
-    vi.spyOn(ChangeRequestsService.prototype, 'getThroughTime').mockImplementation(
+    vi.spyOn(DefaultChangeRequestsService.prototype, 'getThroughTime').mockImplementation(
       getThroughTimeMock
     );
-    vi.spyOn(ChangeRequestsService.prototype, 'getByAuthor').mockImplementation(getByAuthorMock);
+    vi.spyOn(DefaultChangeRequestsService.prototype, 'getByAuthor').mockImplementation(
+      getByAuthorMock
+    );
 
     consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
     exitSpy = vi.spyOn(process, 'exit').mockImplementation((code?: number) => {

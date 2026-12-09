@@ -1,4 +1,4 @@
-import type { IRepository } from '../../../infrastructure';
+import type { Repository } from '../../../infrastructure';
 import type {
   PullRequestCommentJsonResponse,
   PullRequestJsonResponse,
@@ -15,9 +15,9 @@ export type ChangeRequestFilterOptionsResult = ChangeRequestFilterOptions & {
 
 export class ChangeRequestFiltersRepository {
   constructor(
-    private changeRequestsRepository: IRepository<PullRequestJsonResponse>,
-    private changeRequestCommentsRepository: IRepository<PullRequestCommentJsonResponse>,
-    private changeRequestFilterOptionsRepository: IRepository<ChangeRequestFilterOptions>
+    private changeRequestsRepository: Repository<PullRequestJsonResponse>,
+    private changeRequestCommentsRepository: Repository<PullRequestCommentJsonResponse>,
+    private changeRequestFilterOptionsRepository: Repository<ChangeRequestFilterOptions>
   ) {}
 
   async loadOptions(): Promise<ChangeRequestFilterOptionsResult> {

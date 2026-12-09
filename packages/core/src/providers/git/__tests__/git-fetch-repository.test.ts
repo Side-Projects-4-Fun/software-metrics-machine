@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { type ICommitTraverser } from '../../..';
+import { type CommitTraverser } from '../../..';
 import type { Commit } from '../../../domain-types';
 import { InMemoryRepository } from '../../../test/repositories/in-memory-repository';
 import { GitFetchRepository } from '../git-fetch-repository';
@@ -12,7 +12,7 @@ describe('GitFetchRepository', () => {
     commits?: Commit[]
   ): {
     traverseCommits: ReturnType<typeof vi.fn>;
-    commitTraverser: ICommitTraverser;
+    commitTraverser: CommitTraverser;
     commitCache: InMemoryRepository<Commit>;
   } => {
     const traverseCommits = vi.fn().mockResolvedValue({
@@ -21,7 +21,7 @@ describe('GitFetchRepository', () => {
       commits: commits ?? [],
     });
 
-    const commitTraverser: ICommitTraverser = { traverseCommits };
+    const commitTraverser: CommitTraverser = { traverseCommits };
     const commitCache = new InMemoryRepository<Commit>();
 
     return { traverseCommits, commitTraverser, commitCache };

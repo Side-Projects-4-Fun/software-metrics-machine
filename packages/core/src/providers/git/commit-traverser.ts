@@ -2,7 +2,7 @@ import { execFileSync } from 'child_process';
 import type { Commit, TraverserResult } from '../../domain-types';
 import type { Logger } from '@smmachine/utils';
 
-export interface ICommitTraverser {
+export interface CommitTraverser {
   traverseCommits(options?: {
     selectedAuthors?: string[];
     excludedAuthors?: string[];
@@ -24,7 +24,7 @@ export const defaultCommitTraverserDependencies: CommitTraverserDependencies = {
   execFileSync: (file, args, options) => execFileSync(file, args, options),
 };
 
-export class CommitTraverser implements ICommitTraverser {
+export class GitCommitTraverser implements CommitTraverser {
   private logger: Logger;
   private dependencies: CommitTraverserDependencies;
 

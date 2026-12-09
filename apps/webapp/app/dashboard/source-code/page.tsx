@@ -32,8 +32,8 @@ import type {
 } from '@/server/api/sourceCode';
 import CodeEvaluationCard from '@/components/charts/source-code/CodeEvaluationCard';
 
-type ResultWrapper<T> = {
-  result: T;
+type ResultWrapper<Payload> = {
+  result: Payload;
 };
 
 type PairingIndexResponse = {
@@ -50,7 +50,7 @@ type PairingIndexResponse = {
   }>;
 };
 
-function unwrapResult<T>(data: T | ResultWrapper<T>): T {
+function unwrapResult<Payload>(data: Payload | ResultWrapper<Payload>): Payload {
   if (typeof data === 'object' && data !== null && 'result' in data) {
     return data.result;
   }

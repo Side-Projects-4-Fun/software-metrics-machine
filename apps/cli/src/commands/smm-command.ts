@@ -7,8 +7,8 @@ import {
   RepositoryFactory,
   resolveStoreDataAt,
 } from '@smmachine/core';
-import type { Configuration } from '@smmachine/core/infrastructure/configuration';
-import { ConfigurationRepository } from '@smmachine/core/infrastructure/configuration-repository';
+import type { EnvironmentConfiguration } from '@smmachine/core/infrastructure/configuration';
+import { FileConfigurationRepository } from '@smmachine/core/infrastructure/configuration-repository';
 import { Logger, type LogLevel } from '@smmachine/utils';
 import { Screen } from '../screen';
 
@@ -18,7 +18,7 @@ type GlobalCliOptions = {
 };
 
 export class SmmCommand extends Command {
-  private configurationRepository?: ConfigurationRepository;
+  private configurationRepository?: FileConfigurationRepository;
   private screen?: Screen;
 
   override createCommand(name?: string): SmmCommand {
@@ -75,14 +75,14 @@ export class SmmCommand extends Command {
     return this.getGlobalOptions().project;
   }
 
-  getConfigurationRepository(): ConfigurationRepository {
+  getConfigurationRepository(): FileConfigurationRepository {
     if (!this.configurationRepository) {
       const logger = new Logger('ConfigurationRepository', process.env.DEBUG ? 'DEBUG' : undefined);
       logger.debug(
         'Initializing ConfigurationRepository with environment variables and selected project'
       );
 
-      this.configurationRepository = new ConfigurationRepository(
+      this.configurationRepository = new FileConfigurationRepository(
         process.env,
         this.getSelectedProject(),
         logger
@@ -92,7 +92,7 @@ export class SmmCommand extends Command {
     return this.configurationRepository;
   }
 
-  getConfiguration(): Configuration {
+  getConfiguration(): EnvironmentConfiguration {
     return this.getConfigurationRepository().getActiveConfiguration();
   }
 
@@ -114,7 +114,7 @@ export class SmmCommand extends Command {
     });
   }
 
-  private resolveLogLevel(configuration: Configuration): LogLevel {
+  private resolveLogLevel(configuration: EnvironmentConfiguration): LogLevel {
     if (this.getGlobalOptions().debug || process.env.DEBUG) {
       return 'DEBUG';
     }

@@ -2,7 +2,7 @@ import * as fs from 'fs/promises';
 import * as os from 'os';
 import * as path from 'path';
 import { describe, expect, it, vi } from 'vitest';
-import type { IGithubPrsClient } from '../../..';
+import type { GithubPrsClient } from '../../..';
 import { GitHubPullRequestsFetchRepository } from '../../..';
 import { RepositoryFactory } from '../../../infrastructure/repository-factory';
 import type {
@@ -116,7 +116,7 @@ describe('GitHubPullRequestsFetchRepository', () => {
     ];
 
     const fetchPRs = vi.fn().mockResolvedValue(newPrs);
-    const githubPrsClient: IGithubPrsClient = {
+    const githubPrsClient: GithubPrsClient = {
       fetchPRs,
       fetchPRComments: vi.fn(),
     };
@@ -147,7 +147,7 @@ describe('GitHubPullRequestsFetchRepository', () => {
     const newPrs = [new PullRequestJsonResponseBuilder().withId('1').build()];
 
     const fetchPRs = vi.fn().mockResolvedValue(newPrs);
-    const githubPrsClient: IGithubPrsClient = {
+    const githubPrsClient: GithubPrsClient = {
       fetchPRs,
       fetchPRComments: vi.fn(),
     };
@@ -184,7 +184,7 @@ describe('GitHubPullRequestsFetchRepository', () => {
     ];
 
     const fetchPRs = vi.fn().mockResolvedValue(freshPrs);
-    const githubPrsClient: IGithubPrsClient = {
+    const githubPrsClient: GithubPrsClient = {
       fetchPRs,
       fetchPRComments: vi.fn(),
     };
@@ -216,7 +216,7 @@ describe('GitHubPullRequestsFetchRepository', () => {
     const freshPrs = [new PullRequestJsonResponseBuilder().withId('1').build()];
 
     const fetchPRs = vi.fn().mockResolvedValue(freshPrs);
-    const githubPrsClient: IGithubPrsClient = {
+    const githubPrsClient: GithubPrsClient = {
       fetchPRs,
       fetchPRComments: vi.fn(),
     };
@@ -249,7 +249,7 @@ describe('GitHubPullRequestsFetchRepository', () => {
     await seedPullRequests(providerDir, cachedPrs);
 
     const fetchPRs = vi.fn().mockResolvedValue([]);
-    const githubPrsClient: IGithubPrsClient = {
+    const githubPrsClient: GithubPrsClient = {
       fetchPRs,
       fetchPRComments: vi.fn(),
     };
@@ -286,7 +286,7 @@ describe('GitHubPullRequestsFetchRepository', () => {
 
     const freshPrs = [new PullRequestJsonResponseBuilder().withId('2').build()];
     const fetchPRs = vi.fn().mockResolvedValue(freshPrs);
-    const githubPrsClient: IGithubPrsClient = {
+    const githubPrsClient: GithubPrsClient = {
       fetchPRs,
       fetchPRComments: vi.fn(),
     };
@@ -311,7 +311,7 @@ describe('GitHubPullRequestsFetchRepository', () => {
 
   it('creates pull request filter options after fetching pull requests', async () => {
     const providerDir = await fs.mkdtemp(path.join(os.tmpdir(), 'smm-pr-filters-'));
-    const githubPrsClient: IGithubPrsClient = {
+    const githubPrsClient: GithubPrsClient = {
       fetchPRs: vi
         .fn()
         .mockResolvedValue([
@@ -390,7 +390,7 @@ describe('GitHubPullRequestsFetchRepository', () => {
       const fetchPRComments = vi
         .fn()
         .mockResolvedValue([staleFreshComment, freshComment, noDateComment]);
-      const githubPrsClient: IGithubPrsClient = {
+      const githubPrsClient: GithubPrsClient = {
         fetchPRs: vi.fn(),
         fetchPRComments,
       };
@@ -428,7 +428,7 @@ describe('GitHubPullRequestsFetchRepository', () => {
         .withPullRequestUrl('https://api.github.com/repos/org/repo/pulls/1')
         .build();
       const fetchPRComments = vi.fn().mockResolvedValue([freshComment]);
-      const githubPrsClient: IGithubPrsClient = {
+      const githubPrsClient: GithubPrsClient = {
         fetchPRs: vi.fn(),
         fetchPRComments,
       };
@@ -455,7 +455,7 @@ describe('GitHubPullRequestsFetchRepository', () => {
       await seedPullRequestComments(providerDir, [cachedCommentForPR1]);
 
       const fetchPRComments = vi.fn().mockResolvedValue([]);
-      const githubPrsClient: IGithubPrsClient = {
+      const githubPrsClient: GithubPrsClient = {
         fetchPRs: vi.fn(),
         fetchPRComments,
       };
@@ -486,7 +486,7 @@ describe('GitHubPullRequestsFetchRepository', () => {
         .withPullRequestUrl('https://api.github.com/repos/org/repo/pulls/1')
         .build();
       const fetchPRComments = vi.fn().mockResolvedValue([freshComment]);
-      const githubPrsClient: IGithubPrsClient = {
+      const githubPrsClient: GithubPrsClient = {
         fetchPRs: vi.fn(),
         fetchPRComments,
       };
@@ -523,7 +523,7 @@ describe('GitHubPullRequestsFetchRepository', () => {
         .withUpdatedAt('2026-05-12T00:00:00Z')
         .build();
       const fetchPRComments = vi.fn().mockResolvedValue([freshComment]);
-      const githubPrsClient: IGithubPrsClient = {
+      const githubPrsClient: GithubPrsClient = {
         fetchPRs: vi.fn(),
         fetchPRComments,
       };

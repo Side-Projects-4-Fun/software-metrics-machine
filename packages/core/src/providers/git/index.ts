@@ -1,4 +1,4 @@
-export { CommitTraverser, type ICommitTraverser } from './commit-traverser';
+export { GitCommitTraverser, type CommitTraverser } from './commit-traverser';
 export {
   GitCloneService,
   type GitCloneResult,

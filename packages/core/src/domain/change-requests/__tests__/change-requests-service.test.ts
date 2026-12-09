@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import type { IReadChangeRequestsRepository } from '..';
-import { ChangeRequestsService } from '..';
+import type { ReadChangeRequestsRepository } from '..';
+import { DefaultChangeRequestsService } from '..';
 import { ChangeRequestBuilder } from '../../../test/domain/domain-builders';
 import { ReadChangeRequestsRepositoryBuilder } from '../../../test/repositories/repository-builders';
 import { MockLoggerBuilder } from '../../../test/infrastructure/mock-logger-builder';
@@ -9,8 +9,8 @@ import { TimeZoneProvider } from '../../../infrastructure/timezone-provider';
 const logger = new MockLoggerBuilder().build();
 
 describe('ChangeRequestsService', () => {
-  let changeRequestsService: ChangeRequestsService;
-  let mockChangeRequestRepo: IReadChangeRequestsRepository;
+  let changeRequestsService: DefaultChangeRequestsService;
+  let mockChangeRequestRepo: ReadChangeRequestsRepository;
 
   beforeEach(() => {
     const changeRequests = [
@@ -37,7 +37,7 @@ describe('ChangeRequestsService', () => {
       .withChangeRequests(changeRequests)
       .build();
 
-    changeRequestsService = new ChangeRequestsService(
+    changeRequestsService = new DefaultChangeRequestsService(
       mockChangeRequestRepo,
       new TimeZoneProvider('UTC'),
       logger
@@ -165,7 +165,7 @@ describe('ChangeRequestsService', () => {
         ])
         .build(),
     ];
-    changeRequestsService = new ChangeRequestsService(
+    changeRequestsService = new DefaultChangeRequestsService(
       new ReadChangeRequestsRepositoryBuilder().withChangeRequests(changeRequests).build(),
       new TimeZoneProvider('UTC'),
       logger
@@ -207,7 +207,7 @@ describe('ChangeRequestsService', () => {
       .withMergedAt('2025-02-04T00:00:00Z')
       .build();
 
-    changeRequestsService = new ChangeRequestsService(
+    changeRequestsService = new DefaultChangeRequestsService(
       new ReadChangeRequestsRepositoryBuilder()
         .withChangeRequests([januaryChangeRequest, februaryChangeRequest])
         .build(),
@@ -253,7 +253,7 @@ describe('ChangeRequestsService', () => {
       .withMergedAt('2025-01-08T00:00:00Z')
       .build();
 
-    changeRequestsService = new ChangeRequestsService(
+    changeRequestsService = new DefaultChangeRequestsService(
       new ReadChangeRequestsRepositoryBuilder()
         .withChangeRequests([firstChangeRequest, secondChangeRequest])
         .build(),
@@ -303,7 +303,7 @@ describe('ChangeRequestsService', () => {
       .withLabels([{ name: 'bugfix' }])
       .build();
 
-    changeRequestsService = new ChangeRequestsService(
+    changeRequestsService = new DefaultChangeRequestsService(
       new ReadChangeRequestsRepositoryBuilder()
         .withChangeRequests([enhancementChangeRequest, bugfixChangeRequest])
         .build(),
@@ -329,8 +329,8 @@ describe('ChangeRequestsService', () => {
       .build();
     const loadChangeRequestsWithFilters = vi.fn().mockResolvedValue([aliceChangeRequest]);
 
-    changeRequestsService = new ChangeRequestsService(
-      { loadChangeRequestsWithFilters } as IReadChangeRequestsRepository,
+    changeRequestsService = new DefaultChangeRequestsService(
+      { loadChangeRequestsWithFilters } as ReadChangeRequestsRepository,
       new TimeZoneProvider('UTC'),
       logger
     );
@@ -354,8 +354,8 @@ describe('ChangeRequestsService', () => {
       .build();
     const loadChangeRequestsWithFilters = vi.fn().mockResolvedValue([mergedChangeRequest]);
 
-    changeRequestsService = new ChangeRequestsService(
-      { loadChangeRequestsWithFilters } as IReadChangeRequestsRepository,
+    changeRequestsService = new DefaultChangeRequestsService(
+      { loadChangeRequestsWithFilters } as ReadChangeRequestsRepository,
       new TimeZoneProvider('UTC'),
       logger
     );
@@ -385,7 +385,7 @@ describe('ChangeRequestsService', () => {
         .withCreatedAt('2026-06-08T10:00:00Z')
         .build();
 
-      changeRequestsService = new ChangeRequestsService(
+      changeRequestsService = new DefaultChangeRequestsService(
         new ReadChangeRequestsRepositoryBuilder()
           .withChangeRequests([saturdayChangeRequest, mondayChangeRequest])
           .build(),
@@ -432,7 +432,7 @@ describe('ChangeRequestsService', () => {
         .withComments([])
         .build();
 
-      changeRequestsService = new ChangeRequestsService(
+      changeRequestsService = new DefaultChangeRequestsService(
         new ReadChangeRequestsRepositoryBuilder()
           .withChangeRequests([
             openChangeRequest,
@@ -467,7 +467,7 @@ describe('ChangeRequestsService', () => {
         .withComments(3)
         .build();
 
-      changeRequestsService = new ChangeRequestsService(
+      changeRequestsService = new DefaultChangeRequestsService(
         new ReadChangeRequestsRepositoryBuilder()
           .withChangeRequests([zeroComments, negativeComments, withComments])
           .build(),
@@ -482,7 +482,7 @@ describe('ChangeRequestsService', () => {
     });
 
     it('should default openDaysMetric and commentsMetric to 0 for an empty change request list', async () => {
-      changeRequestsService = new ChangeRequestsService(
+      changeRequestsService = new DefaultChangeRequestsService(
         new ReadChangeRequestsRepositoryBuilder().withChangeRequests([]).build(),
         new TimeZoneProvider('UTC'),
         logger
@@ -511,7 +511,7 @@ describe('ChangeRequestsService', () => {
         .withCreatedAt('2025-01-01T00:00:00Z')
         .build();
 
-      changeRequestsService = new ChangeRequestsService(
+      changeRequestsService = new DefaultChangeRequestsService(
         new ReadChangeRequestsRepositoryBuilder()
           .withChangeRequests([mergedChangeRequest, unmergedChangeRequest])
           .build(),
@@ -539,7 +539,7 @@ describe('ChangeRequestsService', () => {
         .withMergedAt('2025-01-03T00:00:00Z')
         .build();
 
-      changeRequestsService = new ChangeRequestsService(
+      changeRequestsService = new DefaultChangeRequestsService(
         new ReadChangeRequestsRepositoryBuilder()
           .withChangeRequests([firstMergedChangeRequest, secondMergedChangeRequest])
           .build(),
@@ -567,7 +567,7 @@ describe('ChangeRequestsService', () => {
         .withLabels([{ name: 'bug' }])
         .build();
 
-      changeRequestsService = new ChangeRequestsService(
+      changeRequestsService = new DefaultChangeRequestsService(
         new ReadChangeRequestsRepositoryBuilder()
           .withChangeRequests([noLabelsChangeRequest, labeledChangeRequest])
           .build(),
@@ -589,7 +589,7 @@ describe('ChangeRequestsService', () => {
         .withLabels([{ name: 'bug' }])
         .build();
 
-      changeRequestsService = new ChangeRequestsService(
+      changeRequestsService = new DefaultChangeRequestsService(
         new ReadChangeRequestsRepositoryBuilder()
           .withChangeRequests([closedNotMergedChangeRequest])
           .build(),
@@ -614,7 +614,7 @@ describe('ChangeRequestsService', () => {
         .withLabels([{ name: 'bug' }])
         .build();
 
-      changeRequestsService = new ChangeRequestsService(
+      changeRequestsService = new DefaultChangeRequestsService(
         new ReadChangeRequestsRepositoryBuilder()
           .withChangeRequests([firstBugChangeRequest, secondBugChangeRequest])
           .build(),
@@ -652,7 +652,7 @@ describe('ChangeRequestsService', () => {
         .withComments(1)
         .build();
 
-      changeRequestsService = new ChangeRequestsService(
+      changeRequestsService = new DefaultChangeRequestsService(
         new ReadChangeRequestsRepositoryBuilder()
           .withChangeRequests([missingId, missingTitle, missingUrl, valid])
           .build(),
@@ -669,7 +669,7 @@ describe('ChangeRequestsService', () => {
     it('should return null most_commented_change_request when the top change request by sort has zero comments', async () => {
       const noComments = new ChangeRequestBuilder().withId(1).withTitle('No comments').build();
 
-      changeRequestsService = new ChangeRequestsService(
+      changeRequestsService = new DefaultChangeRequestsService(
         new ReadChangeRequestsRepositoryBuilder().withChangeRequests([noComments]).build(),
         new TimeZoneProvider('UTC'),
         logger
@@ -681,7 +681,7 @@ describe('ChangeRequestsService', () => {
     });
 
     it('should return null first/last change request and top_commenter for an empty list', async () => {
-      changeRequestsService = new ChangeRequestsService(
+      changeRequestsService = new DefaultChangeRequestsService(
         new ReadChangeRequestsRepositoryBuilder().withChangeRequests([]).build(),
         new TimeZoneProvider('UTC'),
         logger
@@ -707,7 +707,7 @@ describe('ChangeRequestsService', () => {
         .withLabels([{ name: 'alpha' }])
         .build();
 
-      changeRequestsService = new ChangeRequestsService(
+      changeRequestsService = new DefaultChangeRequestsService(
         new ReadChangeRequestsRepositoryBuilder()
           .withChangeRequests([changeRequestWithZebra, changeRequestWithAlpha])
           .build(),
@@ -730,7 +730,7 @@ describe('ChangeRequestsService', () => {
         .withLabels(undefined)
         .build();
 
-      changeRequestsService = new ChangeRequestsService(
+      changeRequestsService = new DefaultChangeRequestsService(
         new ReadChangeRequestsRepositoryBuilder()
           .withChangeRequests([noLabelsChangeRequest])
           .build(),
@@ -751,7 +751,7 @@ describe('ChangeRequestsService', () => {
         .withLabels([{}])
         .build();
 
-      changeRequestsService = new ChangeRequestsService(
+      changeRequestsService = new DefaultChangeRequestsService(
         new ReadChangeRequestsRepositoryBuilder()
           .withChangeRequests([changeRequestWithUnnamedLabel])
           .build(),
@@ -774,7 +774,7 @@ describe('ChangeRequestsService', () => {
         ])
         .build();
 
-      changeRequestsService = new ChangeRequestsService(
+      changeRequestsService = new DefaultChangeRequestsService(
         new ReadChangeRequestsRepositoryBuilder().withChangeRequests([changeRequest]).build(),
         new TimeZoneProvider('UTC'),
         logger
@@ -794,7 +794,7 @@ describe('ChangeRequestsService', () => {
         .withCreatedAt('2025-01-01T00:00:00Z')
         .build();
 
-      changeRequestsService = new ChangeRequestsService(
+      changeRequestsService = new DefaultChangeRequestsService(
         new ReadChangeRequestsRepositoryBuilder().withChangeRequests([openChangeRequest]).build(),
         new TimeZoneProvider('UTC'),
         logger
@@ -816,7 +816,7 @@ describe('ChangeRequestsService', () => {
         .withMergedAt('2025-01-08T00:00:00Z')
         .build();
 
-      changeRequestsService = new ChangeRequestsService(
+      changeRequestsService = new DefaultChangeRequestsService(
         new ReadChangeRequestsRepositoryBuilder().withChangeRequests([mergedChangeRequest]).build(),
         new TimeZoneProvider('UTC'),
         logger
@@ -837,7 +837,7 @@ describe('ChangeRequestsService', () => {
         .withCreatedAt('2025-01-01T00:00:00Z')
         .build();
 
-      changeRequestsService = new ChangeRequestsService(
+      changeRequestsService = new DefaultChangeRequestsService(
         new ReadChangeRequestsRepositoryBuilder().withChangeRequests([changeRequest]).build(),
         new TimeZoneProvider('UTC'),
         logger
@@ -855,7 +855,7 @@ describe('ChangeRequestsService', () => {
         .withCreatedAt('2025-01-01T00:00:00Z')
         .build();
 
-      changeRequestsService = new ChangeRequestsService(
+      changeRequestsService = new DefaultChangeRequestsService(
         new ReadChangeRequestsRepositoryBuilder().withChangeRequests([changeRequest]).build(),
         new TimeZoneProvider('UTC'),
         logger
@@ -873,7 +873,7 @@ describe('ChangeRequestsService', () => {
         .withCreatedAt('2025-01-01T00:00:00Z')
         .build();
 
-      changeRequestsService = new ChangeRequestsService(
+      changeRequestsService = new DefaultChangeRequestsService(
         new ReadChangeRequestsRepositoryBuilder().withChangeRequests([changeRequest]).build(),
         new TimeZoneProvider('UTC'),
         logger
@@ -891,7 +891,7 @@ describe('ChangeRequestsService', () => {
         .withCreatedAt('2025-01-01T00:00:00Z')
         .build();
 
-      changeRequestsService = new ChangeRequestsService(
+      changeRequestsService = new DefaultChangeRequestsService(
         new ReadChangeRequestsRepositoryBuilder().withChangeRequests([changeRequest]).build(),
         new TimeZoneProvider('UTC'),
         logger
@@ -913,7 +913,7 @@ describe('ChangeRequestsService', () => {
           .build()
       );
 
-      changeRequestsService = new ChangeRequestsService(
+      changeRequestsService = new DefaultChangeRequestsService(
         new ReadChangeRequestsRepositoryBuilder().withChangeRequests(changeRequests).build(),
         new TimeZoneProvider('UTC'),
         logger
@@ -945,7 +945,7 @@ describe('ChangeRequestsService', () => {
         .withClosedAt('2025-01-03T00:00:00Z')
         .build();
 
-      changeRequestsService = new ChangeRequestsService(
+      changeRequestsService = new DefaultChangeRequestsService(
         new ReadChangeRequestsRepositoryBuilder()
           .withChangeRequests([validChangeRequest, invalidDateChangeRequest])
           .build(),
@@ -979,7 +979,7 @@ describe('ChangeRequestsService', () => {
         .withClosedAt('2025-01-05T00:00:00Z')
         .build();
 
-      changeRequestsService = new ChangeRequestsService(
+      changeRequestsService = new DefaultChangeRequestsService(
         new ReadChangeRequestsRepositoryBuilder()
           .withChangeRequests([closedOnly, mergedAndClosed])
           .build(),
@@ -1008,7 +1008,7 @@ describe('ChangeRequestsService', () => {
           .build()
       );
 
-      changeRequestsService = new ChangeRequestsService(
+      changeRequestsService = new DefaultChangeRequestsService(
         new ReadChangeRequestsRepositoryBuilder().withChangeRequests(changeRequests).build(),
         new TimeZoneProvider('UTC'),
         logger
@@ -1033,7 +1033,7 @@ describe('ChangeRequestsService', () => {
         .withCreatedAt('2025-01-01T00:00:00Z')
         .build();
 
-      changeRequestsService = new ChangeRequestsService(
+      changeRequestsService = new DefaultChangeRequestsService(
         new ReadChangeRequestsRepositoryBuilder()
           .withChangeRequests([stillOpenChangeRequest])
           .build(),
@@ -1056,7 +1056,7 @@ describe('ChangeRequestsService', () => {
         .withClosedAt('2025-01-03T00:00:00Z')
         .build();
 
-      changeRequestsService = new ChangeRequestsService(
+      changeRequestsService = new DefaultChangeRequestsService(
         new ReadChangeRequestsRepositoryBuilder().withChangeRequests([closedOnly]).build(),
         new TimeZoneProvider('UTC'),
         logger
@@ -1077,7 +1077,7 @@ describe('ChangeRequestsService', () => {
         .withMergedAt('2025-01-02T00:00:00Z')
         .build();
 
-      changeRequestsService = new ChangeRequestsService(
+      changeRequestsService = new DefaultChangeRequestsService(
         new ReadChangeRequestsRepositoryBuilder().withChangeRequests([changeRequest]).build(),
         new TimeZoneProvider('UTC'),
         logger
@@ -1102,7 +1102,7 @@ describe('ChangeRequestsService', () => {
         .withMergedAt('2025-01-02T00:00:00Z')
         .build();
 
-      changeRequestsService = new ChangeRequestsService(
+      changeRequestsService = new DefaultChangeRequestsService(
         new ReadChangeRequestsRepositoryBuilder()
           .withChangeRequests([laterChangeRequest, earlierChangeRequest])
           .build(),
@@ -1133,7 +1133,7 @@ describe('ChangeRequestsService', () => {
         .withCommentDetails([{ body: 'database migration database migration' }])
         .build();
 
-      changeRequestsService = new ChangeRequestsService(
+      changeRequestsService = new DefaultChangeRequestsService(
         new ReadChangeRequestsRepositoryBuilder()
           .withChangeRequests([
             noCommentsChangeRequest,
@@ -1158,7 +1158,7 @@ describe('ChangeRequestsService', () => {
         .withCommentDetails([{ body: 'ok 42 cache cache cache' }])
         .build();
 
-      changeRequestsService = new ChangeRequestsService(
+      changeRequestsService = new DefaultChangeRequestsService(
         new ReadChangeRequestsRepositoryBuilder().withChangeRequests([changeRequest]).build(),
         new TimeZoneProvider('UTC'),
         logger
@@ -1178,7 +1178,7 @@ describe('ChangeRequestsService', () => {
         .withCommentDetails([{ body: 'database migration database migration' }])
         .build();
 
-      changeRequestsService = new ChangeRequestsService(
+      changeRequestsService = new DefaultChangeRequestsService(
         new ReadChangeRequestsRepositoryBuilder().withChangeRequests([changeRequest]).build(),
         new TimeZoneProvider('UTC'),
         logger
@@ -1197,7 +1197,7 @@ describe('ChangeRequestsService', () => {
         .withCommentDetails([{ body: 'database migration database migration' }])
         .build();
 
-      changeRequestsService = new ChangeRequestsService(
+      changeRequestsService = new DefaultChangeRequestsService(
         new ReadChangeRequestsRepositoryBuilder().withChangeRequests([changeRequest]).build(),
         new TimeZoneProvider('UTC'),
         logger
@@ -1219,7 +1219,7 @@ describe('ChangeRequestsService', () => {
         .withCommentDetails([{ body: 'database migration script database migration script' }])
         .build();
 
-      changeRequestsService = new ChangeRequestsService(
+      changeRequestsService = new DefaultChangeRequestsService(
         new ReadChangeRequestsRepositoryBuilder().withChangeRequests([changeRequest]).build(),
         new TimeZoneProvider('UTC'),
         logger
@@ -1239,7 +1239,7 @@ describe('ChangeRequestsService', () => {
         .withCommentDetails([{ body: 'database migration database migration' }])
         .build();
 
-      changeRequestsService = new ChangeRequestsService(
+      changeRequestsService = new DefaultChangeRequestsService(
         new ReadChangeRequestsRepositoryBuilder().withChangeRequests([changeRequest]).build(),
         new TimeZoneProvider('UTC'),
         logger
@@ -1268,7 +1268,7 @@ describe('ChangeRequestsService', () => {
         .withCommentDetails([{ body: 'too early', createdAt: '2025-01-01T00:00:00Z' }])
         .build();
 
-      changeRequestsService = new ChangeRequestsService(
+      changeRequestsService = new DefaultChangeRequestsService(
         new ReadChangeRequestsRepositoryBuilder()
           .withChangeRequests([backdatedCommentChangeRequest])
           .build(),
@@ -1290,7 +1290,7 @@ describe('ChangeRequestsService', () => {
         .withCommentDetails([{ body: 'first', createdAt: '2025-01-01T01:00:00Z' }])
         .build();
 
-      changeRequestsService = new ChangeRequestsService(
+      changeRequestsService = new DefaultChangeRequestsService(
         new ReadChangeRequestsRepositoryBuilder()
           .withChangeRequests([noCreatedAtChangeRequest])
           .build(),
@@ -1312,7 +1312,7 @@ describe('ChangeRequestsService', () => {
         .withCommentDetails([{ body: 'first', createdAt: '2025-01-01T05:00:00Z' }])
         .build();
 
-      changeRequestsService = new ChangeRequestsService(
+      changeRequestsService = new DefaultChangeRequestsService(
         new ReadChangeRequestsRepositoryBuilder().withChangeRequests([changeRequest]).build(),
         new TimeZoneProvider('UTC'),
         logger
@@ -1344,7 +1344,7 @@ describe('ChangeRequestsService', () => {
         .withCommentDetails([{ body: 'first', createdAt: '2025-01-01T08:00:00Z' }])
         .build();
 
-      changeRequestsService = new ChangeRequestsService(
+      changeRequestsService = new DefaultChangeRequestsService(
         new ReadChangeRequestsRepositoryBuilder()
           .withChangeRequests([changeRequestA, changeRequestB])
           .build(),
@@ -1367,7 +1367,7 @@ describe('ChangeRequestsService', () => {
     it('should default average and median to 0 when zero change requests have comments', async () => {
       const changeRequest = new ChangeRequestBuilder().withId(1).withTitle('No comments').build();
 
-      changeRequestsService = new ChangeRequestsService(
+      changeRequestsService = new DefaultChangeRequestsService(
         new ReadChangeRequestsRepositoryBuilder().withChangeRequests([changeRequest]).build(),
         new TimeZoneProvider('UTC'),
         logger
@@ -1390,7 +1390,7 @@ describe('ChangeRequestsService', () => {
         .withCommentDetails([{ body: 'too early', createdAt: '2025-01-01T00:00:00Z' }])
         .build();
 
-      changeRequestsService = new ChangeRequestsService(
+      changeRequestsService = new DefaultChangeRequestsService(
         new ReadChangeRequestsRepositoryBuilder()
           .withChangeRequests([backdatedCommentChangeRequest])
           .build(),
@@ -1414,7 +1414,7 @@ describe('ChangeRequestsService', () => {
           .build()
       );
 
-      changeRequestsService = new ChangeRequestsService(
+      changeRequestsService = new DefaultChangeRequestsService(
         new ReadChangeRequestsRepositoryBuilder().withChangeRequests(changeRequests).build(),
         new TimeZoneProvider('UTC'),
         logger
@@ -1444,7 +1444,7 @@ describe('ChangeRequestsService', () => {
         ])
         .build();
 
-      changeRequestsService = new ChangeRequestsService(
+      changeRequestsService = new DefaultChangeRequestsService(
         new ReadChangeRequestsRepositoryBuilder().withChangeRequests([changeRequest]).build(),
         new TimeZoneProvider('UTC'),
         logger

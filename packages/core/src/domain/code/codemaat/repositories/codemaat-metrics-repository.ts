@@ -36,7 +36,7 @@ export type AuthorChurnRecord = {
   commits: number;
 };
 
-export interface ICodeMetricsRepository {
+export interface CodeMetricsRepository {
   getCodeChurn(options?: CodeMaatChurnOptions): Promise<CodeChurnResult>;
   getCodeChurnHistory(options?: CodeMaatChurnOptions): Promise<CodeMaatCodeChurnEntry[]>;
   getAuthorChurn(

@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CodemaatService } from '../codemaat-service';
-import type { ICodeMetricsRepository } from '../repositories/codemaat-metrics-repository';
+import type { CodeMetricsRepository } from '../repositories/codemaat-metrics-repository';
 
 describe('CodemaatService', () => {
-  function createRepository(): ICodeMetricsRepository {
+  function createRepository(): CodeMetricsRepository {
     return {
       getCodeChurn: vi
         .fn()
@@ -19,7 +19,7 @@ describe('CodemaatService', () => {
       getEntityEffortHistory: vi.fn().mockResolvedValue([]),
       getEntityOwnership: vi.fn().mockResolvedValue([]),
       getEntityOwnershipHistory: vi.fn().mockResolvedValue([]),
-    } as unknown as ICodeMetricsRepository;
+    } as unknown as CodeMetricsRepository;
   }
 
   it('forwards code churn date filters to the repository', async () => {

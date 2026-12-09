@@ -1,4 +1,4 @@
-import { ConfigurationRepository } from '@smmachine/core';
+import { FileConfigurationRepository } from '@smmachine/core';
 import { Logger } from '@smmachine/utils';
 import { resourceLogger } from './mcp-logger';
 import { createMcpMetricsReader } from './metrics-reader';
@@ -14,8 +14,8 @@ export type ResourceReadResult = {
   }>;
 };
 
-function getConfigurationRepository(): ConfigurationRepository {
-  return new ConfigurationRepository(
+function getConfigurationRepository(): FileConfigurationRepository {
+  return new FileConfigurationRepository(
     process.env,
     undefined,
     new Logger('SmmMcpServer', 'CRITICAL')

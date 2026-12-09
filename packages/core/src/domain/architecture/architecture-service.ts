@@ -3,7 +3,7 @@ import * as fs from 'fs/promises';
 import type { Dirent } from 'fs';
 import * as path from 'path';
 import type { Commit } from '../../domain-types';
-import type { Configuration } from '../../infrastructure';
+import type { EnvironmentConfiguration } from '../../infrastructure';
 import { RepositoryFactory } from '../../infrastructure';
 import {
   createPathMatchers,
@@ -63,7 +63,7 @@ export class ArchitectureService {
   private readonly snapshotRepositoryPath: string;
 
   constructor(
-    private readonly configuration: Configuration,
+    private readonly configuration: EnvironmentConfiguration,
     private readonly logger: Logger
   ) {
     this.snapshotRepositoryPath = path.join(

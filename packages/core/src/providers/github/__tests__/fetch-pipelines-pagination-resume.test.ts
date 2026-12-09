@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PipelineGitHubRunBuilder } from '../../../test/github/github-builders';
 import { InMemoryRepository } from '../../../test/repositories/in-memory-repository';
-import type { IGithubWorkflowClient } from '../../..';
+import type { GithubWorkflowClient } from '../../..';
 import type { WorkflowJsonResponse } from '../github-response-types';
 import { PipelinesFetchRepository } from '../pipelines-fetch-repository';
 import { MockLoggerBuilder } from '../../../test/infrastructure/mock-logger-builder';
@@ -26,9 +26,7 @@ describe('PipelinesFetchRepository - pagination error handling and resume', () =
     rmSync(tempDir, { recursive: true, force: true });
   });
 
-  const createRepository = (
-    githubWorkflowClient: IGithubWorkflowClient
-  ): PipelinesFetchRepository =>
+  const createRepository = (githubWorkflowClient: GithubWorkflowClient): PipelinesFetchRepository =>
     new PipelinesFetchRepository(
       configuration as never,
       githubWorkflowClient,
@@ -50,7 +48,7 @@ describe('PipelinesFetchRepository - pagination error handling and resume', () =
 
   it('should save partial progress and rethrow when fetchWorkflowRunsPage rejects with a non-422 status', async () => {
     const fetchWorkflowRunsPage = vi.fn().mockRejectedValueOnce({ status: 500 });
-    const githubWorkflowClient: IGithubWorkflowClient = {
+    const githubWorkflowClient: GithubWorkflowClient = {
       fetchWorkflows: vi.fn(),
       fetchWorkflowRunsPage,
     };
@@ -64,7 +62,7 @@ describe('PipelinesFetchRepository - pagination error handling and resume', () =
 
   it('should save partial progress and rethrow when fetchWorkflowRunsPage rejects with a plain Error with no status', async () => {
     const fetchWorkflowRunsPage = vi.fn().mockRejectedValueOnce(new Error('boom'));
-    const githubWorkflowClient: IGithubWorkflowClient = {
+    const githubWorkflowClient: GithubWorkflowClient = {
       fetchWorkflows: vi.fn(),
       fetchWorkflowRunsPage,
     };
@@ -82,7 +80,7 @@ describe('PipelinesFetchRepository - pagination error handling and resume', () =
       .mockResolvedValueOnce({ runs: [run1], hasNext: true })
       .mockRejectedValueOnce({ status: 500 });
 
-    const githubWorkflowClient: IGithubWorkflowClient = {
+    const githubWorkflowClient: GithubWorkflowClient = {
       fetchWorkflows: vi.fn(),
       fetchWorkflowRunsPage,
     };
@@ -110,7 +108,7 @@ describe('PipelinesFetchRepository - pagination error handling and resume', () =
       .mockResolvedValueOnce({ runs: [run1], hasNext: true })
       .mockRejectedValueOnce({ status: 422 });
 
-    const githubWorkflowClient: IGithubWorkflowClient = {
+    const githubWorkflowClient: GithubWorkflowClient = {
       fetchWorkflows: vi.fn(),
       fetchWorkflowRunsPage,
     };
@@ -126,7 +124,7 @@ describe('PipelinesFetchRepository - pagination error handling and resume', () =
 
   it('should rethrow rather than treat as 422 when a non-object value is thrown', async () => {
     const fetchWorkflowRunsPage = vi.fn().mockRejectedValueOnce('plain string error');
-    const githubWorkflowClient: IGithubWorkflowClient = {
+    const githubWorkflowClient: GithubWorkflowClient = {
       fetchWorkflows: vi.fn(),
       fetchWorkflowRunsPage,
     };
@@ -140,7 +138,7 @@ describe('PipelinesFetchRepository - pagination error handling and resume', () =
 
   it('should rethrow rather than treat as 422 when undefined is thrown', async () => {
     const fetchWorkflowRunsPage = vi.fn().mockRejectedValueOnce(undefined);
-    const githubWorkflowClient: IGithubWorkflowClient = {
+    const githubWorkflowClient: GithubWorkflowClient = {
       fetchWorkflows: vi.fn(),
       fetchWorkflowRunsPage,
     };
@@ -167,9 +165,7 @@ describe('PipelinesFetchRepository - resume from existing partial progress', () 
     rmSync(tempDir, { recursive: true, force: true });
   });
 
-  const createRepository = (
-    githubWorkflowClient: IGithubWorkflowClient
-  ): PipelinesFetchRepository =>
+  const createRepository = (githubWorkflowClient: GithubWorkflowClient): PipelinesFetchRepository =>
     new PipelinesFetchRepository(
       configuration as never,
       githubWorkflowClient,
@@ -204,7 +200,7 @@ describe('PipelinesFetchRepository - resume from existing partial progress', () 
       hasNext: false,
     });
 
-    const githubWorkflowClient: IGithubWorkflowClient = {
+    const githubWorkflowClient: GithubWorkflowClient = {
       fetchWorkflows: vi.fn(),
       fetchWorkflowRunsPage,
     };
@@ -232,7 +228,7 @@ describe('PipelinesFetchRepository - resume from existing partial progress', () 
       hasNext: false,
     });
 
-    const githubWorkflowClient: IGithubWorkflowClient = {
+    const githubWorkflowClient: GithubWorkflowClient = {
       fetchWorkflows: vi.fn(),
       fetchWorkflowRunsPage,
     };
@@ -261,9 +257,7 @@ describe('PipelinesFetchRepository - empty and missing runs branches', () => {
     rmSync(tempDir, { recursive: true, force: true });
   });
 
-  const createRepository = (
-    githubWorkflowClient: IGithubWorkflowClient
-  ): PipelinesFetchRepository =>
+  const createRepository = (githubWorkflowClient: GithubWorkflowClient): PipelinesFetchRepository =>
     new PipelinesFetchRepository(
       configuration as never,
       githubWorkflowClient,
@@ -278,7 +272,7 @@ describe('PipelinesFetchRepository - empty and missing runs branches', () => {
       hasNext: true,
     });
 
-    const githubWorkflowClient: IGithubWorkflowClient = {
+    const githubWorkflowClient: GithubWorkflowClient = {
       fetchWorkflows: vi.fn(),
       fetchWorkflowRunsPage,
     };
@@ -296,7 +290,7 @@ describe('PipelinesFetchRepository - empty and missing runs branches', () => {
       hasNext: false,
     });
 
-    const githubWorkflowClient: IGithubWorkflowClient = {
+    const githubWorkflowClient: GithubWorkflowClient = {
       fetchWorkflows: vi.fn(),
       fetchWorkflowRunsPage,
     };
@@ -329,7 +323,7 @@ describe('PipelinesFetchRepository - readJson malformed content', () => {
   it('should reject with a parse error rather than falling back to the default when progress JSON is malformed', async () => {
     await writeFile(join(tempDir, 'workflows_progress.json'), '{not valid json', 'utf-8');
 
-    const githubWorkflowClient: IGithubWorkflowClient = {
+    const githubWorkflowClient: GithubWorkflowClient = {
       fetchWorkflows: vi.fn(),
       fetchWorkflowRunsPage: vi.fn(),
     };
@@ -350,7 +344,7 @@ describe('PipelinesFetchRepository - readJson malformed content', () => {
   it('should reject with a parse error rather than falling back to the default when incompleted JSON is malformed', async () => {
     await writeFile(join(tempDir, 'workflows_incompleted.json'), '{not valid json', 'utf-8');
 
-    const githubWorkflowClient: IGithubWorkflowClient = {
+    const githubWorkflowClient: GithubWorkflowClient = {
       fetchWorkflows: vi.fn(),
       fetchWorkflowRunsPage: vi.fn(),
     };

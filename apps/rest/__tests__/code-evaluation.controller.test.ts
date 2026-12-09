@@ -1,6 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
 import { CodeEvaluationController } from '../src/controllers/code-evaluation.controller';
-import type { BigOService, ICodeMetricsRepository, SonarqubeMeasuresClient } from '@smmachine/core';
+import type {
+  BigOService,
+  CodeMetricsRepository,
+  HttpSonarqubeMeasuresClient,
+} from '@smmachine/core';
 import type { PairingService } from '@smmachine/core/domain/code/pairing/pairing-service';
 
 function makeEmptyController() {
@@ -10,7 +14,7 @@ function makeEmptyController() {
     getEntityEffort: vi.fn().mockResolvedValue([]),
     getCodeChurn: vi.fn().mockResolvedValue({ data: [] }),
     getEntityOwnership: vi.fn().mockResolvedValue([]),
-  } as unknown as ICodeMetricsRepository;
+  } as unknown as CodeMetricsRepository;
 
   const mockPairingService = {
     getPairingIndex: vi.fn().mockResolvedValue({
@@ -31,7 +35,7 @@ function makeEmptyController() {
     fetchComponentTree: vi.fn().mockResolvedValue([]),
     fetchComponentMeasures: vi.fn(),
     fetchHistoricalMeasures: vi.fn(),
-  } as unknown as SonarqubeMeasuresClient;
+  } as unknown as HttpSonarqubeMeasuresClient;
 
   const controller = new CodeEvaluationController(
     mockPairingService,

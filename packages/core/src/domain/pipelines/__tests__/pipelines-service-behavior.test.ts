@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PipelineRun } from '..';
-import { PipelinesService } from '..';
-import type { Configuration } from '../../../infrastructure';
+import { DefaultPipelinesService } from '..';
+import type { EnvironmentConfiguration } from '../../../infrastructure';
 import { TimeZoneProvider } from '../../../infrastructure';
 import { PipelineJobBuilder, PipelineRunBuilder } from '../../../test/domain/domain-builders';
 import { TestConfigurationBuilder } from '../../../test/domain/configuration-builder';
@@ -10,7 +10,7 @@ import { PipelinesRepositoryBuilder } from '../../../test/repositories/repositor
 
 const logger = new MockLoggerBuilder().build();
 
-function buildDeploymentTargetConfig(): Configuration {
+function buildDeploymentTargetConfig(): EnvironmentConfiguration {
   return new TestConfigurationBuilder()
     .withExtra('getDeploymentFrequencyTargets', () => [
       { pipeline: '.github/workflows/release.yml', job: 'deploy-production' },
@@ -40,7 +40,7 @@ describe('PipelinesService behavior', () => {
           .build(),
       ])
       .build();
-    const service = new PipelinesService(
+    const service = new DefaultPipelinesService(
       repository,
       undefined,
       logger,
@@ -71,7 +71,7 @@ describe('PipelinesService behavior', () => {
           .build(),
       ])
       .build();
-    const service = new PipelinesService(
+    const service = new DefaultPipelinesService(
       repository,
       undefined,
       logger,
@@ -93,7 +93,7 @@ describe('PipelinesService behavior', () => {
         buildDeployRun('deploy-3', 2, '2025-01-03T08:00:00Z', 'job-3'),
       ])
       .build();
-    const service = new PipelinesService(
+    const service = new DefaultPipelinesService(
       repository,
       buildDeploymentTargetConfig(),
       logger,
@@ -116,7 +116,7 @@ describe('PipelinesService behavior', () => {
         buildDeployRun('deploy-3', 2, '2025-01-03T08:00:00Z', 'job-3'),
       ])
       .build();
-    const service = new PipelinesService(
+    const service = new DefaultPipelinesService(
       repository,
       buildDeploymentTargetConfig(),
       logger,
@@ -137,7 +137,7 @@ describe('PipelinesService behavior', () => {
         buildDeployRun('deploy-3', 2, '2025-01-03T08:00:00Z', 'job-3'),
       ])
       .build();
-    const service = new PipelinesService(
+    const service = new DefaultPipelinesService(
       repository,
       buildDeploymentTargetConfig(),
       logger,
@@ -182,7 +182,7 @@ describe('PipelinesService behavior', () => {
           .build(),
       ])
       .build();
-    const service = new PipelinesService(
+    const service = new DefaultPipelinesService(
       repository,
       undefined,
       logger,
@@ -235,7 +235,7 @@ describe('PipelinesService behavior', () => {
           .build(),
       ])
       .build();
-    const service = new PipelinesService(
+    const service = new DefaultPipelinesService(
       repository,
       undefined,
       logger,

@@ -1,4 +1,4 @@
-import type { Configuration } from '../../infrastructure/configuration';
+import type { EnvironmentConfiguration } from '../../infrastructure/configuration';
 
 /**
  * Builder for creating test configuration objects.
@@ -42,7 +42,7 @@ export class TestConfigurationBuilder {
   }
 
   /** Returns a plain object cast to Configuration for use in constructor parameters. */
-  build(): Configuration {
-    return this.config as unknown as Configuration;
+  build(): EnvironmentConfiguration {
+    return this.config as unknown as EnvironmentConfiguration;
   }
 }

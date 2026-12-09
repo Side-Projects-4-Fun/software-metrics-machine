@@ -2,7 +2,7 @@ import type { TestSmellDetectFileInput, TestSmellFileResult, TestSmellTarget } f
 
 export type TestSmellProviderId = 'aromadr';
 
-export interface ITestSmellProvider {
+export interface TestSmellProvider {
   readonly provider: TestSmellProviderId;
   readonly targets: readonly TestSmellTarget[];
   detectFileTestSmells(input: TestSmellDetectFileInput): Promise<TestSmellFileResult>;

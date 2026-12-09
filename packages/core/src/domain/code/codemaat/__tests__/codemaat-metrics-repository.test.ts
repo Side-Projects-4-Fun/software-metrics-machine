@@ -8,7 +8,7 @@ import {
   CodeMaatMetricsSqliteRepository,
   CodemaatFetchCsvRepository,
   CodemaatFetchSqliteRepository,
-  Configuration,
+  EnvironmentConfiguration,
   CodemaatFactory,
 } from '../../../..';
 import { MockLoggerBuilder } from '../../../../test/infrastructure/mock-logger-builder';
@@ -20,7 +20,7 @@ describe('CodeMaatMetricsRepository', () => {
   beforeEach(() => {
     dataDir = mkdtempSync(path.join(tmpdir(), 'smm-codemaat-regression-'));
     repository = new CodeMaatMetricsCsvRepository(
-      { getCodeMaatPath: () => dataDir } as unknown as Configuration,
+      { getCodeMaatPath: () => dataDir } as unknown as EnvironmentConfiguration,
       new MockLoggerBuilder().build()
     );
   });
@@ -167,7 +167,7 @@ layer-c,layer-d,78,5`;
 
   it('imports and reads CodeMaat metrics from SQLite when storage is sqlite', async () => {
     const storeDir = mkdtempSync(path.join(tmpdir(), 'smm-codemaat-sqlite-store-'));
-    const config = new Configuration({
+    const config = new EnvironmentConfiguration({
       storeData: storeDir,
       gitProvider: 'github',
       githubRepository: 'owner/repo',
@@ -252,7 +252,7 @@ layer-c,layer-d,78,5`;
 
   it('runs migrations for legacy CodeMaat SQLite schemas before reading metrics', async () => {
     const storeDir = mkdtempSync(path.join(tmpdir(), 'smm-codemaat-sqlite-legacy-'));
-    const config = new Configuration({
+    const config = new EnvironmentConfiguration({
       storeData: storeDir,
       gitProvider: 'github',
       githubRepository: 'owner/repo',
@@ -315,7 +315,7 @@ layer-c,layer-d,78,5`;
 
   it('stores append-only CodeMaat snapshots and keeps latest reads unchanged', async () => {
     const storeDir = mkdtempSync(path.join(tmpdir(), 'smm-codemaat-sqlite-history-'));
-    const config = new Configuration({
+    const config = new EnvironmentConfiguration({
       storeData: storeDir,
       gitProvider: 'github',
       githubRepository: 'owner/repo',
@@ -438,7 +438,7 @@ layer-c,layer-d,78,5`;
   it('does not perform extra persistence for CSV storage', async () => {
     const logger = new MockLoggerBuilder().build();
     const csvRepository = new CodemaatFetchCsvRepository(
-      new Configuration({
+      new EnvironmentConfiguration({
         storeData: '/tmp/smm',
         gitProvider: 'github',
         githubRepository: 'owner/repo',
@@ -455,7 +455,7 @@ layer-c,layer-d,78,5`;
 
   it('creates SQLite repository implementations from the factory', () => {
     const logger = new MockLoggerBuilder().build();
-    const sqliteConfig = new Configuration({
+    const sqliteConfig = new EnvironmentConfiguration({
       storeData: '/tmp/smm',
       gitProvider: 'github',
       githubRepository: 'owner/repo',

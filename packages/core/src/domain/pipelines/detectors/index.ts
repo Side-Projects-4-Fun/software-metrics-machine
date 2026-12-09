@@ -1,4 +1,4 @@
-import type { Configuration } from '../../../infrastructure';
+import type { EnvironmentConfiguration } from '../../../infrastructure';
 import type { PipelinesRepository } from '../repositories';
 import { PipelinesDetectorService } from './pipelines-detector-service';
 
@@ -10,7 +10,7 @@ export * from './pipelines-detector-service';
 
 export function createPipelinesDetectors(
   pipelineRepository: PipelinesRepository,
-  configuration: Configuration
+  configuration: EnvironmentConfiguration
 ): PipelinesDetectorService {
   return new PipelinesDetectorService(pipelineRepository, configuration);
 }

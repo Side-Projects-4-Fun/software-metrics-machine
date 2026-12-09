@@ -1,16 +1,16 @@
 import type { Logger } from '@smmachine/utils';
-import type { IRepository } from '../../infrastructure';
+import type { Repository } from '../../infrastructure';
 import { RepositoryFactory } from '../../infrastructure';
-import { type IGithubPrsClient } from '.';
+import { type GithubPrsClient } from '.';
 import type {
   PullRequestCommentJsonResponse,
   PullRequestJsonResponse,
 } from './github-response-types';
-import type { Configuration } from '../../';
+import type { EnvironmentConfiguration } from '../../';
 import type { ChangeRequestFilterOptions } from '../../domain/change-requests/repositories/change-request-filters-repository';
 import { ChangeRequestFiltersRepository } from '../../domain/change-requests/repositories/change-request-filters-repository';
 
-export interface IPullRequestsRepository {
+export interface PullRequestsRepository {
   fetchPRs(options?: {
     startDate?: string;
     endDate?: string;
@@ -25,14 +25,14 @@ export interface IPullRequestsRepository {
   ): Promise<PullRequestCommentJsonResponse[]>;
 }
 
-export class GitHubPullRequestsFetchRepository implements IPullRequestsRepository {
-  private pullRequestsRepository: IRepository<PullRequestJsonResponse>;
-  private pullRequestCommentsRepository: IRepository<PullRequestCommentJsonResponse>;
+export class GitHubPullRequestsFetchRepository implements PullRequestsRepository {
+  private pullRequestsRepository: Repository<PullRequestJsonResponse>;
+  private pullRequestCommentsRepository: Repository<PullRequestCommentJsonResponse>;
   private pullRequestFiltersRepository: ChangeRequestFiltersRepository;
 
   constructor(
-    private githubPrsClient: IGithubPrsClient,
-    config: Configuration,
+    private githubPrsClient: GithubPrsClient,
+    config: EnvironmentConfiguration,
     private logger: Logger
   ) {
     const providerDir = config.getPathFromGitProvider();

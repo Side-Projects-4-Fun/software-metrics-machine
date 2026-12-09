@@ -4,7 +4,7 @@ import { FailureRateMetric } from '../adapters/delivery';
 import { OwnershipMetric } from '../adapters/architecture';
 import { KnowledgeDistributionMetric } from '../adapters/collaboration';
 import type { EngineeringHealthDependencies } from '../dependencies';
-import { PipelinesService } from '../../domain/pipelines/services/pipelines-service';
+import { DefaultPipelinesService } from '../../domain/pipelines/services/pipelines-service';
 import type { PipelineRun } from '../../domain/pipelines/pipeline-types';
 import { PipelineRunBuilder } from '../../test/domain/domain-builders';
 import { PipelinesRepositoryBuilder } from '../../test/repositories/repository-builders';
@@ -88,7 +88,7 @@ function buildDependencies(
 
 function buildFailureRateMetric(models: RunModel[]): FailureRateMetric {
   const repo = new PipelinesRepositoryBuilder().withPipelineRuns(models.map(toRun)).build();
-  const pipelinesService = new PipelinesService(
+  const pipelinesService = new DefaultPipelinesService(
     repo,
     undefined,
     logger,

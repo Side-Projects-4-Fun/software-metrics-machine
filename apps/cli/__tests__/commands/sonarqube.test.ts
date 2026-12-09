@@ -6,7 +6,7 @@ import type { Command } from 'commander';
 import { commands } from '../../src';
 
 // Mock at the deepest importable level to prevent any real HTTP calls.
-import { SonarqubeMeasuresClient } from '@smmachine/core/providers/sonarqube/sonarqube-client';
+import { HttpSonarqubeMeasuresClient } from '@smmachine/core/providers/sonarqube/sonarqube-client';
 import { SonarqubeLocalAnalysis } from '@smmachine/core/providers/sonarqube/sonarqube-local-analysis';
 
 // Mock node:fs writeFileSync globally so the source code's writeFileSync
@@ -91,13 +91,13 @@ describe('cli: SonarQube Commands', () => {
     runAnalysisMock = vi.fn().mockResolvedValue(dummyAnalysisResult);
 
     // Mock at the deepest client layer to prevent real HTTP calls
-    vi.spyOn(SonarqubeMeasuresClient.prototype, 'fetchComponentMeasures').mockImplementation(
+    vi.spyOn(HttpSonarqubeMeasuresClient.prototype, 'fetchComponentMeasures').mockImplementation(
       fetchComponentMeasuresMock
     );
-    vi.spyOn(SonarqubeMeasuresClient.prototype, 'fetchComponentTree').mockImplementation(
+    vi.spyOn(HttpSonarqubeMeasuresClient.prototype, 'fetchComponentTree').mockImplementation(
       fetchComponentTreeMock
     );
-    vi.spyOn(SonarqubeMeasuresClient.prototype, 'fetchHistoricalMeasures').mockImplementation(
+    vi.spyOn(HttpSonarqubeMeasuresClient.prototype, 'fetchHistoricalMeasures').mockImplementation(
       fetchHistoricalMeasuresMock
     );
 

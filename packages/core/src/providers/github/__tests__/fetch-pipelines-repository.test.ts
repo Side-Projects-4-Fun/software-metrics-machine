@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { PipelineGitHubRunBuilder } from '../../../test/github/github-builders';
 import { InMemoryRepository } from '../../../test/repositories/in-memory-repository';
-import type { IGithubWorkflowClient } from '../../..';
+import type { GithubWorkflowClient } from '../../..';
 import type { WorkflowJsonResponse } from '../github-response-types';
 import { PipelinesFetchRepository } from '../pipelines-fetch-repository';
 import { MockLoggerBuilder } from '../../../test/infrastructure/mock-logger-builder';
@@ -15,7 +15,7 @@ describe('PipelinesRepository', () => {
   const logger = new MockLoggerBuilder().build();
 
   const createRepository = async (
-    githubWorkflowClient: IGithubWorkflowClient,
+    githubWorkflowClient: GithubWorkflowClient,
     pipelineFiltersRepository?: { refreshOptions: ReturnType<typeof vi.fn> }
   ): Promise<{ repository: PipelinesFetchRepository }> => {
     const repository = new PipelinesFetchRepository(
@@ -51,7 +51,7 @@ describe('PipelinesRepository', () => {
       hasNext: false,
     });
 
-    const githubWorkflowClient: IGithubWorkflowClient = {
+    const githubWorkflowClient: GithubWorkflowClient = {
       fetchWorkflows: vi.fn(),
       fetchWorkflowRunsPage,
     };
@@ -83,7 +83,7 @@ describe('PipelinesRepository', () => {
       hasNext: false,
     });
     const refreshOptions = vi.fn().mockResolvedValue({});
-    const githubWorkflowClient: IGithubWorkflowClient = {
+    const githubWorkflowClient: GithubWorkflowClient = {
       fetchWorkflows: vi.fn(),
       fetchWorkflowRunsPage,
     };
@@ -113,7 +113,7 @@ describe('PipelinesRepository', () => {
 
     const fetchWorkflowRunsPage = vi.fn();
 
-    const githubWorkflowClient: IGithubWorkflowClient = {
+    const githubWorkflowClient: GithubWorkflowClient = {
       fetchWorkflows: vi.fn(),
       fetchWorkflowRunsPage,
     };
@@ -146,7 +146,7 @@ describe('PipelinesRepository', () => {
       hasNext: false,
     });
 
-    const githubWorkflowClient: IGithubWorkflowClient = {
+    const githubWorkflowClient: GithubWorkflowClient = {
       fetchWorkflows: vi.fn(),
       fetchWorkflowRunsPage,
     };
@@ -176,7 +176,7 @@ describe('PipelinesRepository', () => {
       hasNext: false,
     });
 
-    const githubWorkflowClient: IGithubWorkflowClient = {
+    const githubWorkflowClient: GithubWorkflowClient = {
       fetchWorkflows: vi.fn(),
       fetchWorkflowRunsPage,
     };
@@ -234,7 +234,7 @@ describe('PipelinesRepository', () => {
         hasNext: false,
       });
 
-    const githubWorkflowClient: IGithubWorkflowClient = {
+    const githubWorkflowClient: GithubWorkflowClient = {
       fetchWorkflows: vi.fn(),
       fetchWorkflowRunsPage,
     };
@@ -281,7 +281,7 @@ describe('PipelinesRepository', () => {
         response: { status: 422 },
       });
 
-    const githubWorkflowClient: IGithubWorkflowClient = {
+    const githubWorkflowClient: GithubWorkflowClient = {
       fetchWorkflows: vi.fn(),
       fetchWorkflowRunsPage,
     };
@@ -326,7 +326,7 @@ describe('PipelinesRepository', () => {
       hasNext: false,
     });
 
-    const githubWorkflowClient: IGithubWorkflowClient = {
+    const githubWorkflowClient: GithubWorkflowClient = {
       fetchWorkflows: vi.fn(),
       fetchWorkflowRunsPage,
     };
@@ -374,7 +374,7 @@ describe('PipelinesRepository', () => {
       hasNext: false,
     });
 
-    const githubWorkflowClient: IGithubWorkflowClient = {
+    const githubWorkflowClient: GithubWorkflowClient = {
       fetchWorkflows: vi.fn(),
       fetchWorkflowRunsPage,
     };
@@ -418,7 +418,7 @@ describe('PipelinesRepository', () => {
       hasNext: false,
     });
 
-    const githubWorkflowClient: IGithubWorkflowClient = {
+    const githubWorkflowClient: GithubWorkflowClient = {
       fetchWorkflows: vi.fn(),
       fetchWorkflowRunsPage,
     };
@@ -470,7 +470,7 @@ describe('PipelinesRepository', () => {
       hasNext: false,
     });
 
-    const githubWorkflowClient: IGithubWorkflowClient = {
+    const githubWorkflowClient: GithubWorkflowClient = {
       fetchWorkflows: vi.fn(),
       fetchWorkflowRunsPage,
     };

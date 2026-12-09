@@ -4,8 +4,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Logger } from '@smmachine/utils';
-import type { IRepository } from '..';
-import { Configuration, RepositoryFactory, SqliteRepository, applySqliteMigrations } from '..';
+import type { Repository } from '..';
+import {
+  EnvironmentConfiguration,
+  RepositoryFactory,
+  SqliteRepository,
+  applySqliteMigrations,
+} from '..';
 import type { Commit } from '../../domain-types';
 import { CommitBuilder } from '../../test/domain/domain-builders';
 import {
@@ -42,11 +47,11 @@ describe('sqlite repository implementations', () => {
     return tempDir;
   }
 
-  function repositoryCases(): Array<[string, () => IRepository<TestRecord>]> {
+  function repositoryCases(): Array<[string, () => Repository<TestRecord>]> {
     return [
       [
         'sqlite',
-        (): IRepository<TestRecord> =>
+        (): Repository<TestRecord> =>
           new SqliteRepository<TestRecord>(
             join(createTempDir(), 'smm.sqlite'),
             'records.json',
@@ -481,7 +486,7 @@ describe('sqlite repository implementations', () => {
     const logger = new Logger('RepositoryFactoryTest', 'CRITICAL');
 
     it('creates SQLite repositories', () => {
-      const config = new Configuration({
+      const config = new EnvironmentConfiguration({
         storeData: '/tmp/smm',
         gitProvider: 'github',
         githubRepository: 'owner/repo',
@@ -497,12 +502,12 @@ describe('sqlite repository implementations', () => {
     });
 
     it('stores SQLite databases inside each project base directory', () => {
-      const firstProject = new Configuration({
+      const firstProject = new EnvironmentConfiguration({
         storeData: '/tmp/smm',
         gitProvider: 'github',
         githubRepository: 'owner/repo-a',
       });
-      const secondProject = new Configuration({
+      const secondProject = new EnvironmentConfiguration({
         storeData: '/tmp/smm',
         gitProvider: 'github',
         githubRepository: 'owner/repo-b',
@@ -517,7 +522,7 @@ describe('sqlite repository implementations', () => {
     });
 
     it('keeps SQLite namespaces relative to the project base directory', () => {
-      const config = new Configuration({
+      const config = new EnvironmentConfiguration({
         storeData: '/tmp/smm',
         gitProvider: 'github',
         githubRepository: 'owner/repo',
@@ -529,7 +534,7 @@ describe('sqlite repository implementations', () => {
     });
 
     it('uses one semantic SQLite namespace for pipeline tables', () => {
-      const config = new Configuration({
+      const config = new EnvironmentConfiguration({
         storeData: '/tmp/smm',
         gitProvider: 'github',
         githubRepository: 'owner/repo',
@@ -540,7 +545,7 @@ describe('sqlite repository implementations', () => {
     });
 
     it('uses the default Git provider in project paths when gitProvider is unset', () => {
-      const config = new Configuration({
+      const config = new EnvironmentConfiguration({
         storeData: '/tmp/smm',
         githubRepository: 'owner/repo',
       });

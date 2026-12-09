@@ -2,7 +2,7 @@ import type { AxiosInstance } from 'axios';
 import axios from 'axios';
 import type { Issue, IssueComment } from '../../domain-types';
 import type { Logger } from '@smmachine/utils';
-import type { IIssuesClient, IssueCommentQueryOptions, IssueQueryOptions } from '../issues-client';
+import type { IssuesClient, IssueCommentQueryOptions, IssueQueryOptions } from '../issues-client';
 import { adfToPlainText } from './adf-to-text';
 
 function toJiraDateBoundary(value: string): string {
@@ -52,10 +52,10 @@ type JiraCommentPage = {
 const COMMENT_PAGE_SIZE = 100;
 const COMMENT_FETCH_CONCURRENCY = 5;
 
-async function mapWithConcurrency<T, R>(
-  items: T[],
+async function mapWithConcurrency<Item, R>(
+  items: Item[],
   limit: number,
-  mapper: (item: T) => Promise<R>
+  mapper: (item: Item) => Promise<R>
 ): Promise<R[]> {
   const results: R[] = new Array(items.length);
   let nextIndex = 0;
@@ -74,7 +74,7 @@ async function mapWithConcurrency<T, R>(
   return results;
 }
 
-export class JiraIssuesClient implements IIssuesClient {
+export class JiraIssuesClient implements IssuesClient {
   readonly provider = 'jira' as const;
   private axiosInstance: AxiosInstance;
   private logger: Logger;

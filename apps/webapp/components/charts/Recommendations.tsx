@@ -33,7 +33,7 @@ function formatDeploymentTarget(target: Pick<DeploymentFrequencyItem, 'pipeline'
   return `${target.pipeline} / ${target.job}`;
 }
 
-function formatTopItems<T>(items: T[], formatter: (item: T) => string, limit = 3): string {
+function formatTopItems<Item>(items: Item[], formatter: (item: Item) => string, limit = 3): string {
   const visible = items.slice(0, limit).map(formatter);
   const remaining = items.length - visible.length;
 

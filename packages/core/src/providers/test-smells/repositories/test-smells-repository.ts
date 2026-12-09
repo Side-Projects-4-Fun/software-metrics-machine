@@ -1,4 +1,4 @@
-import type { IRepository } from '../../../infrastructure';
+import type { Repository } from '../../../infrastructure';
 import {
   extractLatestTestSmellData,
   type TestSmellFileAnalysis,
@@ -15,7 +15,7 @@ export interface TestSmellReadFilters {
 
 export class TestSmellRepository {
   constructor(
-    private readonly testSmellsRepository: IRepository<
+    private readonly testSmellsRepository: Repository<
       TestSmellTimestampedStore<TestSmellFileAnalysis[]>
     >
   ) {}

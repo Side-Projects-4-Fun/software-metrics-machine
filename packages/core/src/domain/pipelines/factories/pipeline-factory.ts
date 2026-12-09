@@ -1,5 +1,5 @@
 import { PipelinesSqliteRepository } from '../infrastructure/pipelines-repository-sqlite';
-import type { Configuration } from '../../../infrastructure';
+import type { EnvironmentConfiguration } from '../../../infrastructure';
 import { RepositoryFactory } from '../../../infrastructure';
 import type {
   WorkflowJobJsonResponse,
@@ -7,8 +7,8 @@ import type {
 } from '../../../providers/github/github-response-types';
 import { PipelinesFetchRepository } from '../../../providers/github/pipelines-fetch-repository';
 import {
-  GithubWorkflowClient,
-  GithubWorkflowJobClient,
+  HttpGithubWorkflowClient,
+  HttpGithubWorkflowJobClient,
   GitlabPipelineClient,
   defaultGitlabCliRunner,
   GitHubRateLimitManager,
@@ -25,7 +25,7 @@ import { CachedPipelineFiltersRepository } from '../infrastructure/pipeline-filt
 
 export default class PipelineFactory {
   static create(
-    config: Configuration,
+    config: EnvironmentConfiguration,
     logger: Logger,
     timeZoneProvider: TimeZoneProvider
   ): {
@@ -47,7 +47,7 @@ export default class PipelineFactory {
           defaultGitlabCliRunner,
           config.gitlabUrl
         )
-      : new GithubWorkflowClient(
+      : new HttpGithubWorkflowClient(
           config.githubToken!,
           githubOwner,
           githubRepo,
@@ -62,7 +62,7 @@ export default class PipelineFactory {
           defaultGitlabCliRunner,
           config.gitlabUrl
         )
-      : new GithubWorkflowJobClient(
+      : new HttpGithubWorkflowJobClient(
           config.githubToken!,
           githubOwner,
           githubRepo,

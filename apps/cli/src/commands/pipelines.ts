@@ -6,7 +6,7 @@ import {
   parseMetricCleaningOptions,
   PipelineImplementation,
   PipelinesDetectorService,
-  PipelinesService,
+  DefaultPipelinesService,
   type PipelineFilters,
   PipelineFactory,
 } from '@smmachine/core';
@@ -19,7 +19,7 @@ import { createOutlierPrinter } from './helpers/outliers';
 function createPipelineDependencies(command: SmmCommand): ReturnType<
   typeof PipelineFactory.create
 > & {
-  pipelineService: PipelinesService;
+  pipelineService: DefaultPipelinesService;
   deploymentFrequencyService: DeploymentFrequencyService;
 } {
   const config = command.getConfiguration();
@@ -30,7 +30,7 @@ function createPipelineDependencies(command: SmmCommand): ReturnType<
     logger,
     timeZoneProvider
   );
-  const pipelineService = new PipelinesService(
+  const pipelineService = new DefaultPipelinesService(
     pipelineRepository,
     config,
     logger,

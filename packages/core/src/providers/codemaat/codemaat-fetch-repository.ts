@@ -1,5 +1,5 @@
 import type { Logger } from '@smmachine/utils';
-import type { Configuration } from '../../infrastructure';
+import type { EnvironmentConfiguration } from '../../infrastructure';
 import { CodemaatFetchSqliteRepository } from './codemaat-fetch-repository-sqlite';
 
 export interface CodemaatFetchOptions {
@@ -28,15 +28,15 @@ export type CodeMaatPersistenceResult = {
   records: number;
 };
 
-export interface ICodeMaatFetchRepository {
+export interface CodeMaatFetchRepository {
   fetch(options: CodemaatFetchOptions): CodemaatFetchResult;
   persistFetchedMetrics(): Promise<CodeMaatPersistenceResult>;
 }
 
-export class CodemaatFetchRepository implements ICodeMaatFetchRepository {
-  private readonly delegate: ICodeMaatFetchRepository;
+export class CodemaatFetchRepository implements CodeMaatFetchRepository {
+  private readonly delegate: CodeMaatFetchRepository;
 
-  constructor(configuration: Configuration, logger: Logger) {
+  constructor(configuration: EnvironmentConfiguration, logger: Logger) {
     this.delegate = new CodemaatFetchSqliteRepository(configuration, logger);
   }
 

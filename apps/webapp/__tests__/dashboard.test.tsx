@@ -4,7 +4,7 @@ import React from "react";
 import { renderWithProviders } from './utils/test-providers';
 
 jest.mock('@smmachine/core', () => ({
-  Configuration: jest.fn().mockImplementation(() => ({
+  EnvironmentConfiguration: jest.fn().mockImplementation(() => ({
     githubRepository: 'owner/repo',
     getCodeMaatPath: jest.fn(),
     getPathFromGitProvider: jest.fn(),

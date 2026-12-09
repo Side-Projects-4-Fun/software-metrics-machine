@@ -2,21 +2,21 @@ import * as fs from 'fs/promises';
 import * as os from 'os';
 import * as path from 'path';
 import { describe, expect, it, vi } from 'vitest';
-import type { Configuration } from '../../..';
+import type { EnvironmentConfiguration } from '../../..';
 import {
   RepositoryFactory,
   SqliteRepository,
   SonarqubeFetchMetricsRepository,
   type CodeMetric,
-  type ISonarqubeMeasuresClient,
+  type SonarqubeMeasuresClient,
   type SonarqubeComponentMeasure,
   type SonarqubeComponentTreeMeasure,
 } from '../../..';
 import { MockLoggerBuilder } from '../../../test/infrastructure/mock-logger-builder';
 
 function createSonarqubeClient(
-  overrides: Partial<ISonarqubeMeasuresClient> = {}
-): ISonarqubeMeasuresClient {
+  overrides: Partial<SonarqubeMeasuresClient> = {}
+): SonarqubeMeasuresClient {
   return {
     fetchComponentMeasures: vi.fn(),
     fetchHistoricalMeasures: vi.fn(),
@@ -80,19 +80,19 @@ async function readHistoricalCache(cacheDir: string): Promise<{
   return (await repo.load()) || { entries: [] };
 }
 
-function createConfiguration(cacheDir: string): Configuration {
+function createConfiguration(cacheDir: string): EnvironmentConfiguration {
   return {
     getSonarqubePath: () => cacheDir,
-  } as never as Configuration;
+  } as never as EnvironmentConfiguration;
 }
 
-function createSqliteRepo<T>(
+function createSqliteRepo<Item>(
   cacheDir: string,
   fileName: string,
-  configuration: Configuration
-): SqliteRepository<T> {
+  configuration: EnvironmentConfiguration
+): SqliteRepository<Item> {
   const filePath = path.join(cacheDir, fileName);
-  return new SqliteRepository<T>(
+  return new SqliteRepository<Item>(
     RepositoryFactory.getSqliteDatabasePath(configuration),
     RepositoryFactory.getSqliteNamespace(filePath, configuration),
     new MockLoggerBuilder().build()

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Logger } from '@smmachine/utils';
 import {
-  Configuration,
+  EnvironmentConfiguration,
   RepositoryFactory,
   SqliteRepository,
   TimeZoneProvider,
@@ -32,10 +32,10 @@ describe('ChangeRequestsSqliteRepository', () => {
     }
   });
 
-  function createConfiguration(): Configuration {
+  function createConfiguration(): EnvironmentConfiguration {
     tempDir = mkdtempSync(join(tmpdir(), 'smm-change-requests-sqlite-'));
 
-    return new Configuration({
+    return new EnvironmentConfiguration({
       storeData: tempDir,
       gitProvider: 'github',
       githubRepository: 'owner/repo',
@@ -43,7 +43,7 @@ describe('ChangeRequestsSqliteRepository', () => {
   }
 
   async function seedChangeRequests(
-    config: Configuration,
+    config: EnvironmentConfiguration,
     changeRequests: PullRequestJsonResponse[],
     comments: PullRequestCommentJsonResponse[]
   ): Promise<void> {

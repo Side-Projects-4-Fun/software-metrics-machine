@@ -5,6 +5,6 @@ export {
   CodemaatFetchRepository,
   CodemaatFetchCsvRepository,
   CodemaatFetchSqliteRepository,
-  type ICodeMaatFetchRepository,
+  type CodeMaatFetchRepository,
 } from './codemaat-fetch-repository';
 export * from './types';

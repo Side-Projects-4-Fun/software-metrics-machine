@@ -1,12 +1,12 @@
 import type { Logger } from '@smmachine/utils';
-import type { Configuration } from '../infrastructure';
+import type { EnvironmentConfiguration } from '../infrastructure';
 import { TimeZoneProvider } from '../infrastructure';
 import { PipelineFactory } from '../domain/pipelines/factories';
-import { PipelinesService } from '../domain/pipelines/services/pipelines-service';
+import { DefaultPipelinesService } from '../domain/pipelines/services/pipelines-service';
 import { DeploymentFrequencyService } from '../domain/pipelines/services/deployment-frequency-service';
 import { PipelineImplementation } from '../domain/pipelines/services/pipeline-implementation';
 import { ChangeRequestFactory } from '../domain/change-requests/factories';
-import { ChangeRequestsService } from '../domain/change-requests/services/change-requests-service';
+import { DefaultChangeRequestsService } from '../domain/change-requests/services/change-requests-service';
 import { PairingFactory } from '../domain/code/pairing/pairing-factory';
 import { CodemaatFactory } from '../domain/code/codemaat/codemaat-factory';
 import { CodemaatService } from '../domain/code/codemaat/codemaat-service';
@@ -18,14 +18,14 @@ import { EngineeringHealthOrchestrator } from './orchestrator';
 import { createDefaultEngineeringHealthRegistry } from './registry';
 
 export function createEngineeringHealthDependencies(
-  configuration: Configuration,
+  configuration: EnvironmentConfiguration,
   logger: Logger,
   timeZoneProvider: TimeZoneProvider
 ): EngineeringHealthDependencies {
   const pipelineArtifacts = PipelineFactory.create(configuration, logger, timeZoneProvider);
   const deploymentTargets = configuration.getDeploymentFrequencyTargets();
 
-  const pipelinesService = new PipelinesService(
+  const pipelinesService = new DefaultPipelinesService(
     pipelineArtifacts.pipelineRepository,
     configuration,
     logger,
@@ -51,7 +51,7 @@ export function createEngineeringHealthDependencies(
     logger,
     timeZoneProvider
   );
-  const changeRequestsService = new ChangeRequestsService(
+  const changeRequestsService = new DefaultChangeRequestsService(
     changeRequestsRepository,
     timeZoneProvider,
     logger
@@ -80,7 +80,7 @@ export function createEngineeringHealthDependencies(
 }
 
 export function createEngineeringHealthOrchestrator(
-  configuration: Configuration,
+  configuration: EnvironmentConfiguration,
   logger: Logger,
   timeZoneProvider: TimeZoneProvider = new TimeZoneProvider('UTC')
 ): EngineeringHealthOrchestrator {

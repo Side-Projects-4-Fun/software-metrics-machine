@@ -10,10 +10,10 @@ import type {
 import type {
   GitHubWorkflowJobResponse,
   GitHubWorkflowResponse,
-  IGithubWorkflowClient,
-  IGithubWorkflowJobClient,
+  GithubWorkflowClient,
+  GithubWorkflowJobClient,
 } from '../github/workflow-types';
-import type { IGithubPrsClient } from '../github/github-pr-client';
+import type { GithubPrsClient } from '../github/github-pr-client';
 import type { PipelineRun } from '../../domain';
 import { RawFiltersParser } from '../github/raw-filters-parser';
 
@@ -91,7 +91,7 @@ type GitlabFetchOptions = {
   rawFilters?: string;
 };
 
-export class GitlabMrClient implements IGithubPrsClient {
+export class GitlabMrClient implements GithubPrsClient {
   private readonly encodedProjectId: string;
   private readonly rawFiltersParser = new RawFiltersParser();
   private readonly hostname?: string;
@@ -149,13 +149,13 @@ export class GitlabMrClient implements IGithubPrsClient {
     return notes.map((note) => this.mapNote(note, mrIid));
   }
 
-  private async fetchAllPages<T>(
+  private async fetchAllPages<Item>(
     resource: string,
     query: Record<string, string | number | undefined> = {}
-  ): Promise<T[]> {
+  ): Promise<Item[]> {
     const perPage = 100;
     let page = 1;
-    const allItems: T[] = [];
+    const allItems: Item[] = [];
 
     while (true) {
       this.logger.info(`Fetching GitLab ${resource} page ${page} for ${this.projectId}`);
@@ -164,7 +164,7 @@ export class GitlabMrClient implements IGithubPrsClient {
         per_page: perPage,
         page,
       });
-      const items = await this.runJson<T[]>(endpoint);
+      const items = await this.runJson<Item[]>(endpoint);
 
       allItems.push(...items);
 
@@ -303,10 +303,10 @@ export class GitlabMrClient implements IGithubPrsClient {
     return `${this.projectApiUrl(resource)}?${search.toString()}`;
   }
 
-  private async runJson<T>(endpoint: string): Promise<T> {
+  private async runJson<Item>(endpoint: string): Promise<Item> {
     const args = this.hostname ? ['api', '--hostname', this.hostname, endpoint] : ['api', endpoint];
     const output = await this.runner(args, this.buildEnv());
-    return JSON.parse(output) as T;
+    return JSON.parse(output) as Item;
   }
 
   private buildEnv(): NodeJS.ProcessEnv {
@@ -322,7 +322,7 @@ export class GitlabMrClient implements IGithubPrsClient {
   }
 }
 
-export class GitlabPipelineClient implements IGithubWorkflowClient, IGithubWorkflowJobClient {
+export class GitlabPipelineClient implements GithubWorkflowClient, GithubWorkflowJobClient {
   private readonly encodedProjectId: string;
   private readonly rawFiltersParser = new RawFiltersParser();
   private readonly hostname?: string;
@@ -606,10 +606,10 @@ export class GitlabPipelineClient implements IGithubWorkflowClient, IGithubWorkf
     return `${this.projectApiUrl(resource)}?${search.toString()}`;
   }
 
-  private async runJson<T>(endpoint: string): Promise<T> {
+  private async runJson<Item>(endpoint: string): Promise<Item> {
     const args = this.hostname ? ['api', '--hostname', this.hostname, endpoint] : ['api', endpoint];
     const output = await this.runner(args, this.buildEnv());
-    return JSON.parse(output) as T;
+    return JSON.parse(output) as Item;
   }
 
   private buildEnv(): NodeJS.ProcessEnv {

@@ -4,8 +4,8 @@ import type { CodeDashboardData, CodeEvaluation } from '@smmachine/core';
 import {
   BigOService,
   CodeEvaluationService,
-  ICodeMetricsRepository,
-  SonarqubeMeasuresClient,
+  CodeMetricsRepository,
+  HttpSonarqubeMeasuresClient,
 } from '@smmachine/core';
 import { PairingService } from '@smmachine/core/domain/code/pairing/pairing-service';
 
@@ -17,10 +17,10 @@ export class CodeEvaluationController {
 
   constructor(
     private readonly pairingService: PairingService,
-    @Inject('ICodeMetricsRepository')
-    private readonly codemaat: ICodeMetricsRepository,
+    @Inject('CodeMetricsRepository')
+    private readonly codemaat: CodeMetricsRepository,
     private readonly bigOService: BigOService,
-    private readonly sonarqubeClient: SonarqubeMeasuresClient
+    private readonly sonarqubeClient: HttpSonarqubeMeasuresClient
   ) {}
 
   @Get('/code/evaluate')

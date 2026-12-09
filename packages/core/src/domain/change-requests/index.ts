@@ -1,6 +1,6 @@
 export {
-  ChangeRequestsService,
-  type IChangeRequestsService,
+  DefaultChangeRequestsService,
+  type ChangeRequestsService,
 } from './services/change-requests-service';
 export { ChangeRequestEvaluationService } from './services/change-request-evaluation-service';
 export type {

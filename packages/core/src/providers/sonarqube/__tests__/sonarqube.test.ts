@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  SonarqubeMeasuresClient,
+  HttpSonarqubeMeasuresClient,
   type SonarqubeHttpClient,
   type SonarqubeHttpClientFactory,
 } from '../sonarqube-client';
@@ -12,7 +12,7 @@ const createHttpClient = vi.fn<SonarqubeHttpClientFactory>(() => httpClient);
 const logger = new MockLoggerBuilder().build();
 
 describe('SonarqubeMeasuresClient', () => {
-  let client: SonarqubeMeasuresClient;
+  let client: HttpSonarqubeMeasuresClient;
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -27,7 +27,7 @@ describe('SonarqubeMeasuresClient', () => {
       },
     });
 
-    client = new SonarqubeMeasuresClient(
+    client = new HttpSonarqubeMeasuresClient(
       'https://sonarqube.example.com',
       'sonar-token',
       'project-key',
@@ -47,7 +47,7 @@ describe('SonarqubeMeasuresClient', () => {
   });
 
   it('should initialize sonarcloud.io with query token', () => {
-    new SonarqubeMeasuresClient(
+    new HttpSonarqubeMeasuresClient(
       'https://sonarcloud.io',
       'sonar-token',
       'project-key',
@@ -664,7 +664,7 @@ describe('SonarqubeMeasuresClient', () => {
   });
 
   it('should use explicit component and depth when provided for fetchComponentTree', async () => {
-    const sonarCloudClient = new SonarqubeMeasuresClient(
+    const sonarCloudClient = new HttpSonarqubeMeasuresClient(
       'https://sonarcloud.io',
       'sonar-token',
       'project-key',
@@ -706,7 +706,7 @@ describe('SonarqubeMeasuresClient', () => {
   });
 
   it('should use depth param for sonarcloud.io component tree', async () => {
-    const sonarCloudClient = new SonarqubeMeasuresClient(
+    const sonarCloudClient = new HttpSonarqubeMeasuresClient(
       'https://sonarcloud.io',
       'sonar-token',
       'project-key',

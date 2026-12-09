@@ -24,11 +24,11 @@ import {
 import type {
   DeploymentFrequencyRow,
   DeploymentFrequencyTarget,
-  IPipelinesService,
+  PipelinesService,
   PipelineDateFields,
 } from '../service';
 
-export class PipelinesDataService implements IPipelinesService {
+export class PipelinesDataService implements PipelinesService {
   private tz: TimeZoneProvider;
 
   constructor(

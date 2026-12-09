@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import type { DatabaseSync } from 'node:sqlite';
 import type { Logger } from '@smmachine/utils';
-import type { Configuration } from '../../infrastructure';
+import type { EnvironmentConfiguration } from '../../infrastructure';
 import { applySqliteMigrations } from '../../infrastructure/sqlite-migrations';
 import { openSqliteConnection } from '../../infrastructure/sqlite-connection';
 import { RepositoryFactory } from '../../infrastructure/repository-factory';
@@ -18,7 +18,7 @@ export class CodemaatFetchSqliteRepository extends CodemaatFetchCsvRepository {
   private readonly sqliteDbPath: string;
   private readonly codeMaatRunDirectoryPattern = /^\d{4}-\d{2}-\d{2}_to_\d{4}-\d{2}-\d{2}$/;
 
-  constructor(configuration: Configuration, logger: Logger) {
+  constructor(configuration: EnvironmentConfiguration, logger: Logger) {
     super(configuration, logger);
     this.sqliteDbPath = RepositoryFactory.getSqliteDatabasePath(configuration);
   }

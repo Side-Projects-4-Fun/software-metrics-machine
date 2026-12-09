@@ -1,33 +1,33 @@
-import type { Configuration } from '../../../infrastructure';
+import type { EnvironmentConfiguration } from '../../../infrastructure';
 import type { Logger } from '@smmachine/utils';
-import type { ICodeMetricsRepository } from './repositories/codemaat-metrics-repository';
+import type { CodeMetricsRepository } from './repositories/codemaat-metrics-repository';
 import { CodeMaatMetricsSqliteRepository } from './infrastructure/codemaat-metrics-repository-sqlite';
-import type { ICodeMaatFetchRepository } from '../../../providers/codemaat/codemaat-fetch-repository';
+import type { CodeMaatFetchRepository } from '../../../providers/codemaat/codemaat-fetch-repository';
 import { CodemaatFetchSqliteRepository } from '../../../providers/codemaat/codemaat-fetch-repository-sqlite';
 
 export class CodemaatFactory {
-  static create(configuration: Configuration, logger: Logger): ICodeMetricsRepository {
+  static create(configuration: EnvironmentConfiguration, logger: Logger): CodeMetricsRepository {
     return CodemaatFactory.createReadRepository(configuration, logger);
   }
 
   static createWriteRepository(
-    configuration: Configuration,
+    configuration: EnvironmentConfiguration,
     logger: Logger
-  ): ICodeMaatFetchRepository {
+  ): CodeMaatFetchRepository {
     return CodemaatFactory.createWriteRepositoryForStorage(configuration, logger);
   }
 
   static createReadRepository(
-    configuration: Configuration,
+    configuration: EnvironmentConfiguration,
     logger: Logger
-  ): ICodeMetricsRepository {
+  ): CodeMetricsRepository {
     return new CodeMaatMetricsSqliteRepository(configuration, logger);
   }
 
   static createWriteRepositoryForStorage(
-    configuration: Configuration,
+    configuration: EnvironmentConfiguration,
     logger: Logger
-  ): ICodeMaatFetchRepository {
+  ): CodeMaatFetchRepository {
     return new CodemaatFetchSqliteRepository(configuration, logger);
   }
 }

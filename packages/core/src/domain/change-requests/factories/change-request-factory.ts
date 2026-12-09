@@ -1,7 +1,7 @@
-import type { Configuration, IRepository } from '../../../infrastructure';
+import type { EnvironmentConfiguration, Repository } from '../../../infrastructure';
 import { RepositoryFactory } from '../../../infrastructure';
 import type { TimeZoneProvider } from '../../../infrastructure/timezone-provider';
-import type { IReadChangeRequestsRepository } from '../repositories/change-requests-repository';
+import type { ReadChangeRequestsRepository } from '../repositories/change-requests-repository';
 import { ChangeRequestsSqliteRepository } from '../repositories/change-requests-repository-sqlite';
 import type {
   PullRequestCommentJsonResponse,
@@ -13,14 +13,17 @@ import type { Logger } from '@smmachine/utils';
 
 export class ChangeRequestFactory {
   static create(
-    config: Configuration,
+    config: EnvironmentConfiguration,
     _logger: Logger,
     timeZoneProvider: TimeZoneProvider
-  ): IReadChangeRequestsRepository {
+  ): ReadChangeRequestsRepository {
     return new ChangeRequestsSqliteRepository(config, timeZoneProvider);
   }
 
-  static createFilters(config: Configuration, logger: Logger): ChangeRequestFiltersRepository {
+  static createFilters(
+    config: EnvironmentConfiguration,
+    logger: Logger
+  ): ChangeRequestFiltersRepository {
     const repositories = this.createRepositories(config, logger);
     return new ChangeRequestFiltersRepository(
       repositories.changeRequestsRepository,
@@ -30,12 +33,12 @@ export class ChangeRequestFactory {
   }
 
   private static createRepositories(
-    config: Configuration,
+    config: EnvironmentConfiguration,
     logger: Logger
   ): {
-    changeRequestsRepository: IRepository<PullRequestJsonResponse>;
-    changeRequestCommentsRepository: IRepository<PullRequestCommentJsonResponse>;
-    changeRequestFilterOptionsRepository: IRepository<ChangeRequestFilterOptions>;
+    changeRequestsRepository: Repository<PullRequestJsonResponse>;
+    changeRequestCommentsRepository: Repository<PullRequestCommentJsonResponse>;
+    changeRequestFilterOptionsRepository: Repository<ChangeRequestFilterOptions>;
   } {
     const changeRequestsRepository = RepositoryFactory.create<PullRequestJsonResponse>(
       `${config.getPathFromGitProvider()}/prs.json`,

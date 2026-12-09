@@ -1,20 +1,20 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import type { PipelineRun, PipelinesRepository } from '../../..';
-import { PipelinesService } from '../../..';
+import { DefaultPipelinesService } from '../../..';
 import { PipelineJobBuilder, PipelineRunBuilder, PipelineStepBuilder } from '../../../test/domain';
 import { PipelinesRepositoryBuilder } from '../../../test/repositories/repository-builders';
 import { MockLoggerBuilder } from '../../../test/infrastructure/mock-logger-builder';
-import type { Configuration } from '../../../infrastructure';
+import type { EnvironmentConfiguration } from '../../../infrastructure';
 import { TimeZoneProvider } from '../../../infrastructure';
 import { TestConfigurationBuilder } from '../../../test/domain/configuration-builder';
 
 const logger = new MockLoggerBuilder().build();
 
 describe('PipelinesService', () => {
-  let pipelinesService: PipelinesService;
+  let pipelinesService: DefaultPipelinesService;
   let mockPipelineRepo: PipelinesRepository;
 
-  function buildDeploymentTargetConfig(): Configuration {
+  function buildDeploymentTargetConfig(): EnvironmentConfiguration {
     return new TestConfigurationBuilder()
       .withExtra('getDeploymentFrequencyTargets', () => [
         { pipeline: '.github/workflows/release.yml', job: 'deploy-production' },
@@ -100,7 +100,7 @@ describe('PipelinesService', () => {
 
     mockPipelineRepo = new PipelinesRepositoryBuilder().withPipelineRuns(runs).build();
 
-    pipelinesService = new PipelinesService(
+    pipelinesService = new DefaultPipelinesService(
       mockPipelineRepo,
       undefined,
       logger,
@@ -145,7 +145,7 @@ describe('PipelinesService', () => {
         }),
       ])
       .build();
-    pipelinesService = new PipelinesService(
+    pipelinesService = new DefaultPipelinesService(
       mockPipelineRepo,
       buildDeploymentTargetConfig(),
       logger,
@@ -188,7 +188,7 @@ describe('PipelinesService', () => {
         }),
       ])
       .build();
-    pipelinesService = new PipelinesService(
+    pipelinesService = new DefaultPipelinesService(
       mockPipelineRepo,
       buildDeploymentTargetConfig(),
       logger,
@@ -229,7 +229,7 @@ describe('PipelinesService', () => {
         }),
       ])
       .build();
-    pipelinesService = new PipelinesService(
+    pipelinesService = new DefaultPipelinesService(
       mockPipelineRepo,
       buildDeploymentTargetConfig(),
       logger,
@@ -272,7 +272,7 @@ describe('PipelinesService', () => {
           .build(),
       ])
       .build();
-    pipelinesService = new PipelinesService(
+    pipelinesService = new DefaultPipelinesService(
       mockPipelineRepo,
       undefined,
       logger,
@@ -336,7 +336,7 @@ describe('PipelinesService', () => {
       .withPipelineRuns(weekendAndWeekdayRuns)
       .build();
 
-    pipelinesService = new PipelinesService(
+    pipelinesService = new DefaultPipelinesService(
       mockPipelineRepo,
       undefined,
       logger,
@@ -408,7 +408,7 @@ describe('PipelinesService', () => {
 
     mockPipelineRepo = new PipelinesRepositoryBuilder().withPipelineRuns(deployRuns).build();
 
-    pipelinesService = new PipelinesService(
+    pipelinesService = new DefaultPipelinesService(
       mockPipelineRepo,
       {
         getDeploymentFrequencyTargets: () => [
@@ -556,7 +556,7 @@ describe('PipelinesService', () => {
       ];
 
       mockPipelineRepo = new PipelinesRepositoryBuilder().withPipelineRuns(runs).build();
-      pipelinesService = new PipelinesService(
+      pipelinesService = new DefaultPipelinesService(
         mockPipelineRepo,
         undefined,
         logger,
@@ -658,7 +658,7 @@ describe('PipelinesService', () => {
 
       mockPipelineRepo = new PipelinesRepositoryBuilder().withPipelineRuns(deployRuns).build();
 
-      pipelinesService = new PipelinesService(
+      pipelinesService = new DefaultPipelinesService(
         mockPipelineRepo,
         {
           getDeploymentFrequencyTargets: () => [
@@ -718,7 +718,7 @@ describe('PipelinesService', () => {
       ];
 
       mockPipelineRepo = new PipelinesRepositoryBuilder().withPipelineRuns(deployRuns).build();
-      pipelinesService = new PipelinesService(
+      pipelinesService = new DefaultPipelinesService(
         mockPipelineRepo,
         {
           getDeploymentFrequencyTargets: () => [
@@ -758,7 +758,7 @@ describe('PipelinesService', () => {
       ];
 
       mockPipelineRepo = new PipelinesRepositoryBuilder().withPipelineRuns(deployRuns).build();
-      pipelinesService = new PipelinesService(
+      pipelinesService = new DefaultPipelinesService(
         mockPipelineRepo,
         {
           getDeploymentFrequencyTargets: () => [
@@ -801,7 +801,7 @@ describe('PipelinesService', () => {
       ];
 
       mockPipelineRepo = new PipelinesRepositoryBuilder().withPipelineRuns(deployRuns).build();
-      pipelinesService = new PipelinesService(
+      pipelinesService = new DefaultPipelinesService(
         mockPipelineRepo,
         {
           getDeploymentFrequencyTargets: () => [
@@ -854,7 +854,7 @@ describe('PipelinesService', () => {
       ];
 
       mockPipelineRepo = new PipelinesRepositoryBuilder().withPipelineRuns(deployRuns).build();
-      pipelinesService = new PipelinesService(
+      pipelinesService = new DefaultPipelinesService(
         mockPipelineRepo,
         {
           getDeploymentFrequencyTargets: () => [
@@ -932,7 +932,7 @@ describe('PipelinesService', () => {
       mockPipelineRepo = new PipelinesRepositoryBuilder()
         .withPipelineRuns([runWithoutJobs, runWithJob])
         .build();
-      pipelinesService = new PipelinesService(
+      pipelinesService = new DefaultPipelinesService(
         mockPipelineRepo,
         undefined,
         logger,
@@ -960,7 +960,7 @@ describe('PipelinesService', () => {
       ];
 
       mockPipelineRepo = new PipelinesRepositoryBuilder().withPipelineRuns(runs).build();
-      pipelinesService = new PipelinesService(
+      pipelinesService = new DefaultPipelinesService(
         mockPipelineRepo,
         undefined,
         logger,
@@ -992,7 +992,7 @@ describe('PipelinesService', () => {
       ];
 
       mockPipelineRepo = new PipelinesRepositoryBuilder().withPipelineRuns(runs).build();
-      pipelinesService = new PipelinesService(
+      pipelinesService = new DefaultPipelinesService(
         mockPipelineRepo,
         undefined,
         logger,
@@ -1025,7 +1025,7 @@ describe('PipelinesService', () => {
         .build();
 
       mockPipelineRepo = new PipelinesRepositoryBuilder().withPipelineRuns([run]).build();
-      pipelinesService = new PipelinesService(
+      pipelinesService = new DefaultPipelinesService(
         mockPipelineRepo,
         undefined,
         logger,
@@ -1048,7 +1048,7 @@ describe('PipelinesService', () => {
       ];
 
       mockPipelineRepo = new PipelinesRepositoryBuilder().withPipelineRuns(runs).build();
-      pipelinesService = new PipelinesService(
+      pipelinesService = new DefaultPipelinesService(
         mockPipelineRepo,
         undefined,
         logger,
@@ -1076,7 +1076,7 @@ describe('PipelinesService', () => {
       ];
 
       mockPipelineRepo = new PipelinesRepositoryBuilder().withPipelineRuns(runs).build();
-      pipelinesService = new PipelinesService(
+      pipelinesService = new DefaultPipelinesService(
         mockPipelineRepo,
         undefined,
         logger,
@@ -1105,7 +1105,7 @@ describe('PipelinesService', () => {
       ];
 
       mockPipelineRepo = new PipelinesRepositoryBuilder().withPipelineRuns(runs).build();
-      pipelinesService = new PipelinesService(
+      pipelinesService = new DefaultPipelinesService(
         mockPipelineRepo,
         undefined,
         logger,
@@ -1128,7 +1128,7 @@ describe('PipelinesService', () => {
       ];
 
       mockPipelineRepo = new PipelinesRepositoryBuilder().withPipelineRuns(runs).build();
-      pipelinesService = new PipelinesService(
+      pipelinesService = new DefaultPipelinesService(
         mockPipelineRepo,
         undefined,
         logger,
@@ -1167,7 +1167,7 @@ describe('PipelinesService', () => {
       const runWithNoDate = dayRun('run-no-date', '');
 
       mockPipelineRepo = new PipelinesRepositoryBuilder().withPipelineRuns([runWithNoDate]).build();
-      pipelinesService = new PipelinesService(
+      pipelinesService = new DefaultPipelinesService(
         mockPipelineRepo,
         undefined,
         logger,
@@ -1183,7 +1183,7 @@ describe('PipelinesService', () => {
       const run = dayRun('run-1', '2025-01-01T08:00:00Z');
 
       mockPipelineRepo = new PipelinesRepositoryBuilder().withPipelineRuns([run]).build();
-      pipelinesService = new PipelinesService(
+      pipelinesService = new DefaultPipelinesService(
         mockPipelineRepo,
         undefined,
         logger,
@@ -1203,7 +1203,7 @@ describe('PipelinesService', () => {
       ];
 
       mockPipelineRepo = new PipelinesRepositoryBuilder().withPipelineRuns(runs).build();
-      pipelinesService = new PipelinesService(
+      pipelinesService = new DefaultPipelinesService(
         mockPipelineRepo,
         undefined,
         logger,
@@ -1226,7 +1226,7 @@ describe('PipelinesService', () => {
       });
 
       mockPipelineRepo = new PipelinesRepositoryBuilder().withPipelineRuns([run]).build();
-      pipelinesService = new PipelinesService(
+      pipelinesService = new DefaultPipelinesService(
         mockPipelineRepo,
         undefined,
         logger,
@@ -1285,7 +1285,7 @@ describe('PipelinesService', () => {
       ]);
 
       mockPipelineRepo = new PipelinesRepositoryBuilder().withPipelineRuns([run]).build();
-      pipelinesService = new PipelinesService(
+      pipelinesService = new DefaultPipelinesService(
         mockPipelineRepo,
         undefined,
         logger,
@@ -1312,7 +1312,7 @@ describe('PipelinesService', () => {
         .build();
 
       mockPipelineRepo = new PipelinesRepositoryBuilder().withPipelineRuns([run]).build();
-      pipelinesService = new PipelinesService(
+      pipelinesService = new DefaultPipelinesService(
         mockPipelineRepo,
         undefined,
         logger,
@@ -1349,7 +1349,7 @@ describe('PipelinesService', () => {
         .build();
 
       mockPipelineRepo = new PipelinesRepositoryBuilder().withPipelineRuns([run]).build();
-      pipelinesService = new PipelinesService(
+      pipelinesService = new DefaultPipelinesService(
         mockPipelineRepo,
         undefined,
         logger,
@@ -1371,7 +1371,7 @@ describe('PipelinesService', () => {
       ]);
 
       mockPipelineRepo = new PipelinesRepositoryBuilder().withPipelineRuns([run]).build();
-      pipelinesService = new PipelinesService(
+      pipelinesService = new DefaultPipelinesService(
         mockPipelineRepo,
         undefined,
         logger,
@@ -1400,7 +1400,7 @@ describe('PipelinesService', () => {
       ]);
 
       mockPipelineRepo = new PipelinesRepositoryBuilder().withPipelineRuns([runA, runB]).build();
-      pipelinesService = new PipelinesService(
+      pipelinesService = new DefaultPipelinesService(
         mockPipelineRepo,
         undefined,
         logger,
@@ -1470,7 +1470,7 @@ describe('PipelinesService', () => {
         .build();
 
       mockPipelineRepo = new PipelinesRepositoryBuilder().withPipelineRuns([run]).build();
-      pipelinesService = new PipelinesService(
+      pipelinesService = new DefaultPipelinesService(
         mockPipelineRepo,
         undefined,
         logger,
@@ -1507,7 +1507,7 @@ describe('PipelinesService', () => {
         .build();
 
       mockPipelineRepo = new PipelinesRepositoryBuilder().withPipelineRuns([run]).build();
-      pipelinesService = new PipelinesService(
+      pipelinesService = new DefaultPipelinesService(
         mockPipelineRepo,
         undefined,
         logger,
@@ -1529,7 +1529,7 @@ describe('PipelinesService', () => {
       ]);
 
       mockPipelineRepo = new PipelinesRepositoryBuilder().withPipelineRuns([run]).build();
-      pipelinesService = new PipelinesService(
+      pipelinesService = new DefaultPipelinesService(
         mockPipelineRepo,
         undefined,
         logger,
@@ -1560,7 +1560,7 @@ describe('PipelinesService', () => {
       mockPipelineRepo = new PipelinesRepositoryBuilder()
         .withPipelineRuns([runDay2, runDay1])
         .build();
-      pipelinesService = new PipelinesService(
+      pipelinesService = new DefaultPipelinesService(
         mockPipelineRepo,
         undefined,
         logger,
@@ -1590,7 +1590,7 @@ describe('PipelinesService', () => {
       ]);
 
       mockPipelineRepo = new PipelinesRepositoryBuilder().withPipelineRuns([run]).build();
-      pipelinesService = new PipelinesService(
+      pipelinesService = new DefaultPipelinesService(
         mockPipelineRepo,
         undefined,
         logger,
@@ -1613,7 +1613,7 @@ describe('PipelinesService', () => {
       ]);
 
       mockPipelineRepo = new PipelinesRepositoryBuilder().withPipelineRuns([run]).build();
-      pipelinesService = new PipelinesService(
+      pipelinesService = new DefaultPipelinesService(
         mockPipelineRepo,
         undefined,
         logger,
@@ -1652,7 +1652,7 @@ describe('PipelinesService', () => {
       ];
 
       mockPipelineRepo = new PipelinesRepositoryBuilder().withPipelineRuns(runs).build();
-      pipelinesService = new PipelinesService(
+      pipelinesService = new DefaultPipelinesService(
         mockPipelineRepo,
         undefined,
         logger,

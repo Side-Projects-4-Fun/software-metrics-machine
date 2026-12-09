@@ -11,7 +11,7 @@ import type {
   ChangeRequestSummaryResponse,
   ChangeRequestMetricOutlierItem,
 } from '../change-request-types';
-import type { IReadChangeRequestsRepository } from '../repositories';
+import type { ReadChangeRequestsRepository } from '../repositories';
 import type { TimeZoneProvider } from '../../../infrastructure';
 import { stopWords } from './stop-words';
 import type {
@@ -23,7 +23,8 @@ import type {
 } from '../../metric-samples';
 import { cleanMetricSamples, computeMetricSamples } from '../../metric-samples';
 
-export interface IChangeRequestsService {
+export interface ChangeRequestsService {
+  getSummary(filters?: ChangeRequestFilters): Promise<ChangeRequestSummaryResponse>;
   getMetrics(filters?: ChangeRequestFilters, method?: MetricMethod): Promise<ChangeRequestMetrics>;
   getMetricsByMonth(
     filters?: ChangeRequestFilters,
@@ -85,11 +86,11 @@ export interface IChangeRequestsService {
   >;
 }
 
-export class ChangeRequestsService implements IChangeRequestsService {
+export class DefaultChangeRequestsService implements ChangeRequestsService {
   private tz: TimeZoneProvider;
 
   constructor(
-    private changeRequestRepository: IReadChangeRequestsRepository,
+    private changeRequestRepository: ReadChangeRequestsRepository,
     timeZoneProvider: TimeZoneProvider,
     private logger: Logger
   ) {

@@ -18,7 +18,7 @@ export interface IssueCommentQueryOptions {
   endDate?: string;
 }
 
-export interface IIssuesClient {
+export interface IssuesClient {
   readonly provider: IssueProvider;
   fetchIssues(options?: IssueQueryOptions): Promise<Issue[]>;
   fetchComments(options?: IssueCommentQueryOptions): Promise<IssueComment[]>;

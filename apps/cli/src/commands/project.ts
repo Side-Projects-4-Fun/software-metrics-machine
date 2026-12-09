@@ -2,12 +2,12 @@ import * as fs from 'fs';
 import * as path from 'path';
 import inquirer, { type DistinctQuestion } from 'inquirer';
 import {
-  Configuration,
+  EnvironmentConfiguration,
   GitCloneService,
   resolveStoreDataAt,
   saveUserSettings,
-  type ISmmConfigFile,
-  type ISmmProjectConfig,
+  type SmmConfigFile,
+  type SmmProjectConfig,
 } from '@smmachine/core';
 import { Logger } from '@smmachine/utils';
 import type { Screen } from '../screen';
@@ -75,8 +75,8 @@ async function resolveStoreDataDir(
 }
 
 function loadConfigFile(dataDir: string): {
-  config: ISmmConfigFile;
-  projects: ISmmProjectConfig[];
+  config: SmmConfigFile;
+  projects: SmmProjectConfig[];
 } {
   const configPath = path.join(dataDir, CONFIG_FILE_NAME);
   if (!fs.existsSync(configPath)) {
@@ -95,13 +95,13 @@ function loadConfigFile(dataDir: string): {
     throw new Error(`smm_config.json at ${configPath} must be a JSON object.`);
   }
 
-  const config = parsed as ISmmConfigFile;
+  const config = parsed as SmmConfigFile;
   return { config, projects: Array.isArray(config.projects) ? config.projects : [] };
 }
 
 async function selectTargetProject(
-  projects: ISmmProjectConfig[]
-): Promise<{ existing: ISmmProjectConfig | undefined; existingIndex: number }> {
+  projects: SmmProjectConfig[]
+): Promise<{ existing: SmmProjectConfig | undefined; existingIndex: number }> {
   if (projects.length === 0) {
     return { existing: undefined, existingIndex: -1 };
   }
@@ -132,7 +132,7 @@ async function selectTargetProject(
 }
 
 async function askCoreQuestions(
-  existing: ISmmProjectConfig | undefined
+  existing: SmmProjectConfig | undefined
 ): Promise<ProjectCoreAnswers> {
   const questions: DistinctQuestion<ProjectCoreAnswers>[] = [
     {
@@ -187,7 +187,7 @@ async function askCoreQuestions(
 }
 
 async function askIntegrationQuestions(
-  existing: ISmmProjectConfig | undefined
+  existing: SmmProjectConfig | undefined
 ): Promise<ProjectIntegrationAnswers> {
   const hasJira = Boolean(
     existing?.jira_url || existing?.jira_email || existing?.jira_token || existing?.jira_project
@@ -262,7 +262,7 @@ async function askIntegrationQuestions(
 }
 
 async function askMiscQuestions(
-  existing: ISmmProjectConfig | undefined
+  existing: SmmProjectConfig | undefined
 ): Promise<ProjectMiscAnswers> {
   const questions: DistinctQuestion<ProjectMiscAnswers>[] = [
     {
@@ -301,9 +301,9 @@ function buildProjectConfig(
   core: ProjectCoreAnswers,
   integrations: ProjectIntegrationAnswers,
   misc: ProjectMiscAnswers,
-  existing: ISmmProjectConfig | undefined
-): ISmmProjectConfig {
-  const project: ISmmProjectConfig = {
+  existing: SmmProjectConfig | undefined
+): SmmProjectConfig {
+  const project: SmmProjectConfig = {
     ...(existing ?? {}),
     git_provider: core.git_provider,
     github_repository: core.github_repository,
@@ -371,7 +371,7 @@ function buildProjectConfig(
   return project;
 }
 
-function writeConfigFile(dataDir: string, config: ISmmConfigFile): string {
+function writeConfigFile(dataDir: string, config: SmmConfigFile): string {
   const configPath = path.join(dataDir, CONFIG_FILE_NAME);
   fs.mkdirSync(dataDir, { recursive: true });
   fs.writeFileSync(configPath, `${JSON.stringify(config, null, 2)}\n`, 'utf-8');
@@ -383,8 +383,11 @@ function deriveClonePath(dataDir: string, githubRepository: string): string {
   return path.join(dataDir, 'repos', repoSlug);
 }
 
-function buildCloneConfiguration(core: ProjectCoreAnswers, dataDir: string): Configuration {
-  return new Configuration({
+function buildCloneConfiguration(
+  core: ProjectCoreAnswers,
+  dataDir: string
+): EnvironmentConfiguration {
+  return new EnvironmentConfiguration({
     storeData: dataDir,
     gitProvider: core.git_provider,
     githubRepository: core.github_repository,
@@ -396,7 +399,7 @@ function buildCloneConfiguration(core: ProjectCoreAnswers, dataDir: string): Con
 
 async function cloneRepositoryIfNeeded(
   core: ProjectCoreAnswers,
-  existing: ISmmProjectConfig | undefined,
+  existing: SmmProjectConfig | undefined,
   dataDir: string,
   screen: Screen
 ): Promise<string | undefined> {
@@ -452,7 +455,7 @@ async function configureProject(command: SmmCommand): Promise<void> {
 
     const project = buildProjectConfig(core, integrations, misc, existing);
 
-    let nextProjects: ISmmProjectConfig[];
+    let nextProjects: SmmProjectConfig[];
     if (existingIndex === -1) {
       nextProjects = [...projects, project];
     } else {
@@ -493,7 +496,7 @@ function listProjects(command: SmmCommand): void {
     return;
   }
 
-  let projects: ISmmProjectConfig[];
+  let projects: SmmProjectConfig[];
   try {
     ({ projects } = loadConfigFile(configuredDataDir));
   } catch (error) {
@@ -534,15 +537,15 @@ type DeleteConfirmAnswers = {
   confirm: boolean;
 };
 
-function projectIdentity(project: ISmmProjectConfig): string {
+function projectIdentity(project: SmmProjectConfig): string {
   const provider = project.git_provider || 'unknown';
   const repository = project.github_repository || '(unnamed)';
   return `${provider}/${repository}`;
 }
 
 async function selectProjectToDelete(
-  projects: ISmmProjectConfig[]
-): Promise<{ existing: ISmmProjectConfig | undefined; existingIndex: number }> {
+  projects: SmmProjectConfig[]
+): Promise<{ existing: SmmProjectConfig | undefined; existingIndex: number }> {
   if (projects.length === 0) {
     return { existing: undefined, existingIndex: -1 };
   }
@@ -601,8 +604,8 @@ async function deleteProject(command: SmmCommand, options: DeleteOptions): Promi
     process.exit(1);
   }
 
-  let config: ISmmConfigFile;
-  let projects: ISmmProjectConfig[];
+  let config: SmmConfigFile;
+  let projects: SmmProjectConfig[];
   try {
     ({ config, projects } = loadConfigFile(configuredDataDir));
   } catch (error) {
@@ -620,7 +623,7 @@ async function deleteProject(command: SmmCommand, options: DeleteOptions): Promi
   }
 
   let existingIndex: number;
-  let existing: ISmmProjectConfig | undefined;
+  let existing: SmmProjectConfig | undefined;
 
   if (options.provider && options.repository) {
     existingIndex = projects.findIndex(

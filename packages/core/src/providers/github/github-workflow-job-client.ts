@@ -4,14 +4,14 @@ import type { Logger } from '@smmachine/utils';
 import type {
   GitHubWorkflowJobFilters,
   GitHubWorkflowJobResponse,
-  IGithubWorkflowJobClient,
+  GithubWorkflowJobClient,
 } from './workflow-types';
 import type { GitHubRateLimitManager } from './github-rate-limit-manager';
 import type { WorkflowJobJsonResponse } from './github-response-types';
 import { GithubClientRetriable } from './github-client-retriable';
 import { RawFiltersParser } from './raw-filters-parser';
 
-export class GithubWorkflowJobClient implements IGithubWorkflowJobClient {
+export class HttpGithubWorkflowJobClient implements GithubWorkflowJobClient {
   private axiosInstance: AxiosInstance;
   private logger: Logger;
   private readonly baseUrl = 'https://api.github.com';

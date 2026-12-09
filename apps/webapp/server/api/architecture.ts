@@ -61,8 +61,8 @@ export type ArchitectureEvaluation = {
   };
 };
 
-type ApiResult<T> = {
-  result: T;
+type ApiResult<Payload> = {
+  result: Payload;
 };
 
 export const architectureAPI = {

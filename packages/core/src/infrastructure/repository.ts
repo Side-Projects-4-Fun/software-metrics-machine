@@ -1,11 +1,11 @@
-export interface IRepository<T> {
-  save(item: T): Promise<void>;
+export interface Repository<Item> {
+  save(item: Item): Promise<void>;
 
-  saveAll(items: T[]): Promise<void>;
+  saveAll(items: Item[]): Promise<void>;
 
-  load(): Promise<T | null>;
+  load(): Promise<Item | null>;
 
-  loadAll(): Promise<T[]>;
+  loadAll(): Promise<Item[]>;
 
   delete(): Promise<void>;
 

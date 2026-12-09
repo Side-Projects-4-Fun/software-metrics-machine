@@ -1,5 +1,5 @@
 import type { Logger } from '@smmachine/utils';
-import type { IRepository, TimeZoneProvider } from '../../../infrastructure';
+import type { Repository, TimeZoneProvider } from '../../../infrastructure';
 import type {
   Commit,
   PairingIndexResult,
@@ -7,7 +7,7 @@ import type {
   PairingAuthorsStat,
 } from '../../../domain-types';
 
-export interface IPairingIndexService {
+export interface PairingIndexService {
   getPairingIndex(options?: {
     selectedAuthors?: string[];
     startDate?: string;
@@ -18,11 +18,11 @@ export interface IPairingIndexService {
   }): Promise<PairingIndexResult>;
 }
 
-export class PairingService implements IPairingIndexService {
+export class PairingService implements PairingIndexService {
   private tz: TimeZoneProvider;
 
   constructor(
-    private commitsRepository: IRepository<Commit>,
+    private commitsRepository: Repository<Commit>,
     timeZoneProvider: TimeZoneProvider,
     private logger: Logger
   ) {

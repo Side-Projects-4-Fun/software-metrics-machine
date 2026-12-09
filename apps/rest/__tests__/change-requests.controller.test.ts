@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ChangeRequestsController } from '../src/controllers/change-requests.controller';
-import type { ChangeRequestsService } from '@smmachine/core';
+import type { DefaultChangeRequestsService } from '@smmachine/core';
 
 const createMockChangeRequestsService = (
-  methods: Partial<ChangeRequestsService> = {}
-): ChangeRequestsService =>
+  methods: Partial<DefaultChangeRequestsService> = {}
+): DefaultChangeRequestsService =>
   ({
     getSummary: vi.fn(),
     getThroughTime: vi.fn(),
@@ -15,13 +15,13 @@ const createMockChangeRequestsService = (
     getCommentsByAuthor: vi.fn(),
     getFirstCommentTime: vi.fn(),
     ...methods,
-  }) as ChangeRequestsService;
+  }) as DefaultChangeRequestsService;
 
 const createMockChangeRequestFiltersRepository = () => ({
   loadOptions: vi.fn().mockResolvedValue({ authors: [], labels: [] }),
 });
 
-const createController = (changeRequestsService?: Partial<ChangeRequestsService>) => {
+const createController = (changeRequestsService?: Partial<DefaultChangeRequestsService>) => {
   const mockChangeRequestsService = createMockChangeRequestsService(changeRequestsService);
   const changeRequestFiltersRepository = createMockChangeRequestFiltersRepository();
 

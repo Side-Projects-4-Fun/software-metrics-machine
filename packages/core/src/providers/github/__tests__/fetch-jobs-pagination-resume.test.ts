@@ -10,7 +10,7 @@ import {
 import { InMemoryRepository } from '../../../test/repositories/in-memory-repository';
 import type { WorkflowJobJsonResponse, WorkflowJsonResponse } from '../github-response-types';
 import { PipelinesJobFetchRepository } from '../pipelines-job-fetch-repository';
-import type { IGithubWorkflowJobClient } from '../workflow-types';
+import type { GithubWorkflowJobClient } from '../workflow-types';
 import { MockLoggerBuilder } from '../../../test/infrastructure/mock-logger-builder';
 
 describe('Fetch jobs pipeline repository - pagination error handling and resume', () => {
@@ -32,7 +32,7 @@ describe('Fetch jobs pipeline repository - pagination error handling and resume'
   });
 
   const createRepository = (
-    githubWorkflowClient: IGithubWorkflowJobClient
+    githubWorkflowClient: GithubWorkflowJobClient
   ): PipelinesJobFetchRepository => {
     return new PipelinesJobFetchRepository(
       configuration as never,
@@ -69,7 +69,7 @@ describe('Fetch jobs pipeline repository - pagination error handling and resume'
       return Promise.resolve({ jobs: [job2], hasNext: false });
     });
 
-    const githubWorkflowClient: IGithubWorkflowJobClient = { fetchJobsPage };
+    const githubWorkflowClient: GithubWorkflowJobClient = { fetchJobsPage };
     const repository = createRepository(githubWorkflowClient);
 
     const jobs = await repository.fetchJobsWithResume([run1, run2]);
@@ -85,7 +85,7 @@ describe('Fetch jobs pipeline repository - pagination error handling and resume'
     await pipelineRunRepository.saveAll([run1]);
 
     const fetchJobsPage = vi.fn().mockRejectedValueOnce({ response: { status: 404 } });
-    const githubWorkflowClient: IGithubWorkflowJobClient = { fetchJobsPage };
+    const githubWorkflowClient: GithubWorkflowJobClient = { fetchJobsPage };
     const repository = createRepository(githubWorkflowClient);
 
     const jobs = await repository.fetchJobsWithResume([run1]);
@@ -108,7 +108,7 @@ describe('Fetch jobs pipeline repository - pagination error handling and resume'
       return Promise.resolve({ jobs: [job2], hasNext: false });
     });
 
-    const githubWorkflowClient: IGithubWorkflowJobClient = { fetchJobsPage };
+    const githubWorkflowClient: GithubWorkflowJobClient = { fetchJobsPage };
     const repository = createRepository(githubWorkflowClient);
 
     const jobs = await repository.fetchJobsWithResume([run1, run2]);
@@ -123,7 +123,7 @@ describe('Fetch jobs pipeline repository - pagination error handling and resume'
     await pipelineRunRepository.saveAll([run1]);
 
     const fetchJobsPage = vi.fn().mockRejectedValueOnce({ status: 500 });
-    const githubWorkflowClient: IGithubWorkflowJobClient = { fetchJobsPage };
+    const githubWorkflowClient: GithubWorkflowJobClient = { fetchJobsPage };
     const repository = createRepository(githubWorkflowClient);
 
     await expect(repository.fetchJobsWithResume([run1])).rejects.toEqual({ status: 500 });
@@ -134,7 +134,7 @@ describe('Fetch jobs pipeline repository - pagination error handling and resume'
     await pipelineRunRepository.saveAll([run1]);
 
     const fetchJobsPage = vi.fn().mockRejectedValueOnce(new Error('boom'));
-    const githubWorkflowClient: IGithubWorkflowJobClient = { fetchJobsPage };
+    const githubWorkflowClient: GithubWorkflowJobClient = { fetchJobsPage };
     const repository = createRepository(githubWorkflowClient);
 
     await expect(repository.fetchJobsWithResume([run1])).rejects.toThrow('boom');
@@ -154,7 +154,7 @@ describe('Fetch jobs pipeline repository - pagination error handling and resume'
       return Promise.reject({ status: 500 });
     });
 
-    const githubWorkflowClient: IGithubWorkflowJobClient = { fetchJobsPage };
+    const githubWorkflowClient: GithubWorkflowJobClient = { fetchJobsPage };
     const repository = createRepository(githubWorkflowClient);
 
     await expect(repository.fetchJobsWithResume([run1, run2])).rejects.toEqual({ status: 500 });
@@ -187,7 +187,7 @@ describe('Fetch jobs pipeline repository - resume from existing partial progress
   });
 
   const createRepository = (
-    githubWorkflowClient: IGithubWorkflowJobClient
+    githubWorkflowClient: GithubWorkflowJobClient
   ): PipelinesJobFetchRepository => {
     return new PipelinesJobFetchRepository(
       configuration as never,
@@ -228,7 +228,7 @@ describe('Fetch jobs pipeline repository - resume from existing partial progress
 
     const job2 = new PipelineGitHubJobBuilder().id('job-2').runId('run-2').name('build').build();
     const fetchJobsPage = vi.fn().mockResolvedValueOnce({ jobs: [job2], hasNext: false });
-    const githubWorkflowClient: IGithubWorkflowJobClient = { fetchJobsPage };
+    const githubWorkflowClient: GithubWorkflowJobClient = { fetchJobsPage };
     const repository = createRepository(githubWorkflowClient);
 
     const jobs = await repository.fetchJobsWithResume([run1, run2]);
@@ -250,7 +250,7 @@ describe('Fetch jobs pipeline repository - resume from existing partial progress
       .name('build')
       .build();
     const fetchJobsPage = vi.fn().mockResolvedValueOnce({ jobs: [job], hasNext: false });
-    const githubWorkflowClient: IGithubWorkflowJobClient = { fetchJobsPage };
+    const githubWorkflowClient: GithubWorkflowJobClient = { fetchJobsPage };
     const repository = createRepository(githubWorkflowClient);
 
     const jobs = await repository.fetchJobsWithResume([run1]);
@@ -276,7 +276,7 @@ describe('Fetch jobs pipeline repository - resume from existing partial progress
 
     const job2 = new PipelineGitHubJobBuilder().id('job-2').runId('run-2').name('build').build();
     const fetchJobsPage = vi.fn().mockResolvedValueOnce({ jobs: [job2], hasNext: false });
-    const githubWorkflowClient: IGithubWorkflowJobClient = { fetchJobsPage };
+    const githubWorkflowClient: GithubWorkflowJobClient = { fetchJobsPage };
     const repository = createRepository(githubWorkflowClient);
 
     const jobs = await repository.fetchJobsWithResume([run1, run2]);
@@ -317,7 +317,7 @@ describe('Fetch jobs pipeline repository - readJson malformed content', () => {
 
     await writeFile(join(tempDir, 'jobs_progress.json'), '{not valid json', 'utf-8');
 
-    const githubWorkflowClient: IGithubWorkflowJobClient = { fetchJobsPage: vi.fn() };
+    const githubWorkflowClient: GithubWorkflowJobClient = { fetchJobsPage: vi.fn() };
     const repository = new PipelinesJobFetchRepository(
       configuration as never,
       githubWorkflowClient,

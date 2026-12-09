@@ -1,7 +1,7 @@
 import { readFile } from 'fs/promises';
 import type { Logger } from '@smmachine/utils';
 import type { Issue, IssueComment } from '../../domain-types';
-import type { IIssuesClient, IssueCommentQueryOptions, IssueQueryOptions } from '../issues-client';
+import type { IssuesClient, IssueCommentQueryOptions, IssueQueryOptions } from '../issues-client';
 import { TimeZoneProvider } from '../../infrastructure/timezone-provider';
 import type { JiraCsvRecord } from './jira-csv-parser';
 import { parseJiraCsv } from './jira-csv-parser';
@@ -39,7 +39,7 @@ function isWithinWindow(value: string | undefined, start?: string, end?: string)
   return true;
 }
 
-export class JiraCsvIssuesClient implements IIssuesClient {
+export class JiraCsvIssuesClient implements IssuesClient {
   readonly provider = 'jira-csv' as const;
 
   constructor(

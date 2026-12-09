@@ -7,6 +7,7 @@ Check the diff against these rules:
 - No `@typescript-eslint/no-explicit-any` violations (`any`) — prefer `unknown` with narrowing.
 - No floating promises — every promise is `await`ed or `.catch()`ed.
 - All functions have explicit return types; derive from the called service (`Awaited<ReturnType<...>>`) rather than `unknown` or `void`.
+- Abstract types are named without Hungarian prefixes: no `I`-prefixed interfaces, and no `T`-prefixed type aliases or generic parameters (`<T>`, `<TItem>`) — use the clean role name and keep concrete classes qualified when needed.
 - `packages/core` and `packages/utils` stay CommonJS; imports use `@smmachine/core` / `@smmachine/utils`, never `src/` or `dist/` paths directly.
 - Data mutability boundary is respected: only CLI commands generate/persist data; REST, webapp, and MCP stay read-only.
 - Tests use builders (never inline mock objects), avoid loops/conditionals inside test bodies, and use `renderWithProviders()` / `userEvent` for webapp tests.

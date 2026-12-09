@@ -6,7 +6,7 @@ function hasWrappedResult(data: unknown): data is WrappedResult {
   return typeof data === 'object' && data !== null && 'result' in data;
 }
 
-export function ensureArray<T>(data: unknown): T[] {
+export function ensureArray<Value>(data: unknown): Value[] {
   if (Array.isArray(data)) {
     return data;
   }

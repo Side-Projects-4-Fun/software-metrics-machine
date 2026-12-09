@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { PipelineGitHubRunBuilder } from '../../../test/github/github-builders';
 import { InMemoryRepository } from '../../../test/repositories/in-memory-repository';
-import type { IGithubWorkflowClient } from '../../..';
+import type { GithubWorkflowClient } from '../../..';
 import type { WorkflowJsonResponse } from '../github-response-types';
 import { PipelinesFetchRepository } from '../pipelines-fetch-repository';
 import { MockLoggerBuilder } from '../../../test/infrastructure/mock-logger-builder';
@@ -15,7 +15,7 @@ describe('PipelinesFetchRepository - Fetch workflows by day', () => {
   const logger = new MockLoggerBuilder().build();
 
   const createRepository = async (
-    githubWorkflowClient: IGithubWorkflowClient
+    githubWorkflowClient: GithubWorkflowClient
   ): Promise<{ repository: PipelinesFetchRepository }> => {
     const repository = new PipelinesFetchRepository(
       configuration,
@@ -75,7 +75,7 @@ describe('PipelinesFetchRepository - Fetch workflows by day', () => {
       return Promise.resolve({ runs: [], hasNext: false });
     });
 
-    const githubWorkflowClient: IGithubWorkflowClient = {
+    const githubWorkflowClient: GithubWorkflowClient = {
       fetchWorkflows: vi.fn(),
       fetchWorkflowRunsPage,
     };
@@ -160,7 +160,7 @@ describe('PipelinesFetchRepository - Fetch workflows by day', () => {
       return Promise.resolve({ runs: [], hasNext: false });
     });
 
-    const githubWorkflowClient: IGithubWorkflowClient = {
+    const githubWorkflowClient: GithubWorkflowClient = {
       fetchWorkflows: vi.fn(),
       fetchWorkflowRunsPage,
     };
@@ -206,7 +206,7 @@ describe('PipelinesFetchRepository - Fetch workflows by day', () => {
       hasNext: false,
     });
 
-    const githubWorkflowClient: IGithubWorkflowClient = {
+    const githubWorkflowClient: GithubWorkflowClient = {
       fetchWorkflows: vi.fn(),
       fetchWorkflowRunsPage,
     };
@@ -244,7 +244,7 @@ describe('PipelinesFetchRepository - Fetch workflows by day', () => {
       hasNext: false,
     });
 
-    const githubWorkflowClient: IGithubWorkflowClient = {
+    const githubWorkflowClient: GithubWorkflowClient = {
       fetchWorkflows: vi.fn(),
       fetchWorkflowRunsPage,
     };
@@ -284,7 +284,7 @@ describe('PipelinesFetchRepository - Fetch workflows by day', () => {
       hasNext: false,
     });
 
-    const githubWorkflowClient: IGithubWorkflowClient = {
+    const githubWorkflowClient: GithubWorkflowClient = {
       fetchWorkflows: vi.fn(),
       fetchWorkflowRunsPage,
     };
@@ -337,7 +337,7 @@ describe('PipelinesFetchRepository - Fetch workflows by day', () => {
       return Promise.resolve({ runs: [], hasNext: false });
     });
 
-    const githubWorkflowClient: IGithubWorkflowClient = {
+    const githubWorkflowClient: GithubWorkflowClient = {
       fetchWorkflows: vi.fn(),
       fetchWorkflowRunsPage,
     };
@@ -407,7 +407,7 @@ describe('PipelinesFetchRepository - Fetch workflows by day', () => {
       return Promise.resolve({ runs: [], hasNext: false });
     });
 
-    const githubWorkflowClient: IGithubWorkflowClient = {
+    const githubWorkflowClient: GithubWorkflowClient = {
       fetchWorkflows: vi.fn(),
       fetchWorkflowRunsPage,
     };

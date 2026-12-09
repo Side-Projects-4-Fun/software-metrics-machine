@@ -1,4 +1,4 @@
-import type { Configuration } from '../../../infrastructure';
+import type { EnvironmentConfiguration } from '../../../infrastructure';
 import type { DetectionReport } from '../../../detectors';
 import type { PipelineRun } from '../pipeline-types';
 import type { PipelinesRepository } from '../repositories';
@@ -27,7 +27,7 @@ export class PipelinesDetectorService {
 
   constructor(
     private readonly pipelineRepository: PipelinesRepository,
-    private readonly configuration: Configuration
+    private readonly configuration: EnvironmentConfiguration
   ) {}
 
   async detectFlakyTests(

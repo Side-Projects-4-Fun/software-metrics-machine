@@ -18,11 +18,11 @@ import {
 } from '@/server/api/sonarqube';
 import SonarqubeEvaluationCard from '@/components/charts/sonarqube/SonarqubeEvaluationCard';
 
-type ResultWrapper<T> = {
-  result: T;
+type ResultWrapper<Payload> = {
+  result: Payload;
 };
 
-function unwrapResult<T>(data: T | ResultWrapper<T>): T {
+function unwrapResult<Payload>(data: Payload | ResultWrapper<Payload>): Payload {
   if (typeof data === 'object' && data !== null && 'result' in data) {
     return data.result;
   }

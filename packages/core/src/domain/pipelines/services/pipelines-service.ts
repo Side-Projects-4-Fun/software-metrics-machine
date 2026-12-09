@@ -9,7 +9,7 @@ import type {
   PipelineRun,
 } from '../pipeline-types';
 import { normalizeMatrixJobName } from '../matrix-job-name';
-import type { Configuration } from '../../..';
+import type { EnvironmentConfiguration } from '../../..';
 import type { TimeZoneProvider } from '../../../infrastructure';
 import type {
   CleanedMetricSamples,
@@ -22,16 +22,16 @@ import type { PipelinesRepository } from '../repositories';
 import type {
   DeploymentFrequencyRow,
   DeploymentFrequencyTarget,
-  IPipelinesService,
+  PipelinesService,
   PipelineDateFields,
 } from '../service';
 
-export class PipelinesService implements IPipelinesService {
+export class DefaultPipelinesService implements PipelinesService {
   private tz: TimeZoneProvider;
 
   constructor(
     private pipelineRepository: PipelinesRepository,
-    private configuration: Configuration | undefined,
+    private configuration: EnvironmentConfiguration | undefined,
     private logger: Logger,
     timeZoneProvider: TimeZoneProvider
   ) {
@@ -631,10 +631,10 @@ export class PipelinesService implements IPipelinesService {
     return targetMonday;
   }
 
-  private sortRunsByMetricDate<T extends PipelineDateFields>(
-    runs: T[],
+  private sortRunsByMetricDate<Run extends PipelineDateFields>(
+    runs: Run[],
     direction: 'asc' | 'desc'
-  ): T[] {
+  ): Run[] {
     const sortDirection = direction === 'asc' ? 1 : -1;
     return [...runs].sort(
       (a, b) =>

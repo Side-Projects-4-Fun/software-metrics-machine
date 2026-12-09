@@ -1,6 +1,10 @@
 import { BadRequestException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
-import { Configuration, PipelinesDetectorService, type PipelineRun } from '@smmachine/core';
+import {
+  EnvironmentConfiguration,
+  PipelinesDetectorService,
+  type PipelineRun,
+} from '@smmachine/core';
 import { PipelineDetectorsController } from '../src/controllers/pipeline-detectors.controller';
 
 const WORKFLOW_PATH = '.github/workflows/ci.yml';
@@ -59,7 +63,7 @@ describe('PipelineDetectorsController', () => {
       loadPipelines: vi.fn().mockResolvedValue(runs),
       loadPipelineJobs: vi.fn().mockResolvedValue([]),
     };
-    const configuration = new Configuration({
+    const configuration = new EnvironmentConfiguration({
       testTargets: [{ pipeline: WORKFLOW_PATH, job: 'test' }],
     });
     const service = new PipelinesDetectorService(pipelineRepository, configuration);

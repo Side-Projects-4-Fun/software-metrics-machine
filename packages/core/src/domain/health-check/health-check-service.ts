@@ -1,4 +1,4 @@
-import type { Configuration } from '../../infrastructure/configuration';
+import type { EnvironmentConfiguration } from '../../infrastructure/configuration';
 import { RepositoryFactory } from '../../infrastructure/repository-factory';
 import { applySqliteMigrations } from '../../infrastructure/sqlite-migrations';
 import { openSqliteConnection } from '../../infrastructure/sqlite-connection';
@@ -46,7 +46,7 @@ type DatasetDefinition = {
 
 export class HealthCheckService {
   async generateReport(
-    config: Configuration,
+    config: EnvironmentConfiguration,
     providerFilter: string,
     maxGapDays: number
   ): Promise<HealthReport> {
@@ -110,7 +110,7 @@ export class HealthCheckService {
   }
 
   private getDatasetDefinitions(
-    config: Configuration,
+    config: EnvironmentConfiguration,
     providerFilter: string
   ): DatasetDefinition[] {
     const gitDir = config.getPathFromGitProvider();
@@ -217,7 +217,7 @@ export class HealthCheckService {
 
   private async analyzeDataset(
     def: DatasetDefinition,
-    config: Configuration,
+    config: EnvironmentConfiguration,
     maxGapDays: number
   ): Promise<DatasetCheck> {
     return this.analyzeSqliteDataset(def, config, maxGapDays);
@@ -225,7 +225,7 @@ export class HealthCheckService {
 
   private async analyzeSqliteDataset(
     def: DatasetDefinition,
-    config: Configuration,
+    config: EnvironmentConfiguration,
     maxGapDays: number
   ): Promise<DatasetCheck> {
     const sqliteDbPath = RepositoryFactory.getSqliteDatabasePath(config);

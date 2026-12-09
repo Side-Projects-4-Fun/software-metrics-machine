@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { Logger } from '@smmachine/utils';
-import type { Configuration } from '../../../../infrastructure/configuration';
+import type { EnvironmentConfiguration } from '../../../../infrastructure/configuration';
 import type {
   CodeChurnResult,
   CodeMaatCodeChurnEntry,
@@ -29,7 +29,7 @@ import type {
 export class CodeMaatMetricsSqliteRepository extends CodeMaatMetricsCsvRepository {
   private readonly sqliteDbPath: string;
 
-  constructor(configuration: Configuration, logger: Logger) {
+  constructor(configuration: EnvironmentConfiguration, logger: Logger) {
     super(configuration, logger);
     this.sqliteDbPath =
       typeof configuration.getBaseDirectory === 'function'

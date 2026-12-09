@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as fs from 'fs/promises';
 import * as os from 'os';
 import * as path from 'path';
-import { Configuration } from '../../../infrastructure/configuration';
+import { EnvironmentConfiguration } from '../../../infrastructure/configuration';
 import { TimeZoneProvider } from '../../../infrastructure/timezone-provider';
 import { MockLoggerBuilder } from '../../../test/infrastructure/mock-logger-builder';
 import { GitHubIssuesClient } from '../../../providers/github/github-issues-client';
@@ -12,8 +12,8 @@ import { IssuesFactory } from '../factories/issues-factory';
 
 const logger = new MockLoggerBuilder().build();
 
-function createConfig(overrides: Partial<Configuration> = {}): Configuration {
-  return new Configuration({
+function createConfig(overrides: Partial<EnvironmentConfiguration> = {}): EnvironmentConfiguration {
+  return new EnvironmentConfiguration({
     storeData: '/tmp/smm-issues-factory',
     githubRepository: 'owner/repo',
     githubToken: 'token',
@@ -67,7 +67,7 @@ describe('IssuesFactory', () => {
       'utf8'
     );
 
-    const config = new Configuration({
+    const config = new EnvironmentConfiguration({
       storeData,
       githubRepository: 'owner/repo',
       issuesProvider: 'jira-csv',

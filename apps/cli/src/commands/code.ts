@@ -363,7 +363,7 @@ export function createCodeCommands(program: SmmCommand): void {
             screen.printLine(JSON.stringify({ authorChurn }, null, 2));
           } else {
             screen.printLine('\n=== Author Churn Metrics ===\n');
-            screen.printLine(`Authors: ${authors.join(', ')}`);
+            screen.printLine(`Authors: ${authors?.join(', ')}`);
             screen.printLine(`Records: ${authorChurn.length}`);
             for (const row of authorChurn) {
               screen.printLine(

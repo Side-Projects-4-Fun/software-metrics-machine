@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Logger } from '@smmachine/utils';
-import { ConfigurationRepository } from '@smmachine/core';
+import { FileConfigurationRepository } from '@smmachine/core';
 import type { DashboardFilters, SavedFiltersDocument } from '@smmachine/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { FiltersController } from '../src/controllers/filters.controller';
@@ -39,7 +39,7 @@ describe('FiltersController', () => {
   let tempDir: string;
 
   function createController(): FiltersController {
-    const configRepository = new ConfigurationRepository(
+    const configRepository = new FileConfigurationRepository(
       { SMM_STORE_DATA_AT: tempDir },
       undefined,
       logger

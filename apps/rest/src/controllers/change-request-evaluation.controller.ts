@@ -2,7 +2,7 @@ import { Controller, Get, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import {
   parseMetricCleaningOptions,
-  ChangeRequestsService,
+  DefaultChangeRequestsService,
   ChangeRequestEvaluationService,
 } from '@smmachine/core';
 import type { MetricCleaningOptions, ChangeRequestDashboardData } from '@smmachine/core';
@@ -47,7 +47,7 @@ function toFilters(
 export class ChangeRequestEvaluationController {
   private readonly evaluationService = new ChangeRequestEvaluationService();
 
-  constructor(private readonly changeRequestsService: ChangeRequestsService) {}
+  constructor(private readonly changeRequestsService: DefaultChangeRequestsService) {}
 
   @Get('/change-requests/evaluate')
   async evaluate(
@@ -135,10 +135,10 @@ export class ChangeRequestEvaluationController {
       }, [])
       .sort((a, b) => a.period.localeCompare(b.period));
 
-    const unwrap = <T>(wrapped: { result: T } | T): T =>
+    const unwrap = <Payload>(wrapped: { result: Payload } | Payload): Payload =>
       (wrapped && typeof wrapped === 'object' && 'result' in wrapped
         ? wrapped.result
-        : wrapped) as T;
+        : wrapped) as Payload;
 
     const dashboardData: ChangeRequestDashboardData = {
       summary: summary

@@ -2,7 +2,7 @@ import { Controller, Get, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import {
   parseMetricCleaningOptions,
-  ChangeRequestsService,
+  DefaultChangeRequestsService,
   ChangeRequestDetails,
   ChangeRequestFiltersRepository,
   ChangeRequestFilters,
@@ -25,7 +25,7 @@ import { formatDuration } from '@smmachine/utils';
 @Controller()
 export class ChangeRequestsController {
   constructor(
-    private readonly changeRequestsService: ChangeRequestsService,
+    private readonly changeRequestsService: DefaultChangeRequestsService,
     private readonly changeRequestFiltersRepository: ChangeRequestFiltersRepository
   ) {}
 

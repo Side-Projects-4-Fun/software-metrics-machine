@@ -1,12 +1,12 @@
 import type { Commit } from '../../../domain-types';
 import { PairingService } from './pairing-service';
-import type { Configuration, TimeZoneProvider } from '../../../infrastructure';
+import type { EnvironmentConfiguration, TimeZoneProvider } from '../../../infrastructure';
 import { RepositoryFactory } from '../../../infrastructure';
 import type { Logger } from '@smmachine/utils';
 
 export class PairingFactory {
   static create(
-    configuration: Configuration,
+    configuration: EnvironmentConfiguration,
     logger: Logger,
     timeZoneProvider: TimeZoneProvider
   ): PairingService {

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { PipelineGitHubRunBuilder } from '../../../test/github/github-builders';
-import { GithubWorkflowClient } from '../github-workflow-client';
+import { HttpGithubWorkflowClient } from '../github-workflow-client';
 import { GitHubRateLimitManager } from '../github-rate-limit-manager';
 import { MockLoggerBuilder } from '../../../test/infrastructure/mock-logger-builder';
 import type { WorkflowJsonResponse } from '../github-response-types';
@@ -40,7 +40,7 @@ describe('GithubWorkflowClient - Fetch workflows by day', () => {
       .build();
 
   it('should fetch workflows by day when byDay is true', async () => {
-    const client = new GithubWorkflowClient(
+    const client = new HttpGithubWorkflowClient(
       token,
       owner,
       repo,
@@ -98,7 +98,7 @@ describe('GithubWorkflowClient - Fetch workflows by day', () => {
   });
 
   it('should fetch all pages for each day before moving to next day', async () => {
-    const client = new GithubWorkflowClient(
+    const client = new HttpGithubWorkflowClient(
       token,
       owner,
       repo,
@@ -180,7 +180,7 @@ describe('GithubWorkflowClient - Fetch workflows by day', () => {
   });
 
   it('should use original behavior when byDay is false', async () => {
-    const client = new GithubWorkflowClient(
+    const client = new HttpGithubWorkflowClient(
       token,
       owner,
       repo,
@@ -220,7 +220,7 @@ describe('GithubWorkflowClient - Fetch workflows by day', () => {
   });
 
   it('should use exact datetime range when byDay is true with datetime filters', async () => {
-    const client = new GithubWorkflowClient(
+    const client = new HttpGithubWorkflowClient(
       token,
       owner,
       repo,
@@ -249,7 +249,7 @@ describe('GithubWorkflowClient - Fetch workflows by day', () => {
   });
 
   it('should use original behavior when byDay is not provided', async () => {
-    const client = new GithubWorkflowClient(
+    const client = new HttpGithubWorkflowClient(
       token,
       owner,
       repo,
@@ -285,7 +285,7 @@ describe('GithubWorkflowClient - Fetch workflows by day', () => {
   });
 
   it('should handle single day with byDay flag', async () => {
-    const client = new GithubWorkflowClient(
+    const client = new HttpGithubWorkflowClient(
       token,
       owner,
       repo,
@@ -322,7 +322,7 @@ describe('GithubWorkflowClient - Fetch workflows by day', () => {
   });
 
   it('should handle raw filters with byDay', async () => {
-    const client = new GithubWorkflowClient(
+    const client = new HttpGithubWorkflowClient(
       token,
       owner,
       repo,

@@ -1,5 +1,5 @@
 import {
-  ConfigurationRepository,
+  FileConfigurationRepository,
   METRIC_NAMESPACES,
   METRIC_VISIBILITIES,
   isMetricNamespace,
@@ -145,7 +145,7 @@ export const tools: RegisteredTool[] = [
     },
     async handler(): Promise<McpToolResult> {
       toolLogger.debug('smm_list_projects: loading project list from smm_config.json');
-      const repository = new ConfigurationRepository(
+      const repository = new FileConfigurationRepository(
         process.env,
         undefined,
         new Logger('SmmMcpServer', 'CRITICAL')
@@ -647,7 +647,7 @@ export const tools: RegisteredTool[] = [
     inputSchema: buildMetricsInputSchema('Configuration lookup filters.'),
     async handler(argumentsValue: unknown): Promise<McpToolResult> {
       const args = parseMetricsToolArguments(argumentsValue);
-      const repository = new ConfigurationRepository(
+      const repository = new FileConfigurationRepository(
         process.env,
         args.project,
         new Logger('SmmMcpServer', 'CRITICAL')

@@ -1,10 +1,10 @@
 import type { SmmCommand } from './smm-command';
 import { IssuesDetectorService } from '@smmachine/core';
-import type { IssuesRepository } from '@smmachine/core/domain/issues/issues-repository';
+import type { CachedIssuesRepository } from '@smmachine/core/domain/issues/issues-repository';
 import { IssuesFactory } from '@smmachine/core/domain/issues/factories/issues-factory';
 import { TimeZoneProvider } from '@smmachine/core/infrastructure/timezone-provider';
 
-function createIssuesRepository(command: SmmCommand): IssuesRepository {
+function createIssuesRepository(command: SmmCommand): CachedIssuesRepository {
   const config = command.getConfiguration();
   return IssuesFactory.create(
     config,

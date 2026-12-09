@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { Configuration } from '../../../infrastructure/configuration';
+import { EnvironmentConfiguration } from '../../../infrastructure/configuration';
 import {
   GitCloneService,
   GIT_CLONE_PROVIDERS,
@@ -24,8 +24,8 @@ const dependencies: GitCloneServiceDependencies = {
 
 const logger = new MockLoggerBuilder().build();
 
-function buildConfiguration(values: Partial<Configuration>): Configuration {
-  return new Configuration({
+function buildConfiguration(values: Partial<EnvironmentConfiguration>): EnvironmentConfiguration {
+  return new EnvironmentConfiguration({
     storeData: '/data/smm',
     gitProvider: 'github',
     githubRepository: 'acme/widgets',
@@ -33,7 +33,7 @@ function buildConfiguration(values: Partial<Configuration>): Configuration {
   });
 }
 
-function buildService(values: Partial<Configuration>): GitCloneService {
+function buildService(values: Partial<EnvironmentConfiguration>): GitCloneService {
   return new GitCloneService(buildConfiguration(values), logger, dependencies);
 }
 

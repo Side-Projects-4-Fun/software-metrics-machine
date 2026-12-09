@@ -3,7 +3,7 @@ import { PairingService } from '../pairing-service';
 import { CommitBuilder } from '../../../../test/domain/domain-builders';
 import { RepositoryBuilder } from '../../../../test/repositories/repository-builders';
 import type { Commit } from '../../../../domain-types';
-import type { IRepository } from '../../../../infrastructure';
+import type { Repository } from '../../../../infrastructure';
 import { TimeZoneProvider } from '../../../../infrastructure';
 import { MockLoggerBuilder } from '../../../../test/infrastructure/mock-logger-builder';
 
@@ -11,7 +11,7 @@ const logger = new MockLoggerBuilder().build();
 
 describe('PairingService', () => {
   let pairingService: PairingService;
-  let mockCommitRepo: IRepository<Commit>;
+  let mockCommitRepo: Repository<Commit>;
 
   beforeEach(() => {
     mockCommitRepo = new RepositoryBuilder<Commit>()

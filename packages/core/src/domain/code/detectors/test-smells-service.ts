@@ -5,7 +5,7 @@ import type {
   TestSmellLanguage,
 } from '../../../providers/test-smells/types';
 import type {
-  ITestSmellFetchRepository,
+  TestSmellFetchRepository,
   TestSmellFetchOptions,
 } from '../../../providers/test-smells/repositories/test-smells-fetch-repository';
 import type { TestSmellRepository } from '../../../providers/test-smells/repositories/test-smells-repository';
@@ -20,7 +20,7 @@ export class TestSmellsService {
   private readonly detector = new TestSmellsDetector();
 
   constructor(
-    private readonly fetchRepository: ITestSmellFetchRepository,
+    private readonly fetchRepository: TestSmellFetchRepository,
     private readonly readRepository: TestSmellRepository
   ) {}
 

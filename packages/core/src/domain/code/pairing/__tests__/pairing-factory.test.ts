@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { Configuration } from '../../../../infrastructure';
+import { EnvironmentConfiguration } from '../../../../infrastructure';
 import { TimeZoneProvider } from '../../../../infrastructure/timezone-provider';
 import { PairingFactory } from '../../..';
 
@@ -19,10 +19,10 @@ describe('PairingFactory', () => {
     }
   });
 
-  function createConfiguration(): Configuration {
+  function createConfiguration(): EnvironmentConfiguration {
     tempDir = mkdtempSync(join(tmpdir(), 'smm-pairing-factory-'));
 
-    return new Configuration({
+    return new EnvironmentConfiguration({
       storeData: tempDir,
       gitProvider: 'github',
       githubRepository: 'owner/repo',

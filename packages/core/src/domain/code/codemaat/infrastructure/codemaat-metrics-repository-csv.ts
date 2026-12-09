@@ -13,7 +13,7 @@ import type {
   LayeredCoupling,
   FileCoupling,
 } from '../../../../providers/codemaat/types';
-import type { Configuration } from '../../../../infrastructure/configuration';
+import type { EnvironmentConfiguration } from '../../../../infrastructure/configuration';
 import path from 'path';
 import { matchesPathPattern, normalizePatternList } from '../../../../domain/code/pattern-filters';
 import { detectCsvDelimiter, parseCsvRecords, parseCsvRows } from '../../../../infrastructure/csv';
@@ -24,15 +24,15 @@ import type {
   EntityChurnRecord,
   EntityEffortRecord,
   EntityOwnershipRecord,
-  ICodeMetricsRepository,
+  CodeMetricsRepository,
 } from '../../../../domain/code/codemaat/repositories/codemaat-metrics-repository';
 
-export class CodeMaatMetricsCsvRepository implements ICodeMetricsRepository {
+export class CodeMaatMetricsCsvRepository implements CodeMetricsRepository {
   protected logger: Logger;
   protected dataDir: string;
   private readonly codeMaatRunDirectoryPattern = /^\d{4}-\d{2}-\d{2}_to_\d{4}-\d{2}-\d{2}$/;
 
-  constructor(configuration: Configuration, logger: Logger) {
+  constructor(configuration: EnvironmentConfiguration, logger: Logger) {
     this.dataDir = configuration.getCodeMaatPath();
     this.logger = logger;
   }
@@ -556,7 +556,7 @@ export class CodeMaatMetricsCsvRepository implements ICodeMetricsRepository {
     return value.split('T')[0];
   }
 
-  protected limitRows<T>(rows: T[], top?: string | number): T[] {
+  protected limitRows<Row>(rows: Row[], top?: string | number): Row[] {
     const limit = this.resolveLimit(top, Number.POSITIVE_INFINITY);
     return rows.slice(0, limit);
   }

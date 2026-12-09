@@ -9,18 +9,18 @@ type OutlierScreen = {
   printLine(message?: string): void;
 };
 
-export type OutlierPrinter<T> = (outliers?: T[]) => void;
+export type OutlierPrinter<Item> = (outliers?: Item[]) => void;
 
 const MAX_VISIBLE_OUTLIERS = 10;
 
-export function createOutlierPrinter<T extends OutlierBounds>(
+export function createOutlierPrinter<Item extends OutlierBounds>(
   screen: OutlierScreen,
-  formatOutlier: (outlier: T) => string,
+  formatOutlier: (outlier: Item) => string,
   options: { indent?: boolean } = {}
-): OutlierPrinter<T> {
+): OutlierPrinter<Item> {
   const indentation = options.indent ? '  ' : '';
 
-  return (outliers?: T[]): void => {
+  return (outliers?: Item[]): void => {
     if (!outliers || outliers.length === 0) {
       return;
     }

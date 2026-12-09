@@ -2,11 +2,12 @@ import { Controller, Get, Query, HttpException, HttpStatus, Inject } from '@nest
 import { Logger as SmmLogger, formatDuration } from '@smmachine/utils';
 import { ApiTags, ApiOperation, ApiQuery, ApiResponse, ApiOkResponse } from '@nestjs/swagger';
 import {
-  ICodeMetricsRepository,
-  IssuesRepository,
+  CodeMetricsRepository,
+  CachedIssuesRepository,
   PairingIndexService,
-  PipelinesService,
-  ChangeRequestsService,
+  PairingService,
+  DefaultPipelinesService,
+  DefaultChangeRequestsService,
   SonarQubeService,
   type IssueProvider,
 } from '@smmachine/core';
@@ -31,12 +32,13 @@ export class MetricsController {
   private readonly logger = new SmmLogger('MetricsController', 'CRITICAL');
 
   constructor(
-    private changeRequestsService: ChangeRequestsService,
-    private pipelinesService: PipelinesService,
-    @Inject('ICodeMetricsRepository')
-    private codeMetricsRepository: ICodeMetricsRepository,
-    private issuesRepository: IssuesRepository,
+    private changeRequestsService: DefaultChangeRequestsService,
+    private pipelinesService: DefaultPipelinesService,
+    @Inject('CodeMetricsRepository')
+    private codeMetricsRepository: CodeMetricsRepository,
+    private issuesRepository: CachedIssuesRepository,
     private sonarqubeService: SonarQubeService,
+    @Inject(PairingService)
     private pairingService: PairingIndexService
   ) {}
 
@@ -251,11 +253,11 @@ export class MetricsController {
   }
 
   private async getDeploymentMetricsReport(filters?: DeploymentMetricsQueryDto): Promise<{
-    pipelineMetrics: Awaited<ReturnType<PipelinesService['getMetrics']>>;
+    pipelineMetrics: Awaited<ReturnType<DefaultPipelinesService['getMetrics']>>;
     deploymentFrequency: Awaited<
-      ReturnType<PipelinesService['getDeploymentFrequencyWithAllIntervals']>
+      ReturnType<DefaultPipelinesService['getDeploymentFrequencyWithAllIntervals']>
     >;
-    jobMetrics: Awaited<ReturnType<PipelinesService['getJobMetrics']>>;
+    jobMetrics: Awaited<ReturnType<DefaultPipelinesService['getJobMetrics']>>;
   }> {
     const pipelineMetrics = await this.pipelinesService.getMetrics(filters);
     const deploymentFrequency =
@@ -271,8 +273,8 @@ export class MetricsController {
 
   private async getCodeMetricsReport(filters?: CodeMetricsQueryDto): Promise<{
     pairingIndex: Awaited<ReturnType<PairingIndexService['getPairingIndex']>>;
-    codeChurn: Awaited<ReturnType<ICodeMetricsRepository['getCodeChurn']>>;
-    fileCoupling: Awaited<ReturnType<ICodeMetricsRepository['getFileCoupling']>>;
+    codeChurn: Awaited<ReturnType<CodeMetricsRepository['getCodeChurn']>>;
+    fileCoupling: Awaited<ReturnType<CodeMetricsRepository['getFileCoupling']>>;
   }> {
     const pairingIndex = await this.pairingService.getPairingIndex(filters);
     const codeChurn = await this.codeMetricsRepository.getCodeChurn({
@@ -293,7 +295,7 @@ export class MetricsController {
   private async getIssueMetricsReport(filters?: IssueMetricsQueryDto): Promise<{
     provider: IssueProvider;
     totalIssues: number;
-    issues: Awaited<ReturnType<IssuesRepository['getIssues']>>;
+    issues: Awaited<ReturnType<CachedIssuesRepository['getIssues']>>;
   }> {
     const issues = await this.issuesRepository.getIssues(filters);
 

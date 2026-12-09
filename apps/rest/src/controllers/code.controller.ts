@@ -1,6 +1,6 @@
 import { Controller, Get, Inject, Query } from '@nestjs/common';
 import { ApiQuery, ApiTags } from '@nestjs/swagger';
-import { BigOService, ICodeMetricsRepository, projectCodeChurnValue } from '@smmachine/core';
+import { BigOService, CodeMetricsRepository, projectCodeChurnValue } from '@smmachine/core';
 import { PairingService } from '@smmachine/core/domain/code/pairing/pairing-service';
 import type {
   BigOFileAnalysis,
@@ -26,8 +26,8 @@ import type {
 export class CodeController {
   constructor(
     private readonly pairingService: PairingService,
-    @Inject('ICodeMetricsRepository')
-    private readonly codemaat: ICodeMetricsRepository,
+    @Inject('CodeMetricsRepository')
+    private readonly codemaat: CodeMetricsRepository,
     private readonly bigOService: BigOService
   ) {}
 

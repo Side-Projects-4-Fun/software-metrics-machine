@@ -11,7 +11,7 @@ import TableSortLabel from '@mui/material/TableSortLabel';
 
 type SortDirection = 'asc' | 'desc';
 
-export interface SortableColumn<T> {
+export interface SortableColumn<Row> {
   key: string;
 
   label: string;
@@ -20,16 +20,16 @@ export interface SortableColumn<T> {
 
   sortable?: boolean;
 
-  renderCell?: (row: T) => React.ReactNode;
+  renderCell?: (row: Row) => React.ReactNode;
 
-  compare?: (a: T, b: T) => number;
+  compare?: (a: Row, b: Row) => number;
 }
 
-export interface SortableTableProps<T> {
-  columns: SortableColumn<T>[];
-  rows: T[];
+export interface SortableTableProps<Row> {
+  columns: SortableColumn<Row>[];
+  rows: Row[];
 
-  getRowKey: (row: T) => string;
+  getRowKey: (row: Row) => string;
 
   defaultSort?: { key: string; direction: SortDirection };
 }
@@ -52,7 +52,7 @@ function compareValues(a: unknown, b: unknown): number {
   return String(a).localeCompare(String(b));
 }
 
-export function SortableTable<T>({ columns, rows, getRowKey, defaultSort }: SortableTableProps<T>) {
+export function SortableTable<Row>({ columns, rows, getRowKey, defaultSort }: SortableTableProps<Row>) {
   const [sortKey, setSortKey] = useState<string | null>(defaultSort?.key ?? null);
   const [sortDirection, setSortDirection] = useState<SortDirection>(
     defaultSort?.direction ?? 'asc'
@@ -75,7 +75,7 @@ export function SortableTable<T>({ columns, rows, getRowKey, defaultSort }: Sort
     const column = columns.find((c) => c.key === sortKey);
     const comparator =
       column?.compare ??
-      ((a: T, b: T) => {
+      ((a: Row, b: Row) => {
         const aVal = (a as Record<string, unknown>)[sortKey];
         const bVal = (b as Record<string, unknown>)[sortKey];
         return compareValues(aVal, bVal);

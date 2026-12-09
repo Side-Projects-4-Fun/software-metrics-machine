@@ -1,4 +1,4 @@
-import type { IRepository } from '../../../infrastructure';
+import type { Repository } from '../../../infrastructure';
 import type { TimeZoneProvider } from '../../../infrastructure/timezone-provider';
 import type { ChangeRequestDetails, ChangeRequestFilters } from '../change-request-types';
 import type { RawFilter } from '../../../infrastructure/parse-raw-filters-repository';
@@ -13,17 +13,17 @@ import {
   normalizeChangeRequestFilterList,
 } from './change-request-mapper';
 
-export interface IReadChangeRequestsRepository {
+export interface ReadChangeRequestsRepository {
   loadChangeRequestsWithFilters(filters?: ChangeRequestFilters): Promise<ChangeRequestDetails[]>;
 }
 
 export class ChangeRequestsRepository
   extends ParseRawFiltersRepository
-  implements IReadChangeRequestsRepository
+  implements ReadChangeRequestsRepository
 {
   constructor(
-    private changeRequestsRepository: IRepository<PullRequestJsonResponse>,
-    private changeRequestCommentsRepository: IRepository<PullRequestCommentJsonResponse>,
+    private changeRequestsRepository: Repository<PullRequestJsonResponse>,
+    private changeRequestCommentsRepository: Repository<PullRequestCommentJsonResponse>,
     private timeZoneProvider: TimeZoneProvider
   ) {
     super();

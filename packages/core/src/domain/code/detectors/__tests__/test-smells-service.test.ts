@@ -5,7 +5,7 @@ import type {
   TestSmellTimestampedStore,
 } from '../../../../providers/test-smells/types';
 import { TestSmellRepository } from '../../../../providers/test-smells/repositories/test-smells-repository';
-import type { ITestSmellFetchRepository } from '../../../../providers/test-smells/repositories/test-smells-fetch-repository';
+import type { TestSmellFetchRepository } from '../../../../providers/test-smells/repositories/test-smells-fetch-repository';
 import { TestSmellsService } from '../test-smells-service';
 import {
   buildFileAnalysis,
@@ -30,7 +30,7 @@ const fetchedFiles: TestSmellFileAnalysis[] = [
 describe('TestSmellsService', () => {
   let store: InMemoryRepository<TestSmellTimestampedStore<TestSmellFileAnalysis[]>>;
   let readRepository: TestSmellRepository;
-  let fetchRepository: ITestSmellFetchRepository;
+  let fetchRepository: TestSmellFetchRepository;
   let service: TestSmellsService;
 
   beforeEach(() => {

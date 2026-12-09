@@ -1,23 +1,27 @@
 import type { Logger } from '@smmachine/utils';
 import * as path from 'path';
-import type { IRepository } from './repository';
-import type { Configuration } from './configuration';
+import type { Repository } from './repository';
+import type { EnvironmentConfiguration } from './configuration';
 import { SqliteRepository } from './sqlite-repository';
 
 export class RepositoryFactory {
-  static create<T>(filePath: string, logger: Logger, config: Configuration): IRepository<T> {
-    return new SqliteRepository<T>(
+  static create<Item>(
+    filePath: string,
+    logger: Logger,
+    config: EnvironmentConfiguration
+  ): Repository<Item> {
+    return new SqliteRepository<Item>(
       RepositoryFactory.getSqliteDatabasePath(config),
       RepositoryFactory.getSqliteNamespace(filePath, config),
       logger
     );
   }
 
-  static getSqliteDatabasePath(config: Configuration): string {
+  static getSqliteDatabasePath(config: EnvironmentConfiguration): string {
     return path.join(RepositoryFactory.resolveBaseDirectory(config), 'smm.sqlite');
   }
 
-  static getSqliteNamespace(filePath: string, config: Configuration): string {
+  static getSqliteNamespace(filePath: string, config: EnvironmentConfiguration): string {
     const baseDirectory = RepositoryFactory.resolveBaseDirectory(config);
     const relativePath = path.relative(baseDirectory, filePath);
 
@@ -26,29 +30,29 @@ export class RepositoryFactory {
       : filePath;
   }
 
-  static getPipelineRunsRepositoryPath(config: Configuration): string {
+  static getPipelineRunsRepositoryPath(config: EnvironmentConfiguration): string {
     return path.join(config.getPathFromGitProvider(), 'pipeline-runs');
   }
 
-  static getPipelineJobsRepositoryPath(config: Configuration): string {
+  static getPipelineJobsRepositoryPath(config: EnvironmentConfiguration): string {
     return path.join(config.getPathFromGitProvider(), 'pipeline-jobs');
   }
 
-  static getPipelineRunsSqliteNamespace(config: Configuration): string {
+  static getPipelineRunsSqliteNamespace(config: EnvironmentConfiguration): string {
     return RepositoryFactory.getSqliteNamespace(
       RepositoryFactory.getPipelineRunsRepositoryPath(config),
       config
     );
   }
 
-  static getPipelineJobsSqliteNamespace(config: Configuration): string {
+  static getPipelineJobsSqliteNamespace(config: EnvironmentConfiguration): string {
     return RepositoryFactory.getSqliteNamespace(
       RepositoryFactory.getPipelineJobsRepositoryPath(config),
       config
     );
   }
 
-  public static resolveBaseDirectory(config: Configuration): string {
+  public static resolveBaseDirectory(config: EnvironmentConfiguration): string {
     const asUnknownConfig = config as unknown as {
       getBaseDirectory?: () => string;
       getSonarqubePath?: () => string;

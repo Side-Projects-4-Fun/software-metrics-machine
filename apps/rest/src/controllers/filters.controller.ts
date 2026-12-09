@@ -1,8 +1,8 @@
 import { Controller, Get, Put, Body, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import {
-  Configuration,
-  ConfigurationRepository,
+  EnvironmentConfiguration,
+  FileConfigurationRepository,
   SavedFiltersStore,
   FileSystemSavedFiltersAdapter,
 } from '@smmachine/core';
@@ -12,11 +12,11 @@ import type { SavedFiltersDocument } from '@smmachine/core';
 @Controller()
 export class FiltersController {
   constructor(
-    private readonly config: Configuration,
-    private readonly configRepository: ConfigurationRepository
+    private readonly config: EnvironmentConfiguration,
+    private readonly configRepository: FileConfigurationRepository
   ) {}
 
-  private getStore(config: Configuration): SavedFiltersStore {
+  private getStore(config: EnvironmentConfiguration): SavedFiltersStore {
     const baseDir = config.getBaseDirectory();
     const adapter = new FileSystemSavedFiltersAdapter(baseDir);
     return new SavedFiltersStore(adapter);
@@ -59,7 +59,7 @@ export class FiltersController {
     return { version: 1, filters, reports };
   }
 
-  private async readDocument(config: Configuration): Promise<SavedFiltersDocument> {
+  private async readDocument(config: EnvironmentConfiguration): Promise<SavedFiltersDocument> {
     const store = this.getStore(config);
     const filters = await store.getAll();
     const reports = await store.getReports();

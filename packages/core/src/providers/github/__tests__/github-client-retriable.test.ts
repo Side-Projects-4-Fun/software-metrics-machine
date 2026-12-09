@@ -8,7 +8,7 @@ import { MockLoggerBuilder } from '../../../test/infrastructure/mock-logger-buil
  * Helper to run an operation with fake timers so retry backoffs complete
  * in milliseconds instead of waiting for real wall-clock delays.
  */
-async function runWithTimers<T>(action: () => Promise<T>): Promise<T> {
+async function runWithTimers<Result>(action: () => Promise<Result>): Promise<Result> {
   vi.useFakeTimers();
 
   try {

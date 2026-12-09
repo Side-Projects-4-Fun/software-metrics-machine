@@ -2,7 +2,7 @@ import type { AxiosInstance } from 'axios';
 import axios from 'axios';
 import type { Logger } from '@smmachine/utils';
 import type { PipelineRun } from '../../domain';
-import type { GitHubWorkflowResponse, IGithubWorkflowClient } from './workflow-types';
+import type { GitHubWorkflowResponse, GithubWorkflowClient } from './workflow-types';
 import type { WorkflowJsonResponse } from './github-response-types';
 import type { GitHubRateLimitManager } from './github-rate-limit-manager';
 import { buildCreatedFilter, toISODateString } from './github-date-utils';
@@ -13,7 +13,7 @@ function isDateOnly(value?: string): value is string {
   return Boolean(value && /^\d{4}-\d{2}-\d{2}$/.test(value));
 }
 
-export class GithubWorkflowClient implements IGithubWorkflowClient {
+export class HttpGithubWorkflowClient implements GithubWorkflowClient {
   private readonly axiosInstance: AxiosInstance;
   private readonly logger: Logger;
   private readonly baseUrl = 'https://api.github.com';

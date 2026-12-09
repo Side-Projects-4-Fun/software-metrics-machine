@@ -208,17 +208,17 @@ function readBoolean(value: unknown, fieldName: string): boolean | undefined {
   throw new Error(`${fieldName} must be a boolean`);
 }
 
-function readEnum<T extends string>(
+function readEnum<Option extends string>(
   value: unknown,
   fieldName: string,
-  allowed: readonly T[]
-): T | undefined {
+  allowed: readonly Option[]
+): Option | undefined {
   const raw = readString(value, fieldName);
   if (raw === undefined) {
     return undefined;
   }
 
-  const normalized = raw.toLowerCase() as T;
+  const normalized = raw.toLowerCase() as Option;
   if (!allowed.includes(normalized)) {
     throw new Error(`${fieldName} must be one of: ${allowed.join(', ')}`);
   }

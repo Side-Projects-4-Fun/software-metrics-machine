@@ -1,4 +1,4 @@
-import type { Configuration } from '@smmachine/core';
+import type { EnvironmentConfiguration } from '@smmachine/core';
 import {
   ArchitectureEvaluationService,
   ArchitectureService,
@@ -16,11 +16,11 @@ import {
   PipelineEvaluationService,
   PipelineFactory,
   PipelineImplementation,
-  PipelinesService,
+  DefaultPipelinesService,
   PipelinesDetectorService,
   aggregateRunsByPeriod,
   ChangeRequestEvaluationService,
-  ChangeRequestsService,
+  DefaultChangeRequestsService,
   ChangeRequestFactory,
   SavedFiltersStore,
   SonarqubeEvaluationService,
@@ -38,8 +38,8 @@ import {
   type EngineeringHealthEvaluationInput,
   type EngineeringHealthMetricCategory,
   type EngineeringHealthMetricId,
-  type ICodeMetricsRepository,
-  type IPairingIndexService,
+  type CodeMetricsRepository,
+  type PairingIndexService,
   type IssuesDependencies,
   type PipelineDashboard,
   type PipelineFilters,
@@ -53,7 +53,7 @@ import {
   type ChangeRequestFilters,
   type SonarqubeDashboardData,
   TimeZoneProvider,
-  ConfigurationRepository,
+  FileConfigurationRepository,
   CodemaatFactory,
   parseMetricCleaningOptions,
   type MetricCleaningOptions,
@@ -79,11 +79,11 @@ type MetricsReaderOptions = {
   timezone?: string;
 };
 
-async function traceOperation<T>(
+async function traceOperation<Payload>(
   operation: string,
   details: Record<string, unknown>,
-  task: () => Promise<T>
-): Promise<T> {
+  task: () => Promise<Payload>
+): Promise<Payload> {
   operationLogger.debug(`Started ${operation}`, details);
   const startedAt = Date.now();
   try {
@@ -119,17 +119,17 @@ type IssueMetricFilters = MetricFilters & {
 };
 
 type DeploymentMetricsResponse = {
-  pipelineMetrics: Awaited<ReturnType<PipelinesService['getMetrics']>>;
+  pipelineMetrics: Awaited<ReturnType<DefaultPipelinesService['getMetrics']>>;
   deploymentFrequency: Awaited<
-    ReturnType<PipelinesService['getDeploymentFrequencyWithAllIntervals']>
+    ReturnType<DefaultPipelinesService['getDeploymentFrequencyWithAllIntervals']>
   >;
-  jobMetrics: Awaited<ReturnType<PipelinesService['getJobMetrics']>>;
+  jobMetrics: Awaited<ReturnType<DefaultPipelinesService['getJobMetrics']>>;
 };
 
 type CodeMetricsResponse = {
-  pairingIndex: Awaited<ReturnType<IPairingIndexService['getPairingIndex']>>;
-  codeChurn: Awaited<ReturnType<ICodeMetricsRepository['getCodeChurn']>>;
-  fileCoupling: Awaited<ReturnType<ICodeMetricsRepository['getFileCoupling']>>;
+  pairingIndex: Awaited<ReturnType<PairingIndexService['getPairingIndex']>>;
+  codeChurn: Awaited<ReturnType<CodeMetricsRepository['getCodeChurn']>>;
+  fileCoupling: Awaited<ReturnType<CodeMetricsRepository['getFileCoupling']>>;
 };
 
 type IssueMetricsResponse = {
@@ -140,7 +140,7 @@ type IssueMetricsResponse = {
 
 type FullReportResponse = {
   timestamp: string;
-  changeRequests: Awaited<ReturnType<ChangeRequestsService['getMetrics']>>;
+  changeRequests: Awaited<ReturnType<DefaultChangeRequestsService['getMetrics']>>;
   deployment: DeploymentMetricsResponse;
   code: CodeMetricsResponse;
   issues: IssueMetricsResponse;
@@ -151,12 +151,12 @@ type FullReportResponse = {
 type DoraMetricsResponse = {
   timestamp: string;
   deploymentFrequency: Awaited<
-    ReturnType<PipelinesService['getDeploymentFrequencyWithAllIntervals']>
+    ReturnType<DefaultPipelinesService['getDeploymentFrequencyWithAllIntervals']>
   >;
   doraRating: string;
   leadTime: Awaited<ReturnType<PipelineImplementation['getLeadTime']>>;
-  pipelineMetrics: Awaited<ReturnType<PipelinesService['getMetrics']>>;
-  jobMetrics: Awaited<ReturnType<PipelinesService['getJobMetrics']>>;
+  pipelineMetrics: Awaited<ReturnType<DefaultPipelinesService['getMetrics']>>;
+  jobMetrics: Awaited<ReturnType<DefaultPipelinesService['getJobMetrics']>>;
   filters: PipelineFilters;
 };
 
@@ -185,11 +185,11 @@ type ExportArchitectureViewResponse = {
 };
 
 type ChangeRequestCommentsResponse =
-  | Awaited<ReturnType<ChangeRequestsService['getMetrics']>>
-  | Awaited<ReturnType<ChangeRequestsService['getMetricsByMonth']>>;
+  | Awaited<ReturnType<DefaultChangeRequestsService['getMetrics']>>
+  | Awaited<ReturnType<DefaultChangeRequestsService['getMetricsByMonth']>>;
 
 type CodeChurnResponse =
-  | Awaited<ReturnType<ICodeMetricsRepository['getCodeChurn']>>
+  | Awaited<ReturnType<CodeMetricsRepository['getCodeChurn']>>
   | { authorChurn: Awaited<ReturnType<CodemaatService['getAuthorChurn']>> };
 
 type SavedFiltersResponse = {
@@ -202,7 +202,7 @@ type ChangeRequestFilterOptionsResponse = Awaited<
   ReturnType<ReturnType<typeof ChangeRequestFactory.createFilters>['loadOptions']>
 >;
 
-function createLogger(configuration: Configuration, name: string): Logger {
+function createLogger(configuration: EnvironmentConfiguration, name: string): Logger {
   return new Logger(name, {
     level: (configuration.loggingLevel || 'CRITICAL') as LogLevel,
     filePath: configuration.getLogPath(),
@@ -312,11 +312,11 @@ function buildSonarqubeComponentTreeOptions(args: SonarqubeComponentTreeArgument
 }
 
 export class McpMetricsReader {
-  private readonly configuration: Configuration;
+  private readonly configuration: EnvironmentConfiguration;
   private readonly timeZoneProvider: TimeZoneProvider;
 
   constructor(options: MetricsReaderOptions = {}) {
-    const configurationRepository = new ConfigurationRepository(
+    const configurationRepository = new FileConfigurationRepository(
       process.env,
       options.project,
       new Logger('SmmMcpServer', 'CRITICAL')
@@ -328,7 +328,7 @@ export class McpMetricsReader {
     );
   }
 
-  getConfiguration(): Configuration {
+  getConfiguration(): EnvironmentConfiguration {
     return this.configuration;
   }
 
@@ -338,7 +338,7 @@ export class McpMetricsReader {
 
   async getChangeRequestMetrics(
     filters: MetricFilters
-  ): Promise<Awaited<ReturnType<ChangeRequestsService['getMetrics']>>> {
+  ): Promise<Awaited<ReturnType<DefaultChangeRequestsService['getMetrics']>>> {
     return traceOperation(
       'getChangeRequestMetrics',
       {
@@ -352,7 +352,7 @@ export class McpMetricsReader {
           createLogger(this.configuration, 'ChangeRequestsRepository'),
           this.timeZoneProvider
         );
-        const service = new ChangeRequestsService(
+        const service = new DefaultChangeRequestsService(
           repository,
           this.timeZoneProvider,
           createLogger(this.configuration, 'ChangeRequestsService')
@@ -377,7 +377,7 @@ export class McpMetricsReader {
           createLogger(this.configuration, 'PipelinesRepository'),
           this.timeZoneProvider
         );
-        const service = new PipelinesService(
+        const service = new DefaultPipelinesService(
           repositories.pipelineRepository,
           this.configuration,
           createLogger(this.configuration, 'PipelinesService'),
@@ -689,7 +689,7 @@ export class McpMetricsReader {
           cleaning,
         };
 
-        const pipelinesService = new PipelinesService(
+        const pipelinesService = new DefaultPipelinesService(
           pipelineArtifacts.pipelineRepository,
           this.configuration,
           createLogger(this.configuration, 'DoraPipelinesService'),
@@ -816,7 +816,7 @@ export class McpMetricsReader {
           createLogger(this.configuration, 'ChangeRequestsRepository'),
           this.timeZoneProvider
         );
-        const service = new ChangeRequestsService(
+        const service = new DefaultChangeRequestsService(
           repository,
           this.timeZoneProvider,
           createLogger(this.configuration, 'ChangeRequestsService')
@@ -861,10 +861,10 @@ export class McpMetricsReader {
           }, [])
           .sort((a, b) => a.period.localeCompare(b.period));
 
-        const unwrap = <T>(wrapped: { result: T } | T): T =>
+        const unwrap = <Payload>(wrapped: { result: Payload } | Payload): Payload =>
           (wrapped && typeof wrapped === 'object' && 'result' in wrapped
             ? wrapped.result
-            : wrapped) as T;
+            : wrapped) as Payload;
 
         const dashboardData: ChangeRequestDashboardData = {
           summary: summary
@@ -1385,7 +1385,7 @@ export class McpMetricsReader {
 
   async getChangeRequestSummary(
     args: ChangeRequestMetricsArguments
-  ): Promise<Awaited<ReturnType<ChangeRequestsService['getSummary']>>> {
+  ): Promise<Awaited<ReturnType<DefaultChangeRequestsService['getSummary']>>> {
     return traceOperation(
       'getChangeRequestSummary',
       {
@@ -1405,7 +1405,7 @@ export class McpMetricsReader {
 
   async getChangeRequestThroughTime(
     args: ChangeRequestMetricsArguments
-  ): Promise<Awaited<ReturnType<ChangeRequestsService['getThroughTime']>>> {
+  ): Promise<Awaited<ReturnType<DefaultChangeRequestsService['getThroughTime']>>> {
     return traceOperation(
       'getChangeRequestThroughTime',
       {
@@ -1428,7 +1428,7 @@ export class McpMetricsReader {
 
   async getChangeRequestByAuthor(
     args: ChangeRequestMetricsArguments
-  ): Promise<Awaited<ReturnType<ChangeRequestsService['getByAuthor']>>> {
+  ): Promise<Awaited<ReturnType<DefaultChangeRequestsService['getByAuthor']>>> {
     return traceOperation(
       'getChangeRequestByAuthor',
       {
@@ -1446,7 +1446,7 @@ export class McpMetricsReader {
 
   async getChangeRequestReviewTime(
     args: ChangeRequestMetricsArguments
-  ): Promise<Awaited<ReturnType<ChangeRequestsService['getReviewTime']>>> {
+  ): Promise<Awaited<ReturnType<DefaultChangeRequestsService['getReviewTime']>>> {
     return traceOperation(
       'getChangeRequestReviewTime',
       {
@@ -1471,7 +1471,7 @@ export class McpMetricsReader {
 
   async getChangeRequestOpenTime(
     args: ChangeRequestMetricsArguments
-  ): Promise<Awaited<ReturnType<ChangeRequestsService['getOpenTimeBy']>>> {
+  ): Promise<Awaited<ReturnType<DefaultChangeRequestsService['getOpenTimeBy']>>> {
     return traceOperation(
       'getChangeRequestOpenTime',
       {
@@ -1527,7 +1527,7 @@ export class McpMetricsReader {
 
   async getChangeRequestCommentsByAuthor(
     args: ChangeRequestMetricsArguments
-  ): Promise<Awaited<ReturnType<ChangeRequestsService['getCommentsByAuthor']>>> {
+  ): Promise<Awaited<ReturnType<DefaultChangeRequestsService['getCommentsByAuthor']>>> {
     return traceOperation(
       'getChangeRequestCommentsByAuthor',
       {
@@ -1545,7 +1545,7 @@ export class McpMetricsReader {
 
   async getChangeRequestFirstCommentTime(
     args: ChangeRequestMetricsArguments
-  ): Promise<Awaited<ReturnType<ChangeRequestsService['getFirstCommentTime']>>> {
+  ): Promise<Awaited<ReturnType<DefaultChangeRequestsService['getFirstCommentTime']>>> {
     return traceOperation(
       'getChangeRequestFirstCommentTime',
       {
@@ -1568,7 +1568,7 @@ export class McpMetricsReader {
 
   async getChangeRequestMetricsByMonth(
     args: ChangeRequestMetricsArguments
-  ): Promise<Awaited<ReturnType<ChangeRequestsService['getMetricsByMonth']>>> {
+  ): Promise<Awaited<ReturnType<DefaultChangeRequestsService['getMetricsByMonth']>>> {
     return traceOperation(
       'getChangeRequestMetricsByMonth',
       {
@@ -1591,7 +1591,7 @@ export class McpMetricsReader {
 
   async getChangeRequestMetricsByWeek(
     args: ChangeRequestMetricsArguments
-  ): Promise<Awaited<ReturnType<ChangeRequestsService['getMetricsByWeek']>>> {
+  ): Promise<Awaited<ReturnType<DefaultChangeRequestsService['getMetricsByWeek']>>> {
     return traceOperation(
       'getChangeRequestMetricsByWeek',
       {
@@ -1657,7 +1657,7 @@ export class McpMetricsReader {
 
   async getCodePairingIndex(
     args: CodeHistoryArguments
-  ): Promise<Awaited<ReturnType<IPairingIndexService['getPairingIndex']>>> {
+  ): Promise<Awaited<ReturnType<PairingIndexService['getPairingIndex']>>> {
     return traceOperation(
       'getCodePairingIndex',
       {
@@ -1715,7 +1715,7 @@ export class McpMetricsReader {
 
   async getCodeChurnHistory(
     args: CodeHistoryArguments
-  ): Promise<Awaited<ReturnType<ICodeMetricsRepository['getCodeChurnHistory']>>> {
+  ): Promise<Awaited<ReturnType<CodeMetricsRepository['getCodeChurnHistory']>>> {
     return traceOperation(
       'getCodeChurnHistory',
       {
@@ -1735,7 +1735,7 @@ export class McpMetricsReader {
 
   async getCodeCoupling(
     args: CodeEntityArguments
-  ): Promise<Awaited<ReturnType<ICodeMetricsRepository['getFileCoupling']>>> {
+  ): Promise<Awaited<ReturnType<CodeMetricsRepository['getFileCoupling']>>> {
     return traceOperation(
       'getCodeCoupling',
       { project: this.configuration.githubRepository },
@@ -1754,7 +1754,7 @@ export class McpMetricsReader {
 
   async getCodeCouplingHistory(
     args: CodeEntityArguments
-  ): Promise<Awaited<ReturnType<ICodeMetricsRepository['getFileCouplingHistory']>>> {
+  ): Promise<Awaited<ReturnType<CodeMetricsRepository['getFileCouplingHistory']>>> {
     return traceOperation(
       'getCodeCouplingHistory',
       { project: this.configuration.githubRepository },
@@ -1773,7 +1773,7 @@ export class McpMetricsReader {
 
   async getCodeLayeredCoupling(
     args: CodeEntityArguments
-  ): Promise<Awaited<ReturnType<ICodeMetricsRepository['getLayeredCoupling']>>> {
+  ): Promise<Awaited<ReturnType<CodeMetricsRepository['getLayeredCoupling']>>> {
     return traceOperation(
       'getCodeLayeredCoupling',
       { project: this.configuration.githubRepository },
@@ -1792,7 +1792,7 @@ export class McpMetricsReader {
 
   async getCodeLayeredCouplingHistory(
     args: CodeEntityArguments
-  ): Promise<Awaited<ReturnType<ICodeMetricsRepository['getLayeredCouplingHistory']>>> {
+  ): Promise<Awaited<ReturnType<CodeMetricsRepository['getLayeredCouplingHistory']>>> {
     return traceOperation(
       'getCodeLayeredCouplingHistory',
       { project: this.configuration.githubRepository },
@@ -1811,7 +1811,7 @@ export class McpMetricsReader {
 
   async getCodeEntityChurn(
     args: CodeEntityArguments
-  ): Promise<Awaited<ReturnType<ICodeMetricsRepository['getEntityChurn']>>> {
+  ): Promise<Awaited<ReturnType<CodeMetricsRepository['getEntityChurn']>>> {
     return traceOperation(
       'getCodeEntityChurn',
       { project: this.configuration.githubRepository },
@@ -1827,7 +1827,7 @@ export class McpMetricsReader {
 
   async getCodeEntityChurnHistory(
     args: CodeEntityArguments
-  ): Promise<Awaited<ReturnType<ICodeMetricsRepository['getEntityChurnHistory']>>> {
+  ): Promise<Awaited<ReturnType<CodeMetricsRepository['getEntityChurnHistory']>>> {
     return traceOperation(
       'getCodeEntityChurnHistory',
       { project: this.configuration.githubRepository },
@@ -1843,7 +1843,7 @@ export class McpMetricsReader {
 
   async getCodeEntityEffort(
     args: CodeEntityArguments
-  ): Promise<Awaited<ReturnType<ICodeMetricsRepository['getEntityEffort']>>> {
+  ): Promise<Awaited<ReturnType<CodeMetricsRepository['getEntityEffort']>>> {
     return traceOperation(
       'getCodeEntityEffort',
       { project: this.configuration.githubRepository },
@@ -1859,7 +1859,7 @@ export class McpMetricsReader {
 
   async getCodeEntityEffortHistory(
     args: CodeEntityArguments
-  ): Promise<Awaited<ReturnType<ICodeMetricsRepository['getEntityEffortHistory']>>> {
+  ): Promise<Awaited<ReturnType<CodeMetricsRepository['getEntityEffortHistory']>>> {
     return traceOperation(
       'getCodeEntityEffortHistory',
       { project: this.configuration.githubRepository },
@@ -1875,7 +1875,7 @@ export class McpMetricsReader {
 
   async getCodeEntityOwnership(
     args: CodeEntityArguments
-  ): Promise<Awaited<ReturnType<ICodeMetricsRepository['getEntityOwnership']>>> {
+  ): Promise<Awaited<ReturnType<CodeMetricsRepository['getEntityOwnership']>>> {
     return traceOperation(
       'getCodeEntityOwnership',
       { project: this.configuration.githubRepository, entity: args.entity },
@@ -1899,7 +1899,7 @@ export class McpMetricsReader {
 
   async getCodeEntityOwnershipHistory(
     args: CodeEntityArguments
-  ): Promise<Awaited<ReturnType<ICodeMetricsRepository['getEntityOwnershipHistory']>>> {
+  ): Promise<Awaited<ReturnType<CodeMetricsRepository['getEntityOwnershipHistory']>>> {
     return traceOperation(
       'getCodeEntityOwnershipHistory',
       { project: this.configuration.githubRepository },
@@ -2076,13 +2076,13 @@ export class McpMetricsReader {
     );
   }
 
-  private createChangeRequestsService(): ChangeRequestsService {
+  private createChangeRequestsService(): DefaultChangeRequestsService {
     const repository = ChangeRequestFactory.create(
       this.configuration,
       createLogger(this.configuration, 'ChangeRequestsRepository'),
       this.timeZoneProvider
     );
-    return new ChangeRequestsService(
+    return new DefaultChangeRequestsService(
       repository,
       this.timeZoneProvider,
       createLogger(this.configuration, 'ChangeRequestsService')

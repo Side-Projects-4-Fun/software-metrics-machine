@@ -1,5 +1,5 @@
 import type { SonarqubeComponentMeasure } from '../../..';
-import type { IRepository } from '../../../infrastructure';
+import type { Repository } from '../../../infrastructure';
 import type {
   CodeMetric,
   SonarqubeComponentTreeMeasure,
@@ -32,9 +32,9 @@ export type SonarqubeComponentTreeFilters = {
 
 export class SonarqubeRepository {
   constructor(
-    private measuresRepository: IRepository<TimestampedStore<SonarqubeComponentMeasure>>,
-    private componentTreeRepository: IRepository<TimestampedStore<SonarqubeComponentTreeMeasure[]>>,
-    private historicalMeasuresRepository?: IRepository<TimestampedStore<CodeMetric[]>>
+    private measuresRepository: Repository<TimestampedStore<SonarqubeComponentMeasure>>,
+    private componentTreeRepository: Repository<TimestampedStore<SonarqubeComponentTreeMeasure[]>>,
+    private historicalMeasuresRepository?: Repository<TimestampedStore<CodeMetric[]>>
   ) {}
 
   async loadAll(

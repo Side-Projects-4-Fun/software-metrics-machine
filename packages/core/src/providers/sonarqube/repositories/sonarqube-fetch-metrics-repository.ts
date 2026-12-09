@@ -1,12 +1,12 @@
 import type { Logger } from '@smmachine/utils';
 import type { SonarqubeComponentMeasure, SonarqubeComponentTreeMeasure, CodeMetric } from '..';
-import { type ISonarqubeMeasuresClient } from '..';
-import type { Configuration, IRepository } from '../../../infrastructure';
+import { type SonarqubeMeasuresClient } from '..';
+import type { EnvironmentConfiguration, Repository } from '../../../infrastructure';
 import { RepositoryFactory } from '../../../infrastructure';
 import type { TimestampedStore } from '../types';
 import { extractLatestData } from '../types';
 
-export interface IQualityMetricsRepository {
+export interface QualityMetricsRepository {
   fetchQualityMetrics(options?: { metrics?: string[] }): Promise<SonarqubeComponentMeasure>;
   fetchComponentTree(options?: {
     component?: string;
@@ -20,14 +20,14 @@ export interface IQualityMetricsRepository {
   }): Promise<CodeMetric[]>;
 }
 
-export class SonarqubeFetchMetricsRepository implements IQualityMetricsRepository {
-  private measuresRepository: IRepository<TimestampedStore<SonarqubeComponentMeasure>>;
-  private componentTreeRepository: IRepository<TimestampedStore<SonarqubeComponentTreeMeasure[]>>;
-  private historicalMeasuresRepository: IRepository<TimestampedStore<CodeMetric[]>>;
+export class SonarqubeFetchMetricsRepository implements QualityMetricsRepository {
+  private measuresRepository: Repository<TimestampedStore<SonarqubeComponentMeasure>>;
+  private componentTreeRepository: Repository<TimestampedStore<SonarqubeComponentTreeMeasure[]>>;
+  private historicalMeasuresRepository: Repository<TimestampedStore<CodeMetric[]>>;
 
   constructor(
-    private sonarqubeClient: ISonarqubeMeasuresClient,
-    private configuration: Configuration,
+    private sonarqubeClient: SonarqubeMeasuresClient,
+    private configuration: EnvironmentConfiguration,
     private logger: Logger
   ) {
     const cacheDir = this.configuration.getSonarqubePath();
@@ -176,17 +176,19 @@ export class SonarqubeFetchMetricsRepository implements IQualityMetricsRepositor
     return Array.from(map.values());
   }
 
-  private async appendTimestampedEntry<T>(
-    repo: IRepository<TimestampedStore<T>>,
-    data: T
+  private async appendTimestampedEntry<Payload>(
+    repo: Repository<TimestampedStore<Payload>>,
+    data: Payload
   ): Promise<void> {
     const raw = await repo.load();
-    let store: TimestampedStore<T>;
+    let store: TimestampedStore<Payload>;
 
     if (raw && Array.isArray((raw as unknown as { entries?: unknown }).entries)) {
-      store = raw as TimestampedStore<T>;
+      store = raw as TimestampedStore<Payload>;
     } else if (raw) {
-      store = { entries: [{ fetchedAt: new Date(0).toISOString(), data: raw as unknown as T }] };
+      store = {
+        entries: [{ fetchedAt: new Date(0).toISOString(), data: raw as unknown as Payload }],
+      };
     } else {
       store = { entries: [] };
     }

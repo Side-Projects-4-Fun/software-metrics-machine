@@ -6,7 +6,7 @@ import {
   normalizeMatrixJobName,
   parseMetricCleaningOptions,
   PipelinesRepository,
-  PipelinesService,
+  DefaultPipelinesService,
   PipelineFiltersRepository,
   type MetricSample,
 } from '@smmachine/core';
@@ -91,7 +91,7 @@ export class PipelinesController {
   constructor(
     @Inject('PipelinesRepository')
     private readonly pipelinesRepo: PipelinesRepository,
-    private readonly pipelinesService: PipelinesService,
+    private readonly pipelinesService: DefaultPipelinesService,
     @Inject('PipelineFiltersRepository')
     private readonly pipelineFiltersRepository: PipelineFiltersRepository
   ) {}

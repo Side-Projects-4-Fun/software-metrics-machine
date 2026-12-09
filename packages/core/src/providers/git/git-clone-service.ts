@@ -1,7 +1,7 @@
 import { execFileSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
-import type { Configuration } from '../../infrastructure';
+import type { EnvironmentConfiguration } from '../../infrastructure';
 import type { Logger } from '@smmachine/utils';
 
 export interface GitCloneResult {
@@ -15,9 +15,9 @@ export interface GitCloneResult {
 export interface GitCloneProvider {
   id: string;
 
-  resolveBaseUrl(configuration: Configuration): string;
+  resolveBaseUrl(configuration: EnvironmentConfiguration): string;
 
-  resolveToken(configuration: Configuration): string | undefined;
+  resolveToken(configuration: EnvironmentConfiguration): string | undefined;
 }
 
 const GITHUB_DEFAULT_BASE = 'https://github.com';
@@ -68,7 +68,7 @@ export class GitCloneService {
   private dependencies: GitCloneServiceDependencies;
 
   constructor(
-    private configuration: Configuration,
+    private configuration: EnvironmentConfiguration,
     private logger: Logger,
     dependencies: GitCloneServiceDependencies = defaultGitCloneServiceDependencies
   ) {

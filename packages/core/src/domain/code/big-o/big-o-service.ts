@@ -1,6 +1,6 @@
 import { promises as fs, readFileSync } from 'fs';
 import * as path from 'path';
-import type { Configuration } from '../../../infrastructure';
+import type { EnvironmentConfiguration } from '../../../infrastructure';
 import {
   createPathMatchers,
   isGlobPattern,
@@ -79,7 +79,7 @@ const CLASSIFICATION_WEIGHT: Record<BigOClassification, number> = {
 };
 
 export class BigOService {
-  constructor(private readonly configuration: Configuration) {}
+  constructor(private readonly configuration: EnvironmentConfiguration) {}
 
   async listFiles(
     options: {

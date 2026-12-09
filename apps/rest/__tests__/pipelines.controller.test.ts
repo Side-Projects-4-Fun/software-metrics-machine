@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { PipelinesController } from '../src/controllers/pipelines.controller';
-import { PipelinesService } from '@smmachine/core';
+import { DefaultPipelinesService } from '@smmachine/core';
 import { TimeZoneProvider } from '@smmachine/core/infrastructure/timezone-provider';
 import { Logger } from '@smmachine/utils';
 
@@ -9,7 +9,7 @@ describe('PipelinesController', () => {
     const pipelinesRepo = {
       loadPipelines: vi.fn().mockResolvedValue(runs),
     };
-    const pipelinesService = new PipelinesService(
+    const pipelinesService = new DefaultPipelinesService(
       pipelinesRepo as never,
       undefined,
       new Logger('test'),

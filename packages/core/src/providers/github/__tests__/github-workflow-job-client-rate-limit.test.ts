@@ -1,10 +1,10 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import axios from 'axios';
-import { GithubWorkflowJobClient } from '../github-workflow-job-client';
+import { HttpGithubWorkflowJobClient } from '../github-workflow-job-client';
 import { GitHubRateLimitManager } from '../github-rate-limit-manager';
 import { MockLoggerBuilder } from '../../../test/infrastructure/mock-logger-builder';
 
-async function runWithTimers<T>(action: () => Promise<T>): Promise<T> {
+async function runWithTimers<Result>(action: () => Promise<Result>): Promise<Result> {
   vi.useFakeTimers();
 
   try {
@@ -47,7 +47,13 @@ describe('GithubWorkflowJobClient rate limit integration', () => {
       headers: {},
     });
 
-    const client = new GithubWorkflowJobClient('token', 'owner', 'repo', rateLimitManager, logger);
+    const client = new HttpGithubWorkflowJobClient(
+      'token',
+      'owner',
+      'repo',
+      rateLimitManager,
+      logger
+    );
     const result = await client.fetchJobsPage('123', 1);
 
     expect(waitSpy).toHaveBeenCalled();
@@ -63,7 +69,13 @@ describe('GithubWorkflowJobClient rate limit integration', () => {
       headers,
     });
 
-    const client = new GithubWorkflowJobClient('token', 'owner', 'repo', rateLimitManager, logger);
+    const client = new HttpGithubWorkflowJobClient(
+      'token',
+      'owner',
+      'repo',
+      rateLimitManager,
+      logger
+    );
     await client.fetchJobsPage('123', 1);
 
     expect(headersSpy).toHaveBeenCalledWith(headers);
@@ -79,7 +91,13 @@ describe('GithubWorkflowJobClient rate limit integration', () => {
         headers: {},
       });
 
-    const client = new GithubWorkflowJobClient('token', 'owner', 'repo', rateLimitManager, logger);
+    const client = new HttpGithubWorkflowJobClient(
+      'token',
+      'owner',
+      'repo',
+      rateLimitManager,
+      logger
+    );
     const result = await runWithTimers(() => client.fetchJobsPage('123', 1));
 
     expect(waitForResetSpy).toHaveBeenCalled();
@@ -96,7 +114,13 @@ describe('GithubWorkflowJobClient rate limit integration', () => {
         headers: {},
       });
 
-    const client = new GithubWorkflowJobClient('token', 'owner', 'repo', rateLimitManager, logger);
+    const client = new HttpGithubWorkflowJobClient(
+      'token',
+      'owner',
+      'repo',
+      rateLimitManager,
+      logger
+    );
     const result = await runWithTimers(() => client.fetchJobsPage('123', 1));
 
     expect(waitForResetSpy).toHaveBeenCalled();
@@ -109,7 +133,13 @@ describe('GithubWorkflowJobClient rate limit integration', () => {
 
     mockGet.mockRejectedValue(error);
 
-    const client = new GithubWorkflowJobClient('token', 'owner', 'repo', rateLimitManager, logger);
+    const client = new HttpGithubWorkflowJobClient(
+      'token',
+      'owner',
+      'repo',
+      rateLimitManager,
+      logger
+    );
     await expect(runWithTimers(() => client.fetchJobsPage('123', 1))).rejects.toThrow();
 
     // Called 2 times (attempt 0, 1) — on attempt 2 it throws without waiting
@@ -126,7 +156,13 @@ describe('GithubWorkflowJobClient rate limit integration', () => {
 
     mockGet.mockRejectedValue(error);
 
-    const client = new GithubWorkflowJobClient('token', 'owner', 'repo', rateLimitManager, logger);
+    const client = new HttpGithubWorkflowJobClient(
+      'token',
+      'owner',
+      'repo',
+      rateLimitManager,
+      logger
+    );
     await expect(client.fetchJobsPage('123', 1)).rejects.toThrow();
 
     expect(waitForResetSpy).not.toHaveBeenCalled();
@@ -138,7 +174,13 @@ describe('GithubWorkflowJobClient rate limit integration', () => {
 
     mockGet.mockRejectedValue(error);
 
-    const client = new GithubWorkflowJobClient('token', 'owner', 'repo', rateLimitManager, logger);
+    const client = new HttpGithubWorkflowJobClient(
+      'token',
+      'owner',
+      'repo',
+      rateLimitManager,
+      logger
+    );
     await expect(client.fetchJobsPage('123', 1)).rejects.toThrow();
 
     expect(waitForResetSpy).not.toHaveBeenCalled();

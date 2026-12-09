@@ -1,4 +1,4 @@
-export { SonarqubeMeasuresClient, type ISonarqubeMeasuresClient } from './sonarqube-client';
+export { HttpSonarqubeMeasuresClient, type SonarqubeMeasuresClient } from './sonarqube-client';
 export {
   type CodeMetric,
   type SonarqubeComponentMeasure,
@@ -10,7 +10,7 @@ export {
 } from './types';
 export {
   SonarqubeFetchMetricsRepository,
-  type IQualityMetricsRepository,
+  type QualityMetricsRepository,
 } from './repositories/sonarqube-fetch-metrics-repository';
 export {
   SonarqubeLocalAnalysis,

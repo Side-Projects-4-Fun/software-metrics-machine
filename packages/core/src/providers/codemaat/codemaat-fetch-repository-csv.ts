@@ -2,17 +2,17 @@ import { execFileSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 import type { Logger } from '@smmachine/utils';
-import type { Configuration } from '../../infrastructure';
+import type { EnvironmentConfiguration } from '../../infrastructure';
 import type {
   CodemaatFetchOptions,
   CodemaatFetchResult,
   CodeMaatPersistenceResult,
-  ICodeMaatFetchRepository,
+  CodeMaatFetchRepository,
 } from './codemaat-fetch-repository';
 
-export class CodemaatFetchCsvRepository implements ICodeMaatFetchRepository {
+export class CodemaatFetchCsvRepository implements CodeMaatFetchRepository {
   constructor(
-    protected readonly configuration: Configuration,
+    protected readonly configuration: EnvironmentConfiguration,
     private readonly logger: Logger
   ) {}
 

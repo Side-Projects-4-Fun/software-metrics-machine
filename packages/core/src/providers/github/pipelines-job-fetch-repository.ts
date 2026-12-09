@@ -1,10 +1,10 @@
 import type { Logger } from '@smmachine/utils';
 import * as fs from 'fs/promises';
 import * as path from 'path';
-import type { Configuration, IRepository } from '../../infrastructure';
+import type { EnvironmentConfiguration, Repository } from '../../infrastructure';
 import { TimeZoneProvider } from '../../infrastructure/timezone-provider';
 import type { WorkflowJobJsonResponse, WorkflowJsonResponse } from './github-response-types';
-import type { IGithubWorkflowJobClient } from './workflow-types';
+import type { GithubWorkflowJobClient } from './workflow-types';
 import type { PipelineFiltersRepository } from '../../domain/pipelines/repositories/pipeline-filters-repository';
 
 interface JobsProgress {
@@ -23,10 +23,10 @@ export class PipelinesJobFetchRepository {
   private tz: TimeZoneProvider;
 
   constructor(
-    private configuration: Configuration,
-    private githubWorkflowClient: IGithubWorkflowJobClient,
-    private pipelineRunRepository: IRepository<WorkflowJsonResponse>,
-    private pipelineJobsRepository: IRepository<WorkflowJobJsonResponse>,
+    private configuration: EnvironmentConfiguration,
+    private githubWorkflowClient: GithubWorkflowJobClient,
+    private pipelineRunRepository: Repository<WorkflowJsonResponse>,
+    private pipelineJobsRepository: Repository<WorkflowJobJsonResponse>,
     private pipelineFiltersRepository: PipelineFiltersRepository | undefined,
     private logger: Logger
   ) {
@@ -331,10 +331,10 @@ export class PipelinesJobFetchRepository {
     return path.join(this.configuration.getPathFromGitProvider(), fileName);
   }
 
-  private async readJson<T>(filePath: string, fallback: T): Promise<T> {
+  private async readJson<Payload>(filePath: string, fallback: Payload): Promise<Payload> {
     try {
       const contents = await fs.readFile(filePath, 'utf-8');
-      return JSON.parse(contents) as T;
+      return JSON.parse(contents) as Payload;
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
         return fallback;

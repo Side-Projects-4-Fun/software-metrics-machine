@@ -1,21 +1,21 @@
-import type { IRepository } from '../../index';
+import type { Repository } from '../../index';
 
-export class InMemoryRepository<T> implements IRepository<T> {
-  private items: T[] = [];
+export class InMemoryRepository<Item> implements Repository<Item> {
+  private items: Item[] = [];
 
-  async save(item: T): Promise<void> {
+  async save(item: Item): Promise<void> {
     this.items = [item];
   }
 
-  async saveAll(items: T[]): Promise<void> {
+  async saveAll(items: Item[]): Promise<void> {
     this.items = [...items];
   }
 
-  async load(): Promise<T | null> {
+  async load(): Promise<Item | null> {
     return this.items.length > 0 ? this.items[0] : null;
   }
 
-  async loadAll(): Promise<T[]> {
+  async loadAll(): Promise<Item[]> {
     return [...this.items];
   }
 

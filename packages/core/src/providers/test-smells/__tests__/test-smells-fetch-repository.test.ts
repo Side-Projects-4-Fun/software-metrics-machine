@@ -2,12 +2,12 @@ import { promises as fs } from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Configuration, RepositoryFactory } from '../../../infrastructure';
+import { EnvironmentConfiguration, RepositoryFactory } from '../../../infrastructure';
 import { MockLoggerBuilder } from '../../../test/infrastructure/mock-logger-builder';
 import { TestSmellProviderRegistry } from '../test-smells-provider-factory';
-import { TestSmellFetchRepository } from '../repositories/test-smells-fetch-repository';
+import { CachedTestSmellFetchRepository } from '../repositories/test-smells-fetch-repository';
 import { TestSmellRepository } from '../repositories/test-smells-repository';
-import type { ITestSmellProvider } from '../test-smells-client';
+import type { TestSmellProvider } from '../test-smells-client';
 import type {
   TestSmellFileAnalysis,
   TestSmellFileResult,
@@ -33,8 +33,8 @@ function detectResult(): TestSmellFileResult {
 }
 
 function createProvider(
-  detectFileTestSmells: ITestSmellProvider['detectFileTestSmells']
-): ITestSmellProvider {
+  detectFileTestSmells: TestSmellProvider['detectFileTestSmells']
+): TestSmellProvider {
   return {
     provider: 'aromadr',
     targets: [JEST_TARGET],
@@ -45,7 +45,7 @@ function createProvider(
 describe('TestSmellFetchRepository', () => {
   let root: string;
   let repositoryRoot: string;
-  let configuration: Configuration;
+  let configuration: EnvironmentConfiguration;
 
   async function writeTestFile(relativePath: string): Promise<void> {
     const absolutePath = path.join(repositoryRoot, relativePath);
@@ -53,8 +53,8 @@ describe('TestSmellFetchRepository', () => {
     await fs.writeFile(absolutePath, 'it("adds numbers", () => {});', 'utf8');
   }
 
-  function createRepository(provider: ITestSmellProvider): TestSmellFetchRepository {
-    return new TestSmellFetchRepository(
+  function createRepository(provider: TestSmellProvider): CachedTestSmellFetchRepository {
+    return new CachedTestSmellFetchRepository(
       new TestSmellProviderRegistry([provider]),
       configuration,
       logger
@@ -74,7 +74,7 @@ describe('TestSmellFetchRepository', () => {
   beforeEach(async () => {
     root = await fs.mkdtemp(path.join(os.tmpdir(), 'smm-test-smells-fetch-'));
     repositoryRoot = path.join(root, 'repository');
-    configuration = new Configuration({
+    configuration = new EnvironmentConfiguration({
       storeData: root,
       gitProvider: 'github',
       githubRepository: 'owner/repo',
@@ -89,7 +89,7 @@ describe('TestSmellFetchRepository', () => {
 
   it('analyzes discovered test files and persists the normalized result', async () => {
     const detectFileTestSmells = vi
-      .fn<ITestSmellProvider['detectFileTestSmells']>()
+      .fn<TestSmellProvider['detectFileTestSmells']>()
       .mockResolvedValue(detectResult());
     const repository = createRepository(createProvider(detectFileTestSmells));
 
@@ -114,7 +114,7 @@ describe('TestSmellFetchRepository', () => {
   it('records per-file failures and continues with the remaining files', async () => {
     await writeTestFile('src/broken.spec.ts');
     const detectFileTestSmells = vi
-      .fn<ITestSmellProvider['detectFileTestSmells']>()
+      .fn<TestSmellProvider['detectFileTestSmells']>()
       .mockResolvedValueOnce(detectResult())
       .mockRejectedValueOnce(new Error('unsupported syntax'));
     const repository = createRepository(createProvider(detectFileTestSmells));
@@ -136,7 +136,7 @@ describe('TestSmellFetchRepository', () => {
   it('records an unsupported target when no provider can analyze the file', async () => {
     await writeTestFile('src/test/java/AppTest.java');
     const detectFileTestSmells = vi
-      .fn<ITestSmellProvider['detectFileTestSmells']>()
+      .fn<TestSmellProvider['detectFileTestSmells']>()
       .mockResolvedValue(detectResult());
     const repository = createRepository(createProvider(detectFileTestSmells));
 
@@ -152,7 +152,7 @@ describe('TestSmellFetchRepository', () => {
 
   it('filters discovered files by language', async () => {
     const detectFileTestSmells = vi
-      .fn<ITestSmellProvider['detectFileTestSmells']>()
+      .fn<TestSmellProvider['detectFileTestSmells']>()
       .mockResolvedValue(detectResult());
     const repository = createRepository(createProvider(detectFileTestSmells));
 
@@ -165,7 +165,7 @@ describe('TestSmellFetchRepository', () => {
   it('requires a local repository location', async () => {
     configuration.gitRepositoryLocation = '';
     const repository = createRepository(
-      createProvider(vi.fn<ITestSmellProvider['detectFileTestSmells']>())
+      createProvider(vi.fn<TestSmellProvider['detectFileTestSmells']>())
     );
 
     await expect(repository.fetchTestSmells()).rejects.toThrow(

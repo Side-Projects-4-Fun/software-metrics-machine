@@ -1,20 +1,20 @@
 import type { ArchitectureService } from '../domain/architecture';
-import type { CodemaatService, IPairingIndexService, SonarQubeService } from '../domain/code';
+import type { CodemaatService, PairingIndexService, SonarQubeService } from '../domain/code';
 import type {
   DeploymentFrequencyTarget,
-  IPipelinesService,
+  PipelinesService,
   PipelineImplementation,
 } from '../domain/pipelines';
 import type { DeploymentFrequencyService } from '../domain/pipelines/services/deployment-frequency-service';
-import type { IChangeRequestsService } from '../domain/change-requests';
+import type { ChangeRequestsService } from '../domain/change-requests';
 
 export interface EngineeringHealthDependencies {
   deploymentTargets: DeploymentFrequencyTarget[];
-  pipelinesService: IPipelinesService;
+  pipelinesService: PipelinesService;
   deploymentFrequencyService: DeploymentFrequencyService;
   pipelineImplementation: PipelineImplementation;
-  changeRequestsService: IChangeRequestsService;
-  pairingService: IPairingIndexService;
+  changeRequestsService: ChangeRequestsService;
+  pairingService: PairingIndexService;
   codemaatService: CodemaatService;
   sonarQubeService: SonarQubeService;
   architectureService: ArchitectureService;

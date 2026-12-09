@@ -1,11 +1,11 @@
 import type {
-  ICodeMetricsRepository,
+  CodeMetricsRepository,
   AuthorChurnRecord,
 } from './repositories/codemaat-metrics-repository';
 import type { CodeChurnResult, FileCoupling } from '../../../providers/codemaat/types';
 
 export class CodemaatService {
-  constructor(private metricsRepository: ICodeMetricsRepository) {}
+  constructor(private metricsRepository: CodeMetricsRepository) {}
 
   async getCodeChurn(options?: { startDate?: string; endDate?: string }): Promise<CodeChurnResult> {
     return this.metricsRepository.getCodeChurn(options);

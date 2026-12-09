@@ -18,15 +18,15 @@ import {
   ChangeRequestFiltersRepository,
   PipelinesRepository,
   PipelineFiltersRepository,
-  IssuesRepository,
+  CachedIssuesRepository,
   IssuesDetectorService,
-  SonarqubeMeasuresClient,
-  CommitTraverser,
-  ConfigurationRepository,
-  Configuration,
-  PipelinesService,
+  HttpSonarqubeMeasuresClient,
+  GitCommitTraverser,
+  FileConfigurationRepository,
+  EnvironmentConfiguration,
+  DefaultPipelinesService,
   PipelinesDetectorService,
-  ChangeRequestsService,
+  DefaultChangeRequestsService,
   ChangeRequestFactory,
   SonarQubeService,
   SonarqubeRepository,
@@ -39,7 +39,7 @@ import {
   PipelineFactory,
   PipelineImplementation,
   CodemaatFactory,
-  ICodeMetricsRepository,
+  CodeMetricsRepository,
   IssuesFactory,
   createEngineeringHealthOrchestrator,
 } from '@smmachine/core';
@@ -58,7 +58,7 @@ import { SonarqubeEvaluationController } from './controllers/sonarqube-evaluatio
 import { VersionController } from './controllers/version.controller';
 import { MetricsCatalogController } from './controllers/metrics-catalog.controller';
 
-function createLogger(config: Configuration, name: string): Logger {
+function createLogger(config: EnvironmentConfiguration, name: string): Logger {
   return new Logger(name, {
     level: config.loggingLevel,
     filePath: config.getLogPath(),
@@ -67,7 +67,7 @@ function createLogger(config: Configuration, name: string): Logger {
 }
 
 function createRequestTimeZoneProvider(
-  config: Configuration,
+  config: EnvironmentConfiguration,
   req: Record<string, unknown>
 ): TimeZoneProvider {
   const request = req as { query?: { timezone?: string } };
@@ -108,18 +108,22 @@ function createRequestTimeZoneProvider(
   ],
   providers: [
     {
-      provide: ConfigurationRepository,
-      useFactory: (): ConfigurationRepository =>
-        new ConfigurationRepository(process.env, undefined, new Logger('ConfigurationRepository')),
+      provide: FileConfigurationRepository,
+      useFactory: (): FileConfigurationRepository =>
+        new FileConfigurationRepository(
+          process.env,
+          undefined,
+          new Logger('ConfigurationRepository')
+        ),
     },
 
     {
-      provide: Configuration,
+      provide: EnvironmentConfiguration,
       scope: Scope.REQUEST,
       useFactory: (
-        configRepo: ConfigurationRepository,
+        configRepo: FileConfigurationRepository,
         req: Record<string, unknown>
-      ): Configuration => {
+      ): EnvironmentConfiguration => {
         const request = req as { query?: { project?: string }; url?: string };
         const projectName = request.query?.project as string | undefined;
         if (projectName) {
@@ -131,56 +135,61 @@ function createRequestTimeZoneProvider(
 
         return configRepo.getActiveConfiguration();
       },
-      inject: [ConfigurationRepository, REQUEST],
+      inject: [FileConfigurationRepository, REQUEST],
     },
     {
       provide: TimeZoneProvider,
       scope: Scope.REQUEST,
-      useFactory: (config: Configuration, req: Record<string, unknown>): TimeZoneProvider =>
-        createRequestTimeZoneProvider(config, req),
-      inject: [Configuration, REQUEST],
+      useFactory: (
+        config: EnvironmentConfiguration,
+        req: Record<string, unknown>
+      ): TimeZoneProvider => createRequestTimeZoneProvider(config, req),
+      inject: [EnvironmentConfiguration, REQUEST],
     },
 
     {
-      provide: IssuesRepository,
-      useFactory: (config: Configuration, timeZoneProvider: TimeZoneProvider): IssuesRepository =>
+      provide: CachedIssuesRepository,
+      useFactory: (
+        config: EnvironmentConfiguration,
+        timeZoneProvider: TimeZoneProvider
+      ): CachedIssuesRepository =>
         IssuesFactory.create(config, createLogger(config, 'IssuesRepository'), timeZoneProvider)
           .issuesRepository,
-      inject: [Configuration, TimeZoneProvider],
+      inject: [EnvironmentConfiguration, TimeZoneProvider],
     },
     {
       provide: IssuesDetectorService,
-      useFactory: (issuesRepository: IssuesRepository): IssuesDetectorService =>
+      useFactory: (issuesRepository: CachedIssuesRepository): IssuesDetectorService =>
         new IssuesDetectorService(issuesRepository),
-      inject: [IssuesRepository],
+      inject: [CachedIssuesRepository],
     },
 
     {
-      provide: SonarqubeMeasuresClient,
-      useFactory: (config: Configuration): SonarqubeMeasuresClient =>
-        new SonarqubeMeasuresClient(
+      provide: HttpSonarqubeMeasuresClient,
+      useFactory: (config: EnvironmentConfiguration): HttpSonarqubeMeasuresClient =>
+        new HttpSonarqubeMeasuresClient(
           config.sonarUrl || '',
           config.sonarToken || '',
           config.sonarProject || '',
           createLogger(config, 'SonarqubeMeasuresClient')
         ),
-      inject: [Configuration],
+      inject: [EnvironmentConfiguration],
     },
 
     {
-      provide: CommitTraverser,
-      useFactory: (config: Configuration): CommitTraverser =>
-        new CommitTraverser(
+      provide: GitCommitTraverser,
+      useFactory: (config: EnvironmentConfiguration): GitCommitTraverser =>
+        new GitCommitTraverser(
           config.gitRepositoryLocation || '.',
           createLogger(config, 'CommitTraverser')
         ),
-      inject: [Configuration],
+      inject: [EnvironmentConfiguration],
     },
 
     {
       provide: ChangeRequestsRepository,
       useFactory: (
-        config: Configuration,
+        config: EnvironmentConfiguration,
         timeZoneProvider: TimeZoneProvider
       ): ReturnType<typeof ChangeRequestFactory.create> => {
         return ChangeRequestFactory.create(
@@ -189,24 +198,24 @@ function createRequestTimeZoneProvider(
           timeZoneProvider
         );
       },
-      inject: [Configuration, TimeZoneProvider],
+      inject: [EnvironmentConfiguration, TimeZoneProvider],
     },
     {
       provide: ChangeRequestFiltersRepository,
       useFactory: (
-        config: Configuration
+        config: EnvironmentConfiguration
       ): ReturnType<typeof ChangeRequestFactory.createFilters> => {
         return ChangeRequestFactory.createFilters(
           config,
           createLogger(config, 'ChangeRequestFiltersRepository')
         );
       },
-      inject: [Configuration],
+      inject: [EnvironmentConfiguration],
     },
     {
       provide: 'PipelinesRepository',
       useFactory: (
-        config: Configuration,
+        config: EnvironmentConfiguration,
         timeZoneProvider: TimeZoneProvider
       ): PipelinesRepository => {
         return PipelineFactory.create(
@@ -215,12 +224,12 @@ function createRequestTimeZoneProvider(
           timeZoneProvider
         ).pipelineRepository;
       },
-      inject: [Configuration, TimeZoneProvider],
+      inject: [EnvironmentConfiguration, TimeZoneProvider],
     },
     {
       provide: 'PipelineFiltersRepository',
       useFactory: (
-        config: Configuration,
+        config: EnvironmentConfiguration,
         timeZoneProvider: TimeZoneProvider
       ): PipelineFiltersRepository => {
         return PipelineFactory.create(
@@ -229,40 +238,40 @@ function createRequestTimeZoneProvider(
           timeZoneProvider
         ).pipelineFiltersRepository;
       },
-      inject: [Configuration, TimeZoneProvider],
+      inject: [EnvironmentConfiguration, TimeZoneProvider],
     },
     {
-      provide: PipelinesService,
+      provide: DefaultPipelinesService,
       useFactory: (
         pipelineRepository: PipelinesRepository,
-        configuration: Configuration,
+        configuration: EnvironmentConfiguration,
         timeZoneProvider: TimeZoneProvider
-      ): PipelinesService => {
-        return new PipelinesService(
+      ): DefaultPipelinesService => {
+        return new DefaultPipelinesService(
           pipelineRepository,
           configuration,
           createLogger(configuration, 'PipelinesService'),
           timeZoneProvider
         );
       },
-      inject: ['PipelinesRepository', Configuration, TimeZoneProvider],
+      inject: ['PipelinesRepository', EnvironmentConfiguration, TimeZoneProvider],
     },
     {
       provide: PipelinesDetectorService,
       useFactory: (
         pipelineRepository: PipelinesRepository,
-        configuration: Configuration
+        configuration: EnvironmentConfiguration
       ): PipelinesDetectorService => {
         return new PipelinesDetectorService(pipelineRepository, configuration);
       },
-      inject: ['PipelinesRepository', Configuration],
+      inject: ['PipelinesRepository', EnvironmentConfiguration],
     },
     {
       provide: PipelineImplementation,
       scope: Scope.REQUEST,
       useFactory: async (
         pipelineRepository: PipelinesRepository,
-        configuration: Configuration,
+        configuration: EnvironmentConfiguration,
         timeZoneProvider: TimeZoneProvider
       ): Promise<PipelineImplementation> => {
         return new PipelineImplementation(
@@ -272,78 +281,81 @@ function createRequestTimeZoneProvider(
           timeZoneProvider
         );
       },
-      inject: ['PipelinesRepository', Configuration, TimeZoneProvider],
+      inject: ['PipelinesRepository', EnvironmentConfiguration, TimeZoneProvider],
     },
     {
-      provide: 'ICodeMetricsRepository',
-      useFactory: (config: Configuration): ICodeMetricsRepository => {
+      provide: 'CodeMetricsRepository',
+      useFactory: (config: EnvironmentConfiguration): CodeMetricsRepository => {
         return CodemaatFactory.create(config, createLogger(config, 'CodeMetricsRepository'));
       },
-      inject: [Configuration],
+      inject: [EnvironmentConfiguration],
     },
     {
       provide: SonarqubeRepository,
-      useFactory: (config: Configuration): SonarqubeRepository => {
+      useFactory: (config: EnvironmentConfiguration): SonarqubeRepository => {
         const repo = SonarqubeFactory.create(config, createLogger(config, 'SonarqubeRepository'));
         return repo;
       },
-      inject: [Configuration],
+      inject: [EnvironmentConfiguration],
     },
     {
-      provide: ChangeRequestsService,
+      provide: DefaultChangeRequestsService,
       useFactory: (
         changeRequestsRepository: ChangeRequestsRepository,
-        config: Configuration,
+        config: EnvironmentConfiguration,
         timeZoneProvider: TimeZoneProvider
-      ): ChangeRequestsService => {
-        return new ChangeRequestsService(
+      ): DefaultChangeRequestsService => {
+        return new DefaultChangeRequestsService(
           changeRequestsRepository,
           timeZoneProvider,
           createLogger(config, 'ChangeRequestsService')
         );
       },
-      inject: [ChangeRequestsRepository, Configuration, TimeZoneProvider],
+      inject: [ChangeRequestsRepository, EnvironmentConfiguration, TimeZoneProvider],
     },
     {
       provide: SonarQubeService,
       useFactory: (
         sonarqubeRepository: SonarqubeRepository,
-        config: Configuration
+        config: EnvironmentConfiguration
       ): SonarQubeService => {
         return new SonarQubeService(sonarqubeRepository, createLogger(config, 'SonarQubeService'));
       },
-      inject: [SonarqubeRepository, Configuration],
+      inject: [SonarqubeRepository, EnvironmentConfiguration],
     },
     {
       provide: PairingService,
-      useFactory: (config: Configuration, timeZoneProvider: TimeZoneProvider): PairingService => {
+      useFactory: (
+        config: EnvironmentConfiguration,
+        timeZoneProvider: TimeZoneProvider
+      ): PairingService => {
         return PairingFactory.create(
           config,
           createLogger(config, 'PairingService'),
           timeZoneProvider
         );
       },
-      inject: [Configuration, TimeZoneProvider],
+      inject: [EnvironmentConfiguration, TimeZoneProvider],
     },
     {
       provide: BigOService,
-      useFactory: (config: Configuration): BigOService => {
+      useFactory: (config: EnvironmentConfiguration): BigOService => {
         return new BigOService(config);
       },
-      inject: [Configuration],
+      inject: [EnvironmentConfiguration],
     },
     {
       provide: TestSmellsService,
-      useFactory: (config: Configuration): TestSmellsService => {
+      useFactory: (config: EnvironmentConfiguration): TestSmellsService => {
         return TestSmellsFactory.createService(config, createLogger(config, 'TestSmellsService'));
       },
-      inject: [Configuration],
+      inject: [EnvironmentConfiguration],
     },
     {
       provide: 'EngineeringHealthOrchestrator',
       scope: Scope.REQUEST,
       useFactory: (
-        configuration: Configuration,
+        configuration: EnvironmentConfiguration,
         timeZoneProvider: TimeZoneProvider
       ): ReturnType<typeof createEngineeringHealthOrchestrator> => {
         return createEngineeringHealthOrchestrator(
@@ -352,21 +364,21 @@ function createRequestTimeZoneProvider(
           timeZoneProvider
         );
       },
-      inject: [Configuration, TimeZoneProvider],
+      inject: [EnvironmentConfiguration, TimeZoneProvider],
     },
     {
       provide: ArchitectureService,
       scope: Scope.REQUEST,
-      useFactory: (config: Configuration): ArchitectureService => {
+      useFactory: (config: EnvironmentConfiguration): ArchitectureService => {
         return new ArchitectureService(config, createLogger(config, 'ArchitectureService'));
       },
-      inject: [Configuration],
+      inject: [EnvironmentConfiguration],
     },
     {
       provide: DeploymentFrequencyService,
       useFactory: (
         pipelineRepository: PipelinesRepository,
-        config: Configuration,
+        config: EnvironmentConfiguration,
         timeZoneProvider: TimeZoneProvider
       ): DeploymentFrequencyService => {
         return new DeploymentFrequencyService(
@@ -376,10 +388,10 @@ function createRequestTimeZoneProvider(
           timeZoneProvider
         );
       },
-      inject: ['PipelinesRepository', Configuration, TimeZoneProvider],
+      inject: ['PipelinesRepository', EnvironmentConfiguration, TimeZoneProvider],
     },
   ],
-  exports: [Configuration, ConfigurationRepository],
+  exports: [EnvironmentConfiguration, FileConfigurationRepository],
 })
 export class MetricsModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {

@@ -1,12 +1,12 @@
 import { Controller, Get } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { Configuration } from '@smmachine/core';
+import { EnvironmentConfiguration } from '@smmachine/core';
 import { ConfigurationResponse } from '../dtos';
 
 @ApiTags('Configuration')
 @Controller()
 export class ConfigurationController {
-  constructor(private readonly config: Configuration) {}
+  constructor(private readonly config: EnvironmentConfiguration) {}
 
   @Get('/configuration')
   configuration(): ConfigurationResponse {

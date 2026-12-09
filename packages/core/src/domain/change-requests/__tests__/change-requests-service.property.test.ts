@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { ChangeRequestsService } from '..';
+import { DefaultChangeRequestsService } from '..';
 import type { ChangeRequestDetails } from '../change-request-types';
 import { ChangeRequestBuilder } from '../../../test/domain/domain-builders';
 import { ReadChangeRequestsRepositoryBuilder } from '../../../test/repositories/repository-builders';
@@ -68,10 +68,10 @@ function toChangeRequest(model: CrModel, index: number): ChangeRequestDetails {
   return builder.build();
 }
 
-function buildService(models: CrModel[]): ChangeRequestsService {
+function buildService(models: CrModel[]): DefaultChangeRequestsService {
   const changeRequests = models.map(toChangeRequest);
   const repo = new ReadChangeRequestsRepositoryBuilder().withChangeRequests(changeRequests).build();
-  return new ChangeRequestsService(repo, new TimeZoneProvider('UTC'), logger);
+  return new DefaultChangeRequestsService(repo, new TimeZoneProvider('UTC'), logger);
 }
 
 function round2(value: number): number {

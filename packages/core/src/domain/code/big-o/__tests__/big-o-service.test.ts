@@ -2,7 +2,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import path from 'path';
 import { describe, expect, it } from 'vitest';
-import { Configuration, BigOService } from '../../../../';
+import { EnvironmentConfiguration, BigOService } from '../../../../';
 
 describe('BigOService', () => {
   function createRepository(files: Record<string, string>): {
@@ -21,7 +21,7 @@ describe('BigOService', () => {
 
     return {
       root,
-      service: new BigOService(new Configuration({ gitRepositoryLocation: root })),
+      service: new BigOService(new EnvironmentConfiguration({ gitRepositoryLocation: root })),
       cleanup: (): void => rmSync(root, { recursive: true, force: true }),
     };
   }

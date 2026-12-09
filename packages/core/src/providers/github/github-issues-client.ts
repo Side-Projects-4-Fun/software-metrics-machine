@@ -2,7 +2,7 @@ import type { AxiosInstance } from 'axios';
 import axios from 'axios';
 import type { Logger } from '@smmachine/utils';
 import type { Issue, IssueComment } from '../../domain-types';
-import type { IIssuesClient, IssueCommentQueryOptions, IssueQueryOptions } from '../issues-client';
+import type { IssuesClient, IssueCommentQueryOptions, IssueQueryOptions } from '../issues-client';
 import type {
   GitHubIssueCommentJsonResponse,
   GitHubIssueJsonResponse,
@@ -58,7 +58,7 @@ function extractIssueNumber(value: string): string | undefined {
   return match ? match[1] : undefined;
 }
 
-export class GitHubIssuesClient implements IIssuesClient {
+export class GitHubIssuesClient implements IssuesClient {
   readonly provider = 'github' as const;
   private readonly axiosInstance: AxiosInstance;
   private readonly retriableClient: GithubClientRetriable;

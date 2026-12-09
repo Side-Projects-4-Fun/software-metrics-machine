@@ -68,13 +68,13 @@ const CATEGORY_METADATA: Record<
   },
 };
 
-type ResultWrapper<T> = {
-  result: T;
+type ResultWrapper<Payload> = {
+  result: Payload;
 };
 
 type HealthEvaluation = EngineeringHealthEvaluation['evaluations'][number];
 
-function unwrapResult<T>(data: T | ResultWrapper<T>): T {
+function unwrapResult<Payload>(data: Payload | ResultWrapper<Payload>): Payload {
   if (typeof data === 'object' && data !== null && 'result' in data) {
     return data.result;
   }

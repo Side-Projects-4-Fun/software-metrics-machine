@@ -3,7 +3,7 @@ import type {
   PipelineFilterOptionsQuery,
   PipelineFiltersRepository,
 } from '..';
-import type { IRepository } from '../../../infrastructure';
+import type { Repository } from '../../../infrastructure';
 import type {
   WorkflowJobJsonResponse,
   WorkflowJsonResponse,
@@ -11,9 +11,9 @@ import type {
 
 export class CachedPipelineFiltersRepository implements PipelineFiltersRepository {
   constructor(
-    private pipelineRunRepository: IRepository<WorkflowJsonResponse>,
-    private pipelineJobsRepository: IRepository<WorkflowJobJsonResponse>,
-    private pipelineFilterOptionsRepository: IRepository<PipelineFilterOptions>
+    private pipelineRunRepository: Repository<WorkflowJsonResponse>,
+    private pipelineJobsRepository: Repository<WorkflowJobJsonResponse>,
+    private pipelineFilterOptionsRepository: Repository<PipelineFilterOptions>
   ) {}
 
   async loadOptions(query: PipelineFilterOptionsQuery = {}): Promise<PipelineFilterOptions> {

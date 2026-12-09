@@ -4,39 +4,39 @@ import type { Logger } from '@smmachine/utils';
 import type {
   ConfigurableDeploymentFrequencyTarget,
   ConfigurableTestTarget,
-  IConfiguration,
-  ISmmConfigFile,
-  ISmmProjectConfig,
+  Configuration,
+  SmmConfigFile,
+  SmmProjectConfig,
   JsonObject,
   JsonValue,
 } from './configuration';
-import { Configuration } from './configuration';
+import { EnvironmentConfiguration } from './configuration';
 import { resolveStoreDataAt } from './user-settings';
 
-export interface IConfigurationRepository {
-  getActiveConfiguration(): Configuration;
+export interface ConfigurationRepository {
+  getActiveConfiguration(): EnvironmentConfiguration;
 
-  fromProjectConfig(projectConfig: ISmmProjectConfig): Configuration;
+  fromProjectConfig(projectConfig: SmmProjectConfig): EnvironmentConfiguration;
 
-  getAllProjects(): ISmmProjectConfig[];
+  getAllProjects(): SmmProjectConfig[];
 
   getAllProjectNames(): string[];
 
-  getProjectByRepository(repository: string): ISmmProjectConfig | undefined;
+  getProjectByRepository(repository: string): SmmProjectConfig | undefined;
 
-  getProjectByName(name: string): ISmmProjectConfig | undefined;
+  getProjectByName(name: string): SmmProjectConfig | undefined;
 
-  getProjectByIndex(index: number): ISmmProjectConfig | undefined;
+  getProjectByIndex(index: number): SmmProjectConfig | undefined;
 
   getDefaultGithubToken(): string | undefined;
 
   save(): void;
 }
 
-export class ConfigurationRepository implements IConfigurationRepository {
-  private configuration: Configuration;
-  private projects: ISmmProjectConfig[];
-  private rawConfig: ISmmConfigFile;
+export class FileConfigurationRepository implements ConfigurationRepository {
+  private configuration: EnvironmentConfiguration;
+  private projects: SmmProjectConfig[];
+  private rawConfig: SmmConfigFile;
   private activeProjectIndex: number;
   private configPath: string;
   private env: Record<string, string | undefined>;
@@ -74,20 +74,23 @@ export class ConfigurationRepository implements IConfigurationRepository {
     }
   }
 
-  getActiveConfiguration(): Configuration {
+  getActiveConfiguration(): EnvironmentConfiguration {
     return this.configuration;
   }
 
-  fromProjectConfig(projectConfig: ISmmProjectConfig): Configuration {
+  fromProjectConfig(projectConfig: SmmProjectConfig): EnvironmentConfiguration {
     return this.buildConfiguration(projectConfig);
   }
 
-  private fromRootConfig(configData: JsonObject, projectName?: string): Configuration {
+  private fromRootConfig(configData: JsonObject, projectName?: string): EnvironmentConfiguration {
     return this.buildConfiguration(configData, projectName);
   }
 
-  private buildConfiguration(configData: JsonObject, projectName?: string): Configuration {
-    const config = new Configuration();
+  private buildConfiguration(
+    configData: JsonObject,
+    projectName?: string
+  ): EnvironmentConfiguration {
+    const config = new EnvironmentConfiguration();
     const repository = this.getString(configData, 'github_repository') || projectName;
 
     config.gitProvider =
@@ -130,7 +133,7 @@ export class ConfigurationRepository implements IConfigurationRepository {
       logLevel = 'CRITICAL';
     }
 
-    config.loggingLevel = logLevel as IConfiguration['loggingLevel'];
+    config.loggingLevel = logLevel as Configuration['loggingLevel'];
 
     config.jiraUrl =
       this.getString(configData, 'jira_url') || this.getProjectEnv(repository, 'JIRA_URL');
@@ -183,7 +186,7 @@ export class ConfigurationRepository implements IConfigurationRepository {
     return config;
   }
 
-  getAllProjects(): ISmmProjectConfig[] {
+  getAllProjects(): SmmProjectConfig[] {
     return this.projects;
   }
 
@@ -191,15 +194,15 @@ export class ConfigurationRepository implements IConfigurationRepository {
     return this.projects.map((p) => p.github_repository || '').filter(Boolean);
   }
 
-  getProjectByRepository(repository: string): ISmmProjectConfig | undefined {
+  getProjectByRepository(repository: string): SmmProjectConfig | undefined {
     return this.projects.find((p) => p.github_repository === repository);
   }
 
-  getProjectByName(name: string): ISmmProjectConfig | undefined {
+  getProjectByName(name: string): SmmProjectConfig | undefined {
     return this.getProjectByRepository(name);
   }
 
-  getProjectByIndex(index: number): ISmmProjectConfig | undefined {
+  getProjectByIndex(index: number): SmmProjectConfig | undefined {
     if (index < 0 || index >= this.projects.length) {
       return undefined;
     }
@@ -244,7 +247,7 @@ export class ConfigurationRepository implements IConfigurationRepository {
   save(): void {
     const rawConfig = this.loadRawConfig();
 
-    const projectUpdate: Partial<ISmmProjectConfig> = {
+    const projectUpdate: Partial<SmmProjectConfig> = {
       sonar_local_runner_token: this.configuration.sonarLocalRunnerToken,
     };
 
@@ -258,7 +261,7 @@ export class ConfigurationRepository implements IConfigurationRepository {
     this.logger?.debug(`Configuration saved to file: ${this.configPath}`);
   }
 
-  private loadRawConfig(): ISmmConfigFile {
+  private loadRawConfig(): SmmConfigFile {
     if (!fs.existsSync(this.configPath)) {
       return {};
     }
@@ -274,7 +277,7 @@ export class ConfigurationRepository implements IConfigurationRepository {
 
     this.validateConfig(parsed, this.configPath);
 
-    return parsed as ISmmConfigFile;
+    return parsed as SmmConfigFile;
   }
 
   private validateConfig(data: unknown, configPath: string): void {
@@ -395,7 +398,7 @@ export class ConfigurationRepository implements IConfigurationRepository {
     }
   }
 
-  private extractProjects(): ISmmProjectConfig[] {
+  private extractProjects(): SmmProjectConfig[] {
     if (Array.isArray(this.rawConfig.projects)) {
       return this.rawConfig.projects;
     }

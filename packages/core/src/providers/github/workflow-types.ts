@@ -6,7 +6,7 @@ export type GitHubWorkflowResponse = { runs: WorkflowJsonResponse[]; hasNext: bo
 export type GitHubWorkflowJobFilters = { rawFilters?: string };
 export type GitHubWorkflowJobResponse = { jobs: WorkflowJobJsonResponse[]; hasNext: boolean };
 
-export interface IGithubWorkflowClient {
+export interface GithubWorkflowClient {
   fetchWorkflows(options?: GitHubWorkflowFilters): Promise<PipelineRun[]>;
 
   fetchWorkflowRunsPage(
@@ -16,7 +16,7 @@ export interface IGithubWorkflowClient {
   ): Promise<GitHubWorkflowResponse>;
 }
 
-export interface IGithubWorkflowJobClient {
+export interface GithubWorkflowJobClient {
   fetchJobsPage(
     runId: string,
     page: number,

@@ -1,20 +1,20 @@
 import type { Logger } from '@smmachine/utils';
-import type { Configuration } from '../../infrastructure';
+import type { EnvironmentConfiguration } from '../../infrastructure';
 import { AromaDrTestSmellProvider } from '../aromadr/aromadr-provider';
-import type { ITestSmellProvider } from './test-smells-client';
+import type { TestSmellProvider } from './test-smells-client';
 import type { TestSmellFramework, TestSmellLanguage, TestSmellTarget } from './types';
 
 export class TestSmellProviderRegistry {
-  constructor(private readonly providers: readonly ITestSmellProvider[]) {}
+  constructor(private readonly providers: readonly TestSmellProvider[]) {}
 
-  findAll(): readonly ITestSmellProvider[] {
+  findAll(): readonly TestSmellProvider[] {
     return this.providers;
   }
 
   findForTarget(
     language: TestSmellLanguage,
     framework: TestSmellFramework
-  ): ITestSmellProvider | undefined {
+  ): TestSmellProvider | undefined {
     return this.providers.find((provider) =>
       provider.targets.some(
         (target) => target.language === language && target.framework === framework
@@ -29,11 +29,11 @@ export class TestSmellProviderRegistry {
 
 export class TestSmellProviderFactory {
   static create(
-    configuration: Configuration,
+    configuration: EnvironmentConfiguration,
     logger: Logger,
     aromadrUrl?: string
   ): TestSmellProviderRegistry {
-    const providers: ITestSmellProvider[] = [
+    const providers: TestSmellProvider[] = [
       new AromaDrTestSmellProvider(
         aromadrUrl ?? configuration.aromadrUrl ?? 'http://localhost:3000',
         logger

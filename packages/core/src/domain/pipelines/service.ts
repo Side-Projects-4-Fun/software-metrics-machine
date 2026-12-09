@@ -41,7 +41,7 @@ export interface DeploymentFrequencyRow {
   links: string;
 }
 
-export interface IPipelinesService {
+export interface PipelinesService {
   getRunMetricDate(run: PipelineDateFields): string | undefined;
   getRunDurationMinutes(run: PipelineDateFields): number | null;
   getDurationMinutes(startedAt?: string, completedAt?: string): number | null;

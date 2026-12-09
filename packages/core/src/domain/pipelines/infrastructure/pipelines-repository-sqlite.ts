@@ -2,7 +2,7 @@ import * as fs from 'fs/promises';
 import * as path from 'path';
 import type { DatabaseSync } from 'node:sqlite';
 import type { Logger } from '@smmachine/utils';
-import type { Configuration } from '../../../infrastructure/configuration';
+import type { EnvironmentConfiguration } from '../../../infrastructure/configuration';
 import { RepositoryFactory } from '../../../infrastructure/repository-factory';
 import type { TimeZoneProvider } from '../../../infrastructure/timezone-provider';
 import { applySqliteMigrations } from '../../../infrastructure/sqlite-migrations';
@@ -48,7 +48,7 @@ export class PipelinesSqliteRepository
   private mapToDomain = new PipelineMapToDomainRepository();
 
   constructor(
-    configuration: Configuration,
+    configuration: EnvironmentConfiguration,
     private logger: Logger,
     private tz: TimeZoneProvider
   ) {
@@ -364,8 +364,8 @@ export class PipelinesSqliteRepository
     );
   }
 
-  private deserialize<T>(payload: string): T {
-    return JSON.parse(payload) as T;
+  private deserialize<Payload>(payload: string): Payload {
+    return JSON.parse(payload) as Payload;
   }
 
   private normalizeJobNames(jobNames?: string[], jobName?: string | string[]): string[] {

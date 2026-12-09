@@ -1,9 +1,9 @@
 import path from 'path';
 import type { Logger } from '@smmachine/utils';
-import type { Configuration } from '../../../infrastructure';
+import type { EnvironmentConfiguration } from '../../../infrastructure';
 import { RepositoryFactory } from '../../../infrastructure';
 import { TestSmellProviderFactory } from '../../../providers/test-smells/test-smells-provider-factory';
-import { TestSmellFetchRepository } from '../../../providers/test-smells/repositories/test-smells-fetch-repository';
+import { CachedTestSmellFetchRepository } from '../../../providers/test-smells/repositories/test-smells-fetch-repository';
 import { TestSmellRepository } from '../../../providers/test-smells/repositories/test-smells-repository';
 import type {
   TestSmellFileAnalysis,
@@ -13,19 +13,19 @@ import { TestSmellsService } from './test-smells-service';
 
 export interface TestSmellsDependencies {
   repository: TestSmellRepository;
-  fetchRepository: TestSmellFetchRepository;
+  fetchRepository: CachedTestSmellFetchRepository;
   service: TestSmellsService;
 }
 
 export class TestSmellsFactory {
   static create(
-    configuration: Configuration,
+    configuration: EnvironmentConfiguration,
     logger: Logger,
     aromadrUrl?: string
   ): TestSmellsDependencies {
     const repository = this.createRepository(configuration, logger);
     const providers = TestSmellProviderFactory.create(configuration, logger, aromadrUrl);
-    const fetchRepository = new TestSmellFetchRepository(providers, configuration, logger);
+    const fetchRepository = new CachedTestSmellFetchRepository(providers, configuration, logger);
 
     return {
       repository,
@@ -34,7 +34,10 @@ export class TestSmellsFactory {
     };
   }
 
-  static createRepository(configuration: Configuration, logger: Logger): TestSmellRepository {
+  static createRepository(
+    configuration: EnvironmentConfiguration,
+    logger: Logger
+  ): TestSmellRepository {
     const testSmellsRepository = RepositoryFactory.create<
       TestSmellTimestampedStore<TestSmellFileAnalysis[]>
     >(path.join(configuration.getTestSmellsPath(), 'test-smells.json'), logger, configuration);
@@ -43,7 +46,7 @@ export class TestSmellsFactory {
   }
 
   static createService(
-    configuration: Configuration,
+    configuration: EnvironmentConfiguration,
     logger: Logger,
     aromadrUrl?: string
   ): TestSmellsService {

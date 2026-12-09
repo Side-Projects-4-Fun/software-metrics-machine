@@ -18,9 +18,9 @@ export function asJsonString(object: unknown): string {
   return encoder.encode(object);
 }
 
-export function parseJson<T = unknown>(json: string): T {
+export function parseJson<Value = unknown>(json: string): Value {
   try {
-    return JSON.parse(json) as T;
+    return JSON.parse(json) as Value;
   } catch (error) {
     throw new Error(
       `Failed to parse JSON: ${error instanceof Error ? error.message : String(error)}`

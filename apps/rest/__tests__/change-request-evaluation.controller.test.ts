@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { ChangeRequestEvaluationController } from '../src/controllers/change-request-evaluation.controller';
-import type { ChangeRequestsService } from '@smmachine/core';
+import type { DefaultChangeRequestsService } from '@smmachine/core';
 
 function createMockChangeRequestsService() {
   return {
@@ -55,7 +55,7 @@ function createMockChangeRequestsService() {
       { period: '2025-01', count: 12, kind: 'Opened' },
       { period: '2025-01', count: 10, kind: 'Closed' },
     ]),
-  } as unknown as ChangeRequestsService;
+  } as unknown as DefaultChangeRequestsService;
 }
 
 function createController() {

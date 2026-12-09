@@ -1,27 +1,27 @@
 import type { Logger } from '@smmachine/utils';
-import type { Configuration } from '../../../infrastructure';
+import type { EnvironmentConfiguration } from '../../../infrastructure';
 import { TimeZoneProvider } from '../../../infrastructure/timezone-provider';
 import type { IssueProvider } from '../../../domain-types';
-import type { IIssuesClient } from '../../../providers/issues-client';
+import type { IssuesClient } from '../../../providers/issues-client';
 import { JiraIssuesClient } from '../../../providers/jira/jira-client';
 import { JiraCsvIssuesClient } from '../../../providers/jira/jira-csv-client';
 import { GitHubIssuesClient } from '../../../providers/github/github-issues-client';
 import { GitHubRateLimitManager } from '../../../providers/github/github-rate-limit-manager';
-import { IssuesRepository } from '../issues-repository';
+import { CachedIssuesRepository } from '../issues-repository';
 
 export interface IssuesDependencies {
-  issuesRepository: IssuesRepository;
+  issuesRepository: CachedIssuesRepository;
   provider: IssueProvider;
 }
 
 export class IssuesFactory {
   static create(
-    config: Configuration,
+    config: EnvironmentConfiguration,
     logger: Logger,
     timeZoneProvider: TimeZoneProvider
   ): IssuesDependencies {
     const client = IssuesFactory.createClient(config, logger);
-    const issuesRepository = new IssuesRepository(
+    const issuesRepository = new CachedIssuesRepository(
       client,
       config.getIssuesPath(),
       logger,
@@ -33,10 +33,10 @@ export class IssuesFactory {
   }
 
   static createClient(
-    config: Configuration,
+    config: EnvironmentConfiguration,
     logger: Logger,
     timeZoneProvider: TimeZoneProvider = new TimeZoneProvider(config.timezone || 'UTC')
-  ): IIssuesClient {
+  ): IssuesClient {
     const provider = config.issuesProvider || 'jira';
 
     if (provider === 'github') {

@@ -4,8 +4,8 @@ import path, { resolve } from 'node:path';
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import type { Logger } from '@smmachine/utils';
-import type { Configuration } from '../../infrastructure/configuration';
-import type { IConfigurationRepository } from '../../infrastructure/configuration-repository';
+import type { EnvironmentConfiguration } from '../../infrastructure/configuration';
+import type { ConfigurationRepository } from '../../infrastructure/configuration-repository';
 
 type CommandExecutionResult = {
   code: number;
@@ -96,8 +96,8 @@ export class SonarqubeLocalAnalysis {
   private readonly localDataFilePath: string;
 
   constructor(
-    private readonly config: Configuration,
-    private readonly configurationRepository: IConfigurationRepository | undefined,
+    private readonly config: EnvironmentConfiguration,
+    private readonly configurationRepository: ConfigurationRepository | undefined,
     logger: Logger
   ) {
     this.logger = logger;

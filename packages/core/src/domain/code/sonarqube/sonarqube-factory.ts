@@ -1,5 +1,5 @@
 import type { SonarqubeComponentMeasure } from '../../../index';
-import type { Configuration, IRepository } from '../../../infrastructure';
+import type { EnvironmentConfiguration, Repository } from '../../../infrastructure';
 import { RepositoryFactory } from '../../../infrastructure';
 import type {
   CodeMetric,
@@ -10,7 +10,7 @@ import { SonarqubeRepository } from '../../../providers/sonarqube/repositories/s
 import type { Logger } from '@smmachine/utils';
 
 export class SonarqubeFactory {
-  static create(configuration: Configuration, logger: Logger): SonarqubeRepository {
+  static create(configuration: EnvironmentConfiguration, logger: Logger): SonarqubeRepository {
     const cacheDir = configuration.getSonarqubePath();
     const filePath = (name: string): string => `${cacheDir}/${name}`;
 
@@ -35,11 +35,11 @@ export class SonarqubeFactory {
     );
   }
 
-  private static createRepository<T>(
+  private static createRepository<Item>(
     filePath: string,
     logger: Logger,
-    configuration: Configuration
-  ): IRepository<T> {
-    return RepositoryFactory.create<T>(filePath, logger, configuration);
+    configuration: EnvironmentConfiguration
+  ): Repository<Item> {
+    return RepositoryFactory.create<Item>(filePath, logger, configuration);
   }
 }

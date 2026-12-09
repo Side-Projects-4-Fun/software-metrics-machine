@@ -1,8 +1,8 @@
 import type { Logger } from '@smmachine/utils';
-import type { IRepository, TimeZoneProvider } from '../../infrastructure';
-import { RepositoryFactory, Configuration } from '../../infrastructure';
+import type { Repository, TimeZoneProvider } from '../../infrastructure';
+import { RepositoryFactory, EnvironmentConfiguration } from '../../infrastructure';
 import type { Issue, IssueComment, IssueProvider } from '../../domain-types';
-import type { IIssuesClient } from '../../providers/issues-client';
+import type { IssuesClient } from '../../providers/issues-client';
 
 export interface IssueFilters {
   startDate?: string;
@@ -21,24 +21,24 @@ export interface IssueCommentFilters {
   incrementalUpdate?: boolean;
 }
 
-export interface IIssuesRepository {
+export interface IssuesRepository {
   readonly provider: IssueProvider;
   getIssues(filters?: IssueFilters): Promise<Issue[]>;
   getComments(filters?: IssueCommentFilters): Promise<IssueComment[]>;
 }
 
-export class IssuesRepository implements IIssuesRepository {
+export class CachedIssuesRepository implements IssuesRepository {
   readonly provider: IssueProvider;
-  private issuesRepository: IRepository<Issue>;
-  private commentsRepository: IRepository<IssueComment>;
+  private issuesRepository: Repository<Issue>;
+  private commentsRepository: Repository<IssueComment>;
   private timeZoneProvider: TimeZoneProvider;
 
   constructor(
-    private issuesClient: IIssuesClient,
+    private issuesClient: IssuesClient,
     cacheDir: string,
     private logger: Logger,
     timeZoneProvider: TimeZoneProvider,
-    private config: Configuration = new Configuration()
+    private config: EnvironmentConfiguration = new EnvironmentConfiguration()
   ) {
     this.provider = issuesClient.provider;
     this.timeZoneProvider = timeZoneProvider;

@@ -21,7 +21,7 @@ import {
 } from './insights-types';
 import { buildChangeRequestApiParams } from '@/server/utils/apiParams';
 
-function unwrapResult<T>(data: T | ResultWrapper<T>): T {
+function unwrapResult<Payload>(data: Payload | ResultWrapper<Payload>): Payload {
   if (typeof data === 'object' && data !== null && 'result' in data) {
     return data.result;
   }

@@ -4,7 +4,7 @@ import {
   PipelineGitHubRunBuilder,
 } from '../../../test/github/github-builders';
 import { InMemoryRepository } from '../../../test/repositories/in-memory-repository';
-import type { IGithubWorkflowJobClient } from '../..';
+import type { GithubWorkflowJobClient } from '../..';
 import type { WorkflowJobJsonResponse, WorkflowJsonResponse } from '../github-response-types';
 import { PipelinesJobFetchRepository } from '../pipelines-job-fetch-repository';
 import { MockLoggerBuilder } from '../../../test/infrastructure/mock-logger-builder';
@@ -19,7 +19,7 @@ describe('Fetch jobs pipeline repository - By day', () => {
   const logger = new MockLoggerBuilder().build();
 
   const createRepository = async (
-    githubWorkflowClient: IGithubWorkflowJobClient
+    githubWorkflowClient: GithubWorkflowJobClient
   ): Promise<{ repository: PipelinesJobFetchRepository }> => {
     const repository = new PipelinesJobFetchRepository(
       configuration,
@@ -90,7 +90,7 @@ describe('Fetch jobs pipeline repository - By day', () => {
       return Promise.resolve({ jobs: [], hasNext: false });
     });
 
-    const githubWorkflowClient: IGithubWorkflowJobClient = {
+    const githubWorkflowClient: GithubWorkflowJobClient = {
       fetchJobsPage,
     };
 
@@ -138,7 +138,7 @@ describe('Fetch jobs pipeline repository - By day', () => {
       hasNext: false,
     });
 
-    const githubWorkflowClient: IGithubWorkflowJobClient = {
+    const githubWorkflowClient: GithubWorkflowJobClient = {
       fetchJobsPage,
     };
 
@@ -233,7 +233,7 @@ describe('Fetch jobs pipeline repository - By day', () => {
       return Promise.resolve({ jobs: [], hasNext: false });
     });
 
-    const githubWorkflowClient: IGithubWorkflowJobClient = {
+    const githubWorkflowClient: GithubWorkflowJobClient = {
       fetchJobsPage,
     };
 
@@ -297,7 +297,7 @@ describe('Fetch jobs pipeline repository - By day', () => {
       return Promise.resolve({ jobs: [], hasNext: false });
     });
 
-    const githubWorkflowClient: IGithubWorkflowJobClient = {
+    const githubWorkflowClient: GithubWorkflowJobClient = {
       fetchJobsPage,
     };
 
@@ -345,7 +345,7 @@ describe('Fetch jobs pipeline repository - By day', () => {
       return Promise.resolve({ jobs: [], hasNext: false });
     });
 
-    const githubWorkflowClient: IGithubWorkflowJobClient = {
+    const githubWorkflowClient: GithubWorkflowJobClient = {
       fetchJobsPage,
     };
 
@@ -417,7 +417,7 @@ describe('Fetch jobs pipeline repository - By day', () => {
       return Promise.resolve({ jobs: [], hasNext: false });
     });
 
-    const githubWorkflowClient: IGithubWorkflowJobClient = {
+    const githubWorkflowClient: GithubWorkflowJobClient = {
       fetchJobsPage,
     };
 
@@ -462,7 +462,7 @@ describe('Fetch jobs pipeline repository - By day', () => {
       hasNext: false,
     });
 
-    const githubWorkflowClient: IGithubWorkflowJobClient = {
+    const githubWorkflowClient: GithubWorkflowJobClient = {
       fetchJobsPage,
     };
 
@@ -545,7 +545,7 @@ describe('Fetch jobs pipeline repository - By day', () => {
       return Promise.resolve({ jobs: [], hasNext: false });
     });
 
-    const githubWorkflowClient: IGithubWorkflowJobClient = {
+    const githubWorkflowClient: GithubWorkflowJobClient = {
       fetchJobsPage,
     };
 
@@ -614,7 +614,7 @@ describe('Fetch jobs pipeline repository - By day', () => {
       return Promise.resolve({ jobs: [], hasNext: false });
     });
 
-    const githubWorkflowClient: IGithubWorkflowJobClient = {
+    const githubWorkflowClient: GithubWorkflowJobClient = {
       fetchJobsPage,
     };
 

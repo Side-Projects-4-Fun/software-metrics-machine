@@ -1,5 +1,5 @@
-export type ResultWrapper<T> = {
-  result: T;
+export type ResultWrapper<Payload> = {
+  result: Payload;
 };
 export interface PairingIndex {
   pairing_index_percentage: number;

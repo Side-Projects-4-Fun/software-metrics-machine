@@ -6,17 +6,17 @@ import { SortableColumn, SortableTable } from '@/components/ui/sortable-table';
 
 type SortDirection = 'asc' | 'desc';
 
-interface ClientPaginatedSortableTableProps<T> {
-  columns: SortableColumn<T>[];
-  rows: T[];
-  getRowKey: (row: T) => string;
+interface ClientPaginatedSortableTableProps<Row> {
+  columns: SortableColumn<Row>[];
+  rows: Row[];
+  getRowKey: (row: Row) => string;
   defaultSort?: { key: string; direction: SortDirection };
   pageSize?: number;
   frameHeight?: number | string;
   frameTestId?: string;
 }
 
-export function ClientPaginatedSortableTable<T>({
+export function ClientPaginatedSortableTable<Row>({
   columns,
   rows,
   getRowKey,
@@ -24,7 +24,7 @@ export function ClientPaginatedSortableTable<T>({
   pageSize = 10,
   frameHeight,
   frameTestId,
-}: ClientPaginatedSortableTableProps<T>) {
+}: ClientPaginatedSortableTableProps<Row>) {
   const [page, setPage] = useState(1);
   const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
   const visibleRows = useMemo(

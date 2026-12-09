@@ -1,4 +1,4 @@
-import type { IRepository } from '../../../infrastructure';
+import type { Repository } from '../../../infrastructure';
 import type { Logger } from '@smmachine/utils';
 import type {
   WorkflowJobJsonResponse,
@@ -22,8 +22,8 @@ export class CachedPipelinesRepository
   private mapToDomain = new PipelineMapToDomainRepository();
 
   constructor(
-    private pipelineRunRepository: IRepository<WorkflowJsonResponse>,
-    private pipelineJobsRepository: IRepository<WorkflowJobJsonResponse>,
+    private pipelineRunRepository: Repository<WorkflowJsonResponse>,
+    private pipelineJobsRepository: Repository<WorkflowJobJsonResponse>,
     protected logger: Logger,
     private tz: TimeZoneProvider
   ) {

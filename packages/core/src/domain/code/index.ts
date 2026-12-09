@@ -1,7 +1,4 @@
-export {
-  PairingService as PairingIndexService,
-  type IPairingIndexService,
-} from './pairing/pairing-service';
+export { PairingService, type PairingIndexService } from './pairing/pairing-service';
 export * from './pairing/pairing-factory';
 
 export * from './detectors/index';

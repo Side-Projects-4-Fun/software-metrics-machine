@@ -1,11 +1,11 @@
 import type { Logger } from '@smmachine/utils';
-import type { ICommitTraverser, IRepository } from '../../index';
+import type { CommitTraverser, Repository } from '../../index';
 import type { Commit } from '../../domain-types';
 
 export class GitFetchRepository {
   constructor(
-    private commitTraverser: ICommitTraverser,
-    private commitsRepository: IRepository<Commit>,
+    private commitTraverser: CommitTraverser,
+    private commitsRepository: Repository<Commit>,
     private logger: Logger
   ) {}
 

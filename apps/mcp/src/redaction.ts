@@ -7,9 +7,9 @@ function isSecretKey(key: string): boolean {
   return SECRET_KEY_PARTS.some((part) => normalized.includes(part));
 }
 
-export function redactSecrets<T extends JsonValue | undefined>(value: T): T {
+export function redactSecrets<Value extends JsonValue | undefined>(value: Value): Value {
   if (Array.isArray(value)) {
-    return value.map((item) => redactSecrets(item)) as T;
+    return value.map((item) => redactSecrets(item)) as Value;
   }
 
   if (value && typeof value === 'object') {
@@ -19,7 +19,7 @@ export function redactSecrets<T extends JsonValue | undefined>(value: T): T {
       redacted[key] = isSecretKey(key) && nestedValue ? '[REDACTED]' : redactSecrets(nestedValue);
     }
 
-    return redacted as T;
+    return redacted as Value;
   }
 
   return value;

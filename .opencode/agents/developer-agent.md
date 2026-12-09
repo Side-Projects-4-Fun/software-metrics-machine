@@ -102,6 +102,7 @@ scripts/                   # merge-coverage.mjs, generate-metrics-catalog-docs.m
 ### 4. Code Quality
 
 - Never add comments to code — make the code clear through naming and structure instead; comments are forbidden in source files
+- Name abstract types with meaningful nouns and no Hungarian prefix — interfaces and type aliases never start with `I` or `T`, and generic type parameters are named by role (`Item`, `Payload`, `Row`), never `<T>`; when an interface and its implementing class collide, the interface keeps the clean name and the class takes a qualifier
 - Ensure tests are written for new features (Vitest / Jest)
 - Respect ESLint rules (`eslint.config.mjs`) — no `explicit-any`, no unused vars, no floating promises
 - Follow Prettier formatting (`.prettierrc.json`)
@@ -420,14 +421,16 @@ Key details:
 
 **Triggers:** `push` to `main` with changes in `docs/**`, `workflow_dispatch`.
 
-**What it does:**
+**Jobs:**
 
-- Runs in `docs/vitepress` as the working directory.
-- Installs with `pnpm install --frozen-lockfile --ignore-scripts`, builds with `pnpm run docs:build` (Node and pnpm versions from `envvars.for.actions`). `docs/vitepress` is a standalone pnpm project with its own `pnpm-lock.yaml`, outside the monorepo workspace.
-- Uploads `docs/vitepress/.vitepress/dist` as Pages artifact, deploys to GitHub Pages.
+1. `build` — runs in `docs/vitepress` as the working directory, installs with `pnpm install --frozen-lockfile --ignore-scripts`, builds with `pnpm run docs:build` (Node and pnpm versions from `envvars.for.actions`), then uploads `docs/vitepress/.vitepress/dist` with `actions/upload-pages-artifact`. `docs/vitepress` is a standalone pnpm project with its own `pnpm-lock.yaml`, outside the monorepo workspace.
+2. `deploy` — `needs: build`, binds the `github-pages` environment and deploys with `actions/deploy-pages`.
+
+- The `deploy` job polls the run's artifacts (up to two minutes) until exactly one `github-pages` artifact is visible before calling `actions/deploy-pages`. The artifacts API is eventually consistent, so deploying immediately after an upload intermittently fails with `Found 0 artifact(s)`. It also fails fast when more than one `github-pages` artifact exists, which happens when the whole workflow is re-run instead of only the failed jobs.
+- Splitting build and deploy keeps the artifact upload out of the deploy job, so re-running only the failed jobs re-deploys the existing artifact instead of uploading a second one.
 - Concurrency group `pages` ensures only one deployment at a time; in-progress runs are not cancelled.
 
-**Permissions:** `contents: read`, `pages: write`, `id-token: write`.
+**Permissions:** workflow-level `contents: read`; the `deploy` job adds `pages: write`, `id-token: write` and `actions: read` (for the artifact poll).
 
 #### `publish-npm.yml` — npm Package Publishing
 

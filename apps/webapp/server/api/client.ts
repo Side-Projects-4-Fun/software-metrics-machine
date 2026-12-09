@@ -114,11 +114,11 @@ function sanitizeApiEndpoint(endpoint: string): string {
   return trimmed;
 }
 
-export async function fetchAPI<T>(
+export async function fetchAPI<Payload>(
   endpoint: string,
   params?: ApiParams,
   options?: FetchApiOptions
-): Promise<T> {
+): Promise<Payload> {
   const { smmRestBaseUrl } = getServerEnv();
   const apiBaseUrl = `${smmRestBaseUrl}/api/v1`;
   const safeEndpoint = sanitizeApiEndpoint(endpoint);
@@ -157,11 +157,11 @@ export async function fetchAPI<T>(
   return response.json();
 }
 
-export async function fetchPutAPI<T>(
+export async function fetchPutAPI<Payload>(
   endpoint: string,
   body: unknown,
   params?: ApiParams
-): Promise<T> {
+): Promise<Payload> {
   const { smmRestBaseUrl } = getServerEnv();
   const apiBaseUrl = `${smmRestBaseUrl}/api/v1`;
   const safeEndpoint = sanitizeApiEndpoint(endpoint);

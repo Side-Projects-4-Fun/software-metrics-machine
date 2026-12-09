@@ -2,12 +2,12 @@ import * as fs from 'fs/promises';
 import * as os from 'os';
 import * as path from 'path';
 import { describe, expect, it, vi } from 'vitest';
-import { IssuesRepository } from '../../../domain/issues/issues-repository';
+import { CachedIssuesRepository } from '../../../domain/issues/issues-repository';
 import { MockLoggerBuilder } from '../../../test/infrastructure/mock-logger-builder';
 import { TimeZoneProvider } from '../../../infrastructure/timezone-provider';
 import type { Issue, IssueComment } from '../../../domain-types';
-import type { IIssuesClient } from '../../../providers';
-import type { Configuration } from '../../../infrastructure/configuration';
+import type { IssuesClient } from '../../../providers';
+import type { EnvironmentConfiguration } from '../../../infrastructure/configuration';
 import { RepositoryFactory } from '../../../infrastructure/repository-factory';
 
 function createIssue(overrides: Partial<Issue> = {}): Issue {
@@ -31,7 +31,7 @@ function createComment(overrides: Partial<IssueComment> = {}): IssueComment {
   };
 }
 
-function createIssuesClient(overrides: Partial<IIssuesClient> = {}): IIssuesClient {
+function createIssuesClient(overrides: Partial<IssuesClient> = {}): IssuesClient {
   return {
     provider: 'jira',
     fetchIssues: vi.fn().mockResolvedValue([]),
@@ -40,10 +40,10 @@ function createIssuesClient(overrides: Partial<IIssuesClient> = {}): IIssuesClie
   };
 }
 
-function createSqliteConfig(baseDir: string): Configuration {
+function createSqliteConfig(baseDir: string): EnvironmentConfiguration {
   return {
     getBaseDirectory: () => baseDir,
-  } as never as Configuration;
+  } as never as EnvironmentConfiguration;
 }
 
 async function seedIssues(baseDir: string, issues: Issue[]): Promise<void> {
@@ -83,7 +83,7 @@ describe('IssuesRepository', () => {
       const fetchIssues = vi.fn().mockResolvedValue([freshIssue]);
       const issuesClient = createIssuesClient({ fetchIssues });
 
-      const repository = new IssuesRepository(
+      const repository = new CachedIssuesRepository(
         issuesClient,
         cacheDir,
         logger,
@@ -117,7 +117,7 @@ describe('IssuesRepository', () => {
       const fetchIssues = vi.fn().mockResolvedValue([]);
       const issuesClient = createIssuesClient({ fetchIssues });
 
-      const repository = new IssuesRepository(
+      const repository = new CachedIssuesRepository(
         issuesClient,
         cacheDir,
         logger,
@@ -141,7 +141,7 @@ describe('IssuesRepository', () => {
       const fetchIssues = vi.fn().mockResolvedValue(fresh);
       const issuesClient = createIssuesClient({ fetchIssues });
 
-      const repository = new IssuesRepository(
+      const repository = new CachedIssuesRepository(
         issuesClient,
         cacheDir,
         logger,
@@ -170,7 +170,7 @@ describe('IssuesRepository', () => {
       const fetchIssues = vi.fn().mockResolvedValue([freshIssue]);
       const issuesClient = createIssuesClient({ fetchIssues });
 
-      const repository = new IssuesRepository(
+      const repository = new CachedIssuesRepository(
         issuesClient,
         cacheDir,
         logger,
@@ -204,7 +204,7 @@ describe('IssuesRepository', () => {
       const fetchIssues = vi.fn().mockResolvedValue([freshInRange, afterRange]);
       const issuesClient = createIssuesClient({ fetchIssues });
 
-      const repository = new IssuesRepository(
+      const repository = new CachedIssuesRepository(
         issuesClient,
         cacheDir,
         logger,
@@ -226,7 +226,7 @@ describe('IssuesRepository', () => {
       const fetchIssues = vi.fn().mockResolvedValue(fresh);
       const issuesClient = createIssuesClient({ fetchIssues });
 
-      const repository = new IssuesRepository(
+      const repository = new CachedIssuesRepository(
         issuesClient,
         cacheDir,
         logger,
@@ -257,7 +257,7 @@ describe('IssuesRepository', () => {
       const fetchIssues = vi.fn();
       const issuesClient = createIssuesClient({ fetchIssues });
 
-      const repository = new IssuesRepository(
+      const repository = new CachedIssuesRepository(
         issuesClient,
         cacheDir,
         logger,
@@ -280,7 +280,7 @@ describe('IssuesRepository', () => {
       const fetchIssues = vi.fn().mockResolvedValue([freshIssue]);
       const issuesClient = createIssuesClient({ fetchIssues });
 
-      const repository = new IssuesRepository(
+      const repository = new CachedIssuesRepository(
         issuesClient,
         cacheDir,
         logger,
@@ -322,7 +322,7 @@ describe('IssuesRepository', () => {
       const fetchIssues = vi.fn().mockResolvedValue([incomingIssue]);
       const issuesClient = createIssuesClient({ fetchIssues });
 
-      const repository = new IssuesRepository(
+      const repository = new CachedIssuesRepository(
         issuesClient,
         cacheDir,
         logger,
@@ -347,7 +347,7 @@ describe('IssuesRepository', () => {
       const fetchIssues = vi.fn();
       const issuesClient = createIssuesClient({ fetchIssues });
 
-      const repository = new IssuesRepository(
+      const repository = new CachedIssuesRepository(
         issuesClient,
         cacheDir,
         logger,
@@ -370,7 +370,7 @@ describe('IssuesRepository', () => {
       const fetchIssues = vi.fn().mockResolvedValue(fresh);
       const issuesClient = createIssuesClient({ fetchIssues });
 
-      const repository = new IssuesRepository(
+      const repository = new CachedIssuesRepository(
         issuesClient,
         cacheDir,
         logger,
@@ -397,7 +397,7 @@ describe('IssuesRepository', () => {
       const fetchComments = vi.fn().mockResolvedValue(fetched);
       const issuesClient = createIssuesClient({ fetchComments });
 
-      const repository = new IssuesRepository(
+      const repository = new CachedIssuesRepository(
         issuesClient,
         cacheDir,
         logger,
@@ -419,7 +419,7 @@ describe('IssuesRepository', () => {
       const fetchComments = vi.fn();
       const issuesClient = createIssuesClient({ fetchComments });
 
-      const repository = new IssuesRepository(
+      const repository = new CachedIssuesRepository(
         issuesClient,
         cacheDir,
         logger,
@@ -444,7 +444,7 @@ describe('IssuesRepository', () => {
       const fetchComments = vi.fn().mockResolvedValue(fetched);
       const issuesClient = createIssuesClient({ fetchComments });
 
-      const repository = new IssuesRepository(
+      const repository = new CachedIssuesRepository(
         issuesClient,
         cacheDir,
         logger,
@@ -465,7 +465,7 @@ describe('IssuesRepository', () => {
       const fetchComments = vi.fn().mockResolvedValue(fetched);
       const issuesClient = createIssuesClient({ fetchComments });
 
-      const repository = new IssuesRepository(
+      const repository = new CachedIssuesRepository(
         issuesClient,
         cacheDir,
         logger,
@@ -505,7 +505,7 @@ describe('IssuesRepository', () => {
       const fetchComments = vi.fn().mockResolvedValue(fetched);
       const issuesClient = createIssuesClient({ fetchComments });
 
-      const repository = new IssuesRepository(
+      const repository = new CachedIssuesRepository(
         issuesClient,
         cacheDir,
         logger,
@@ -532,7 +532,7 @@ describe('IssuesRepository', () => {
       const fetchComments = vi.fn().mockResolvedValue([]);
       const issuesClient = createIssuesClient({ fetchComments });
 
-      const repository = new IssuesRepository(
+      const repository = new CachedIssuesRepository(
         issuesClient,
         cacheDir,
         logger,

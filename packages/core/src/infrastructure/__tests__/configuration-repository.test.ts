@@ -3,16 +3,16 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Logger } from '@smmachine/utils';
 import { afterEach, beforeEach, describe, it, expect } from 'vitest';
-import { ConfigurationRepository } from '../configuration-repository';
-import type { ISmmProjectConfig } from '../configuration';
+import { FileConfigurationRepository } from '../configuration-repository';
+import type { SmmProjectConfig } from '../configuration';
 
 const logger = new Logger('ConfigurationRepositoryTest', 'CRITICAL');
 
 function createConfigurationRepository(
   env: Record<string, string | undefined>,
   projectName?: string
-): ConfigurationRepository {
-  return new ConfigurationRepository(env, projectName, logger);
+): FileConfigurationRepository {
+  return new FileConfigurationRepository(env, projectName, logger);
 }
 
 describe('ConfigurationRepository', () => {
@@ -451,7 +451,7 @@ describe('ConfigurationRepository', () => {
 
       const saved = JSON.parse(readFileSync(join(tempDir, 'smm_config.json'), 'utf-8')) as Record<
         string,
-        ISmmProjectConfig[]
+        SmmProjectConfig[]
       >;
       expect(saved.projects[0].sonar_local_runner_token).toBeUndefined();
       expect(saved.projects[1].sonar_local_runner_token).toBe('local-token-b');

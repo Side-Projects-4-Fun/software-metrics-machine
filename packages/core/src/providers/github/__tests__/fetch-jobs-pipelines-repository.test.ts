@@ -6,7 +6,7 @@ import {
 import { InMemoryRepository } from '../../../test/repositories/in-memory-repository';
 import type { WorkflowJobJsonResponse, WorkflowJsonResponse } from '../github-response-types';
 import { PipelinesJobFetchRepository } from '../pipelines-job-fetch-repository';
-import type { IGithubWorkflowJobClient } from '../workflow-types';
+import type { GithubWorkflowJobClient } from '../workflow-types';
 import { MockLoggerBuilder } from '../../../test/infrastructure/mock-logger-builder';
 
 describe('Fetch jobs pipeline repository', () => {
@@ -24,7 +24,7 @@ describe('Fetch jobs pipeline repository', () => {
   });
 
   const createRepository = async (
-    githubWorkflowClient: IGithubWorkflowJobClient,
+    githubWorkflowClient: GithubWorkflowJobClient,
     pipelineFiltersRepository?: { refreshOptions: ReturnType<typeof vi.fn> }
   ): Promise<{ repository: PipelinesJobFetchRepository }> => {
     const repository = new PipelinesJobFetchRepository(
@@ -102,7 +102,7 @@ describe('Fetch jobs pipeline repository', () => {
         hasNext: false,
       });
 
-    const githubWorkflowClient: IGithubWorkflowJobClient = {
+    const githubWorkflowClient: GithubWorkflowJobClient = {
       fetchJobsPage,
     };
 
@@ -147,7 +147,7 @@ describe('Fetch jobs pipeline repository', () => {
       hasNext: false,
     });
     const refreshOptions = vi.fn().mockResolvedValue({});
-    const githubWorkflowClient: IGithubWorkflowJobClient = {
+    const githubWorkflowClient: GithubWorkflowJobClient = {
       fetchJobsPage,
     };
 
@@ -201,7 +201,7 @@ describe('Fetch jobs pipeline repository', () => {
       hasNext: false,
     });
 
-    const githubWorkflowClient: IGithubWorkflowJobClient = {
+    const githubWorkflowClient: GithubWorkflowJobClient = {
       fetchJobsPage,
     };
 
@@ -261,7 +261,7 @@ describe('Fetch jobs pipeline repository', () => {
       hasNext: false,
     });
 
-    const githubWorkflowClient: IGithubWorkflowJobClient = {
+    const githubWorkflowClient: GithubWorkflowJobClient = {
       fetchJobsPage,
     };
 
@@ -294,7 +294,7 @@ describe('Fetch jobs pipeline repository', () => {
         .build(),
     ];
 
-    const githubWorkflowClient: IGithubWorkflowJobClient = {
+    const githubWorkflowClient: GithubWorkflowJobClient = {
       fetchJobsPage: vi.fn(() => {
         return Promise.resolve({ jobs: [], hasNext: false });
       }),
@@ -347,7 +347,7 @@ describe('Fetch jobs pipeline repository', () => {
       hasNext: false,
     });
 
-    const githubWorkflowClient: IGithubWorkflowJobClient = {
+    const githubWorkflowClient: GithubWorkflowJobClient = {
       fetchJobsPage,
     };
 
@@ -411,7 +411,7 @@ describe('Fetch jobs pipeline repository', () => {
         hasNext: false,
       });
 
-    const githubWorkflowClient: IGithubWorkflowJobClient = {
+    const githubWorkflowClient: GithubWorkflowJobClient = {
       fetchJobsPage,
     };
 
@@ -457,7 +457,7 @@ describe('Fetch jobs pipeline repository', () => {
       hasNext: false,
     });
 
-    const githubWorkflowClient: IGithubWorkflowJobClient = {
+    const githubWorkflowClient: GithubWorkflowJobClient = {
       fetchJobsPage,
     };
 
@@ -476,7 +476,7 @@ describe('Fetch jobs pipeline repository', () => {
   });
 
   it('should handle empty cached workflows gracefully', async () => {
-    const githubWorkflowClient: IGithubWorkflowJobClient = {
+    const githubWorkflowClient: GithubWorkflowJobClient = {
       fetchJobsPage: vi.fn(),
     };
 
@@ -530,7 +530,7 @@ describe('Fetch jobs pipeline repository', () => {
       hasNext: false,
     });
 
-    const githubWorkflowClient: IGithubWorkflowJobClient = {
+    const githubWorkflowClient: GithubWorkflowJobClient = {
       fetchJobsPage,
     };
 
@@ -560,7 +560,7 @@ describe('Fetch jobs pipeline repository', () => {
       hasNext: false,
     });
 
-    const githubWorkflowClient: IGithubWorkflowJobClient = {
+    const githubWorkflowClient: GithubWorkflowJobClient = {
       fetchJobsPage,
     };
 
@@ -615,7 +615,7 @@ describe('Fetch jobs pipeline repository', () => {
       hasNext: false,
     });
 
-    const githubWorkflowClient: IGithubWorkflowJobClient = {
+    const githubWorkflowClient: GithubWorkflowJobClient = {
       fetchJobsPage,
     };
 
@@ -647,7 +647,7 @@ describe('Fetch jobs pipeline repository', () => {
       hasNext: false,
     });
 
-    const githubWorkflowClient: IGithubWorkflowJobClient = {
+    const githubWorkflowClient: GithubWorkflowJobClient = {
       fetchJobsPage,
     };
 

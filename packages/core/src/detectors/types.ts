@@ -9,12 +9,12 @@ export interface DetectionEvidence {
   details?: Record<string, unknown>;
 }
 
-export interface DetectionMatch<TItem> {
-  item: TItem;
+export interface DetectionMatch<Item> {
+  item: Item;
   evidence: DetectionEvidence;
 }
 
-export interface DetectionReport<TItem> {
+export interface DetectionReport<Item> {
   detectorId: string;
   namespace: DetectorNamespace;
   total: number;
@@ -22,30 +22,30 @@ export interface DetectionReport<TItem> {
   unmatchedCount: number;
   matchRate: number;
   matchPercent: number;
-  matched: Array<DetectionMatch<TItem>>;
-  unmatched: TItem[];
+  matched: Array<DetectionMatch<Item>>;
+  unmatched: Item[];
   summary?: Record<string, unknown>;
 }
 
-export interface Detector<TItem, TInput = TItem[]> {
+export interface Detector<Item, Input = Item[]> {
   readonly id: string;
   readonly namespace: DetectorNamespace;
   readonly description: string;
-  detect(input: TInput): DetectionReport<TItem>;
+  detect(input: Input): DetectionReport<Item>;
 }
 
-export interface DetectionReportInput<TItem> {
+export interface DetectionReportInput<Item> {
   detectorId: string;
   namespace: DetectorNamespace;
   total: number;
-  matched: Array<DetectionMatch<TItem>>;
-  unmatched: TItem[];
+  matched: Array<DetectionMatch<Item>>;
+  unmatched: Item[];
   summary?: Record<string, unknown>;
 }
 
-export function buildDetectionReport<TItem>(
-  input: DetectionReportInput<TItem>
-): DetectionReport<TItem> {
+export function buildDetectionReport<Item>(
+  input: DetectionReportInput<Item>
+): DetectionReport<Item> {
   const matchedCount = input.matched.length;
   const unmatchedCount = input.unmatched.length;
   const matchRate = input.total === 0 ? Number.NaN : matchedCount / input.total;

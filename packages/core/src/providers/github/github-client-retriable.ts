@@ -14,7 +14,10 @@ export class GithubClientRetriable {
     this.logger = logger;
   }
 
-  async rateLimitedGet<T>(url: string, config?: AxiosRequestConfig): Promise<AxiosResponse<T>> {
+  async rateLimitedGet<Payload>(
+    url: string,
+    config?: AxiosRequestConfig
+  ): Promise<AxiosResponse<Payload>> {
     const maxRetries = 3;
 
     for (let attempt = 0; attempt < maxRetries; attempt++) {
@@ -23,7 +26,7 @@ export class GithubClientRetriable {
       }
 
       try {
-        const response = await this.axiosInstance.get<T>(url, config);
+        const response = await this.axiosInstance.get<Payload>(url, config);
 
         if (this.rateLimitManager && response.headers) {
           this.rateLimitManager.updateFromHeaders(

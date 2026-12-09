@@ -2,7 +2,12 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { TimeZoneProvider, Configuration, SqliteRepository, RepositoryFactory } from '../../../..';
+import {
+  TimeZoneProvider,
+  EnvironmentConfiguration,
+  SqliteRepository,
+  RepositoryFactory,
+} from '../../../..';
 import type {
   WorkflowJsonResponse,
   WorkflowJobJsonResponse,
@@ -13,7 +18,7 @@ import {
 } from '../../../../test/github/github-builders';
 import { afterEach, describe, expect, it } from 'vitest';
 import { PipelineFactory } from '../../factories';
-import { PipelinesService } from '../../services/pipelines-service';
+import { DefaultPipelinesService } from '../../services/pipelines-service';
 import { PipelinesSqliteRepository } from '../pipelines-repository-sqlite';
 import { MockLoggerBuilder } from '../../../../test/infrastructure/mock-logger-builder';
 
@@ -29,10 +34,10 @@ describe('PipelinesSqliteRepository loadPipelines', () => {
     }
   });
 
-  function createConfiguration(): Configuration {
+  function createConfiguration(): EnvironmentConfiguration {
     tempDir = mkdtempSync(join(tmpdir(), 'smm-pipelines-sqlite-'));
 
-    return new Configuration({
+    return new EnvironmentConfiguration({
       storeData: tempDir,
       gitProvider: 'github',
       githubRepository: 'owner/repo',
@@ -258,7 +263,7 @@ describe('PipelinesSqliteRepository loadPipelines', () => {
     ).saveAll(jobs);
 
     const repository = new PipelinesSqliteRepository(config, logger, timeZoneProvider);
-    const service = new PipelinesService(repository, config, logger, timeZoneProvider);
+    const service = new DefaultPipelinesService(repository, config, logger, timeZoneProvider);
 
     const frequency = await service.getDeploymentFrequencyWithAllIntervals();
 

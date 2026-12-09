@@ -1,13 +1,13 @@
-import { CommitTraverser } from '../../../providers';
+import { GitCommitTraverser } from '../../../providers';
 import type { Commit } from '../../../domain-types';
-import type { Configuration } from '../../../infrastructure';
+import type { EnvironmentConfiguration } from '../../../infrastructure';
 import { RepositoryFactory } from '../../../infrastructure';
 import { GitFetchRepository } from '../../../providers/git/git-fetch-repository';
 import type { Logger } from '@smmachine/utils';
 
 export class GitFactory {
-  static create(configuration: Configuration, logger: Logger): GitFetchRepository {
-    const commitTraverser = new CommitTraverser(configuration.gitRepositoryLocation, logger);
+  static create(configuration: EnvironmentConfiguration, logger: Logger): GitFetchRepository {
+    const commitTraverser = new GitCommitTraverser(configuration.gitRepositoryLocation, logger);
     const commitsRepository = RepositoryFactory.create<Commit>(
       `${configuration.getGitPath()}/commits.json`,
       logger,

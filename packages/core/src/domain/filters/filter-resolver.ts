@@ -1,17 +1,17 @@
 import type { DashboardFilters, DashboardSection, SavedFilterEntry } from './saved-filter-entry';
 import { SavedFiltersStore, FileSystemSavedFiltersAdapter } from './index';
 import { RepositoryFactory } from '../../infrastructure/index';
-import type { Configuration } from '../../infrastructure/configuration';
+import type { EnvironmentConfiguration } from '../../infrastructure/configuration';
 
 export class FilterResolver {
-  private createFiltersStore(config: Configuration): SavedFiltersStore {
+  private createFiltersStore(config: EnvironmentConfiguration): SavedFiltersStore {
     const baseDir = RepositoryFactory.resolveBaseDirectory(config);
     const adapter = new FileSystemSavedFiltersAdapter(baseDir);
     return new SavedFiltersStore(adapter);
   }
 
   async listFilters(
-    config: Configuration,
+    config: EnvironmentConfiguration,
     section?: DashboardSection
   ): Promise<SavedFilterEntry[]> {
     const store = this.createFiltersStore(config);
@@ -22,7 +22,7 @@ export class FilterResolver {
   }
 
   async saveFilter(
-    config: Configuration,
+    config: EnvironmentConfiguration,
     section: DashboardSection,
     name: string,
     filters: DashboardFilters,
@@ -32,13 +32,16 @@ export class FilterResolver {
     return store.save(section, undefined, name, filters, repository ?? '');
   }
 
-  async showFilter(config: Configuration, nameOrId: string): Promise<SavedFilterEntry | null> {
+  async showFilter(
+    config: EnvironmentConfiguration,
+    nameOrId: string
+  ): Promise<SavedFilterEntry | null> {
     const store = this.createFiltersStore(config);
     const all = await store.getAll();
     return all.find((e) => e.name === nameOrId || e.id === nameOrId) ?? null;
   }
 
-  async deleteFilter(config: Configuration, nameOrId: string): Promise<boolean> {
+  async deleteFilter(config: EnvironmentConfiguration, nameOrId: string): Promise<boolean> {
     const store = this.createFiltersStore(config);
     const all = await store.getAll();
     const entry = all.find((e) => e.name === nameOrId || e.id === nameOrId);
@@ -50,7 +53,7 @@ export class FilterResolver {
   }
 
   async resolveSavedFilterOptions(
-    config: Configuration,
+    config: EnvironmentConfiguration,
     section: DashboardSection,
     explicitOptions: Record<string, unknown>
   ): Promise<Record<string, unknown>> {

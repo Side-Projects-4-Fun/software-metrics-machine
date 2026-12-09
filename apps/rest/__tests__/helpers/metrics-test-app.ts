@@ -4,12 +4,12 @@ import type { INestApplication } from '@nestjs/common';
 import { ValidationPipe, BadRequestException } from '@nestjs/common';
 import { MetricsController } from '../../src/metrics.controller';
 import { HttpExceptionFilter, AllExceptionsFilter } from '../../src/filters/http-exception.filter';
-import type { ICodeMetricsRepository } from '@smmachine/core';
+import type { CodeMetricsRepository } from '@smmachine/core';
 import {
-  IssuesRepository,
-  PairingIndexService,
-  PipelinesService,
-  ChangeRequestsService,
+  CachedIssuesRepository,
+  PairingService,
+  DefaultPipelinesService,
+  DefaultChangeRequestsService,
   SonarQubeService,
 } from '@smmachine/core';
 import { vi } from 'vitest';
@@ -67,10 +67,10 @@ export async function createMetricsTestApp(): Promise<{
       getJobMetrics: vi.fn().mockResolvedValue([{ jobName: 'build', avgDuration: 120 }]),
     },
     codeMetricsRepository: {
-      getCodeChurn: vi.fn<ICodeMetricsRepository['getCodeChurn']>().mockResolvedValue({
+      getCodeChurn: vi.fn<CodeMetricsRepository['getCodeChurn']>().mockResolvedValue({
         data: [{ date: '2024-01-01', added: 1520, deleted: 890, commits: 3 }],
       }),
-      getFileCoupling: vi.fn<ICodeMetricsRepository['getFileCoupling']>().mockResolvedValue([]),
+      getFileCoupling: vi.fn<CodeMetricsRepository['getFileCoupling']>().mockResolvedValue([]),
     },
     issuesRepository: {
       getIssues: vi.fn().mockResolvedValue(
@@ -100,19 +100,19 @@ export async function createMetricsTestApp(): Promise<{
     controllers: [MetricsController],
     providers: [
       {
-        provide: ChangeRequestsService,
+        provide: DefaultChangeRequestsService,
         useValue: services.changeRequestsService,
       },
       {
-        provide: PipelinesService,
+        provide: DefaultPipelinesService,
         useValue: services.pipelinesService,
       },
       {
-        provide: 'ICodeMetricsRepository',
+        provide: 'CodeMetricsRepository',
         useValue: services.codeMetricsRepository,
       },
       {
-        provide: IssuesRepository,
+        provide: CachedIssuesRepository,
         useValue: services.issuesRepository,
       },
       {
@@ -120,7 +120,7 @@ export async function createMetricsTestApp(): Promise<{
         useValue: services.sonarqubeService,
       },
       {
-        provide: PairingIndexService,
+        provide: PairingService,
         useValue: services.pairingService,
       },
     ],

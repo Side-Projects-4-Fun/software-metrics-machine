@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { PipelinesService } from '../services/pipelines-service';
+import { DefaultPipelinesService } from '../services/pipelines-service';
 import type { PipelineRun } from '../pipeline-types';
 import { PipelineRunBuilder } from '../../../test/domain/domain-builders';
 import { PipelinesRepositoryBuilder } from '../../../test/repositories/repository-builders';
@@ -42,9 +42,9 @@ function toRun(model: RunModel, index: number): PipelineRun {
   return run;
 }
 
-function buildService(models: RunModel[]): PipelinesService {
+function buildService(models: RunModel[]): DefaultPipelinesService {
   const repo = new PipelinesRepositoryBuilder().withPipelineRuns(models.map(toRun)).build();
-  return new PipelinesService(repo, undefined, logger, new TimeZoneProvider('UTC'));
+  return new DefaultPipelinesService(repo, undefined, logger, new TimeZoneProvider('UTC'));
 }
 
 function countWith(models: RunModel[], conclusion: string): number {

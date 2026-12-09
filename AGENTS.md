@@ -145,6 +145,7 @@ The root `tsup.config.ts` bundles the published launcher: `dist/index.cjs` (CLI)
 - Integration tests that exercise a provider HTTP API MUST use MSW (`msw` + `msw/node`) with `server.listen({ onUnhandledRequest: 'error' })`; declare the exact JSON response per test with `server.use(http.get(...))`
 - Run the mandatory build verification after any change: `pnpm lint && pnpm typecheck && pnpm build && pnpm test`
 - All functions require explicit return types — derive from the called service (`Awaited<ReturnType<PipelinesService['getMetrics']>>`) rather than `unknown`, `any`, or `void`
+- Name abstract types with meaningful nouns and no Hungarian prefix — interfaces and type aliases never start with `I` or `T`, and generic type parameters are named by role (`Item`, `Payload`, `Row`), never `<T>`; when an interface and its implementing class would collide, the interface keeps the clean name and the concrete class takes a qualifier (`CommitTraverser` interface / `GitCommitTraverser` class)
 - Keep MCP tools read-only, redact token/credential-like fields from MCP resources
 - Renaming is a feature, not a blocker — rename atomically across all layers in one change, no deprecated aliases or compatibility shims; record it as an ADR addendum
 - Keep the metric catalog generated artifacts in sync: run `pnpm docs:metrics` after changing `packages/core/src/domain/metrics/`; `pnpm docs:metrics:check` must pass
@@ -165,6 +166,7 @@ The root `tsup.config.ts` bundles the published launcher: `dist/index.cjs` (CLI)
 - Use loops, conditionals, filters, or maps inside test bodies — tests must be explicit and self-contained
 - Write integration tests that call real external services, require network access, or are gated behind `RUN_*_INTEGRATION_TESTS` / credential environment variables — mock the provider with MSW instead
 - Leave lint warnings or errors unresolved — `pnpm lint` must be zero errors and zero warnings
+- Prefix an abstract type with `I`/`T`, or use single-letter `T`/`I` generic parameters (e.g. `IUserRepository`, `TItem`, `<T>`) — name the role instead (`UserRepository`, `Item`)
 
 ## Quick Start
 

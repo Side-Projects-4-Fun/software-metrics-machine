@@ -1,6 +1,6 @@
 import axios from 'axios';
 import type { Logger } from '@smmachine/utils';
-import type { ITestSmellProvider, TestSmellProviderId } from '../test-smells/test-smells-client';
+import type { TestSmellProvider, TestSmellProviderId } from '../test-smells/test-smells-client';
 import type {
   TestSmellDetectFileInput,
   TestSmellFileResult,
@@ -11,12 +11,12 @@ import type {
 import { DEFAULT_TEST_SMELL_FRAMEWORKS, TEST_SMELL_LANGUAGES } from '../test-smells/types';
 import type { AromaDrApiTestSuite, AromaDrFileResponse } from './aromadr-response-types';
 
-export interface AromaDrHttpResponse<T> {
-  data: T;
+export interface AromaDrHttpResponse<Payload> {
+  data: Payload;
 }
 
 export interface AromaDrHttpClient {
-  post<T>(url: string, body: unknown): Promise<AromaDrHttpResponse<T>>;
+  post<Payload>(url: string, body: unknown): Promise<AromaDrHttpResponse<Payload>>;
 }
 
 export interface AromaDrAxiosOptions {
@@ -30,7 +30,7 @@ export const createAromaDrHttpClient: AromaDrHttpClientFactory = (options) => {
   const instance = axios.create(options);
 
   return {
-    post: <T>(url: string, body: unknown) => instance.post<T>(url, body),
+    post: <Payload>(url: string, body: unknown) => instance.post<Payload>(url, body),
   };
 };
 
@@ -44,7 +44,7 @@ function aromaDrTargets(): TestSmellTarget[] {
   }));
 }
 
-export class AromaDrTestSmellProvider implements ITestSmellProvider {
+export class AromaDrTestSmellProvider implements TestSmellProvider {
   readonly provider: TestSmellProviderId = 'aromadr';
   readonly targets: readonly TestSmellTarget[] = aromaDrTargets();
 

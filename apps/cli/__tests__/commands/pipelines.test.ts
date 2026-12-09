@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Command } from 'commander';
 import { commands } from '../../src';
-import { PipelineFactory, PipelineImplementation, PipelinesService } from '@smmachine/core';
+import { PipelineFactory, PipelineImplementation, DefaultPipelinesService } from '@smmachine/core';
 import { DeploymentFrequencyService } from '@smmachine/core/domain/pipelines/services/deployment-frequency-service';
 
 describe('cli: Pipelines Commands', () => {
@@ -81,11 +81,13 @@ describe('cli: Pipelines Commands', () => {
       job_steps_time: [],
     } as never);
 
-    runsByStatusMock = vi.spyOn(PipelinesService.prototype, 'getRunsByStatus').mockResolvedValue([
-      { status: 'completed', count: 7 },
-      { status: 'in_progress', count: 2 },
-      { status: 'queued', count: 1 },
-    ]);
+    runsByStatusMock = vi
+      .spyOn(DefaultPipelinesService.prototype, 'getRunsByStatus')
+      .mockResolvedValue([
+        { status: 'completed', count: 7 },
+        { status: 'in_progress', count: 2 },
+        { status: 'queued', count: 1 },
+      ]);
 
     vi.spyOn(
       DeploymentFrequencyService.prototype,

@@ -1,7 +1,7 @@
 import { shouldIncludeTimestampForWeekendsMode } from '../../domain/metric-samples';
 import type {
-  IReadChangeRequestsRepository,
-  IRepository,
+  ReadChangeRequestsRepository,
+  Repository,
   PipelineJob,
   PipelineRun,
   ChangeRequestDetails,
@@ -13,7 +13,7 @@ import type {
 } from '../../domain/pipelines/repositories/pipeline-repository';
 
 /**
- * Builder for creating an in-memory IReadChangeRequestsRepository.
+ * Builder for creating an in-memory ReadChangeRequestsRepository.
  * Returns a real implementation — no vi.fn() mocks.
  *
  * Usage:
@@ -21,7 +21,7 @@ import type {
  *     .withChangeRequests([changeRequest1, changeRequest2])
  *     .build();
  *
- *   const service = new ChangeRequestsService(repo);
+ *   const service = new DefaultChangeRequestsService(repo);
  *
  * If the test needs to spy on method calls, wrap with vi.fn() in the test:
  *   const repo = new ReadChangeRequestsRepositoryBuilder()
@@ -37,7 +37,7 @@ export class ReadChangeRequestsRepositoryBuilder {
     return this;
   }
 
-  build(): IReadChangeRequestsRepository {
+  build(): ReadChangeRequestsRepository {
     return {
       loadChangeRequestsWithFilters: async (
         filters?: ChangeRequestFilters
@@ -72,7 +72,7 @@ export class ReadChangeRequestsRepositoryBuilder {
  *     .withPipelineRuns([run1, run2])
  *     .build();
  *
- *   const service = new PipelinesService(repo);
+ *   const service = new DefaultPipelinesService(repo);
  */
 export class PipelinesRepositoryBuilder {
   private runs: PipelineRun[] = [];
@@ -262,7 +262,7 @@ export class PipelinesRepositoryBuilder {
 }
 
 /**
- * Builder for creating an in-memory IRepository<T>.
+ * Builder for creating an in-memory Repository<Item>.
  * Returns a real implementation — no vi.fn() mocks.
  *
  * Usage:
@@ -272,17 +272,17 @@ export class PipelinesRepositoryBuilder {
  *
  *   const service = new PairingIndexService(repo);
  */
-export class RepositoryBuilder<T> {
-  private items: T[] = [];
-  private singleItem: T | null = null;
+export class RepositoryBuilder<Item> {
+  private items: Item[] = [];
+  private singleItem: Item | null = null;
   private existsResult: boolean = false;
 
-  withLoadAll(items: T[]): this {
+  withLoadAll(items: Item[]): this {
     this.items = items;
     return this;
   }
 
-  withLoad(item: T | null): this {
+  withLoad(item: Item | null): this {
     this.singleItem = item;
     return this;
   }
@@ -292,10 +292,10 @@ export class RepositoryBuilder<T> {
     return this;
   }
 
-  build(): IRepository<T> {
+  build(): Repository<Item> {
     return {
-      save: async (_item: T): Promise<void> => {},
-      saveAll: async (_items: T[]): Promise<void> => {},
+      save: async (_item: Item): Promise<void> => {},
+      saveAll: async (_items: Item[]): Promise<void> => {},
       load: async () => this.singleItem,
       loadAll: async () => [...this.items],
       delete: async (): Promise<void> => {},

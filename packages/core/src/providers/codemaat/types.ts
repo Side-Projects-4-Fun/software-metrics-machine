@@ -34,9 +34,9 @@ export interface CodemaatAnalysisResult {
   entityOwnership?: Array<{ entity: string; author: string; added: number; deleted: number }>;
 }
 
-export interface CodeMaatTimestampedEntry<T> {
+export interface CodeMaatTimestampedEntry<Payload> {
   fetchedAt: string;
-  data: T;
+  data: Payload;
 }
 
 export type CodeMaatCodeChurnEntry = CodeMaatTimestampedEntry<CodeChurnResult>;
