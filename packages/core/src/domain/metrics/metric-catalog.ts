@@ -655,16 +655,16 @@ export const METRIC_CATALOG = {
     namespace: 'pl',
     label: 'Flaky tests',
     description:
-      'Test steps in the configured test jobs that pass in some runs and fail in others across pipeline history.',
+      'Test steps in the configured test jobs that pass in some runs and fail in others across pipeline history, including steps that fail and then pass on a rerun of the same commit.',
     unit: 'record',
     direction: 'lower_is_better',
     computation: {
       evidence:
-        'Pipeline run history filtered to the configured test_targets jobs, with the conclusion of each step per run.',
+        'Pipeline run history filtered to the configured test_targets jobs, with the conclusion and run attempt of each step execution.',
       formula:
-        'A step is flaky when its conclusions across the runs in the window include both success and failure and it appears in at least minRuns runs; matchPercent is the share of assessed steps that are flaky.',
+        'A step is flaky when its conclusions across the runs in the window include both success and failure and it appears in at least minRuns runs; a step is also a rerun flake when, within the same run (same commit), an earlier attempt failed and a later attempt succeeded. matchPercent is the share of assessed steps that are flaky.',
       notation:
-        'flaky(step) = success ∈ conclusions(step) ∧ failure ∈ conclusions(step); match = |{step: flaky(step)}| ÷ |steps| × 100',
+        'flaky(step) = success ∈ conclusions(step) ∧ failure ∈ conclusions(step); rerun_flake(step) = ∃ run: conclusion(attempt i) = failure ∧ conclusion(attempt j) = success, i < j',
     },
     shape: 'record',
     visibility: 'public',

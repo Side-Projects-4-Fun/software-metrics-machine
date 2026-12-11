@@ -327,6 +327,8 @@ interface FlakyTestStep {
   successes: number;
   failures: number;
   flakeRate: number;
+  rerunFlake: boolean;
+  rerunTransition?: { failedAttempt: number; passedAttempt: number };
   outcomes: string[];
   history: TestExecutionResult[];
 }
@@ -334,11 +336,14 @@ interface FlakyTestStep {
 class FlakyTestDetector implements Detector<FlakyTestStep, FlakyTestInput> {
   detect(input: FlakyTestInput): DetectionReport<FlakyTestStep> {
     // 1. for each target, keep runs whose path matches target.pipeline, locate
-    //    target.job, and flatten that job's steps into TestExecutionResult rows;
+    //    every matching job (one per attempt), and flatten that job's steps into
+    //    TestExecutionResult rows carrying the job's runAttempt and commit;
     // 2. group rows by (workflowPath, jobName, stepName);
     // 3. a step is flaky when its conclusions across the window include both
     //    success and failure, and it appears in at least minRuns runs;
-    // 4. matched = flaky FlakyTestStep entries, unmatched = stable ones.
+    // 4. a step is a rerun flake when, within the same run/commit, an earlier
+    //    attempt failed and a later attempt succeeded;
+    // 5. matched = flaky FlakyTestStep entries, unmatched = stable ones.
   }
 }
 ```
@@ -346,6 +351,14 @@ class FlakyTestDetector implements Detector<FlakyTestStep, FlakyTestInput> {
 The report is the same shape as BDD's: `matchPercent` is the share of test steps that are flaky, `matched`
 lists the flaky steps with evidence (`details` carries the pass/fail run history, run ids, and flake rate),
 and `unmatched` lists the stable steps.
+
+Rerun detection is provider-aware at the ingestion layer but provider-agnostic in the detector. GitHub reruns
+keep the same `run_id` and `head_sha` and bump `run_attempt`; the jobs endpoint exposes per-attempt jobs with
+`filter=all`. The detector anchors on `run_id` (same commit ⇒ no code change) and flags a step when an earlier
+attempt failed and a later attempt passed. The report adds `rerunFlake` and `rerunTransition` and a
+`rerunFlakySteps` summary count, while the existing cross-run oscillation rule is unchanged. For providers where
+a retry creates a new pipeline id on the same commit (GitLab), the same definition can be applied by grouping on
+`commit` instead of `run_id` in a follow-up.
 
 This generalizes the framework in three ways that BDD alone would not surface:
 

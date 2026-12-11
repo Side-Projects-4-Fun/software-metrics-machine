@@ -17,6 +17,7 @@ export interface PipelineStep {
 export interface PipelineJob {
   id: string;
   runId: string;
+  runAttempt?: number;
   name: string;
   startedAt: string;
   completedAt?: string;

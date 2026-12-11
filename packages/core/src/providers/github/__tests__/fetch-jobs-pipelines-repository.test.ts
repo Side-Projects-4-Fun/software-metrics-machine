@@ -311,6 +311,7 @@ describe('Fetch jobs pipeline repository', () => {
 
     expect(githubWorkflowClient.fetchJobsPage).toHaveBeenCalledWith('run-early', 1, 100, {
       rawFilters: undefined,
+      filter: 'all',
     });
   });
 
@@ -363,6 +364,7 @@ describe('Fetch jobs pipeline repository', () => {
     expect(fetchJobsPage).toHaveBeenCalledTimes(1);
     expect(fetchJobsPage).toHaveBeenCalledWith('valid-run', 1, 100, {
       rawFilters: undefined,
+      filter: 'all',
     });
   });
 
@@ -472,6 +474,7 @@ describe('Fetch jobs pipeline repository', () => {
     expect(jobs).toHaveLength(1);
     expect(fetchJobsPage).toHaveBeenCalledWith('run-1', 1, 100, {
       rawFilters: 'status=success,conclusion=success',
+      filter: 'all',
     });
   });
 
@@ -539,7 +542,10 @@ describe('Fetch jobs pipeline repository', () => {
     const jobs = await repository.fetchJobs({ incrementalUpdate: true });
 
     expect(fetchJobsPage).toHaveBeenCalledTimes(1);
-    expect(fetchJobsPage).toHaveBeenCalledWith('run-new', 1, 100, { rawFilters: undefined });
+    expect(fetchJobsPage).toHaveBeenCalledWith('run-new', 1, 100, {
+      rawFilters: undefined,
+      filter: 'all',
+    });
     expect(jobs.map((j) => j.id).sort()).toEqual(['job-new', 'job-old']);
   });
 
@@ -569,7 +575,10 @@ describe('Fetch jobs pipeline repository', () => {
     const jobs = await repository.fetchJobs({ incrementalUpdate: true });
 
     expect(fetchJobsPage).toHaveBeenCalledTimes(1);
-    expect(fetchJobsPage).toHaveBeenCalledWith('run-1', 1, 100, { rawFilters: undefined });
+    expect(fetchJobsPage).toHaveBeenCalledWith('run-1', 1, 100, {
+      rawFilters: undefined,
+      filter: 'all',
+    });
     expect(jobs).toHaveLength(1);
     expect(jobs[0].id).toBe('job-1');
   });
@@ -626,7 +635,10 @@ describe('Fetch jobs pipeline repository', () => {
     const jobs = await repository.fetchJobs({ incrementalUpdate: true, forceRefresh: true });
 
     expect(fetchJobsPage).toHaveBeenCalledTimes(1);
-    expect(fetchJobsPage).toHaveBeenCalledWith('run-new', 1, 100, { rawFilters: undefined });
+    expect(fetchJobsPage).toHaveBeenCalledWith('run-new', 1, 100, {
+      rawFilters: undefined,
+      filter: 'all',
+    });
     expect(jobs.map((j) => j.id).sort()).toEqual(['job-new', 'job-old']);
   });
 
@@ -656,7 +668,10 @@ describe('Fetch jobs pipeline repository', () => {
     const jobs = await repository.fetchJobs({ startDate: 'not-a-date' });
 
     expect(fetchJobsPage).toHaveBeenCalledTimes(1);
-    expect(fetchJobsPage).toHaveBeenCalledWith('run-1', 1, 100, { rawFilters: undefined });
+    expect(fetchJobsPage).toHaveBeenCalledWith('run-1', 1, 100, {
+      rawFilters: undefined,
+      filter: 'all',
+    });
     expect(jobs).toHaveLength(1);
   });
 });

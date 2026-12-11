@@ -275,4 +275,107 @@ describe('FlakyTestDetector', () => {
 
     expect(report.total).toBe(0);
   });
+
+  it('flags a step that failed then passed on a rerun of the same commit', () => {
+    const detector = new FlakyTestDetector();
+    const run = new PipelineRunBuilder()
+      .withId('run-1')
+      .withNumber(1)
+      .withRunAttempt(2)
+      .withCommit('abc123')
+      .withPath(TARGET.pipeline)
+      .withJobs([
+        new PipelineJobBuilder()
+          .withId('job-attempt-1')
+          .withName(TARGET.job)
+          .withRunAttempt(1)
+          .withSteps([new PipelineStepBuilder().withName('unit').withConclusion('failure').build()])
+          .build(),
+        new PipelineJobBuilder()
+          .withId('job-attempt-2')
+          .withName(TARGET.job)
+          .withRunAttempt(2)
+          .withSteps([new PipelineStepBuilder().withName('unit').withConclusion('success').build()])
+          .build(),
+      ])
+      .build();
+
+    const report = detector.detect({ targets: [TARGET], runs: [run] });
+
+    expect(report.matchedCount).toBe(1);
+    expect(report.matched[0].item).toMatchObject({
+      stepName: 'unit',
+      rerunFlake: true,
+      rerunTransition: { failedAttempt: 1, passedAttempt: 2 },
+    });
+    expect(report.matched[0].evidence.description).toContain(
+      'failed on attempt 1 then passed on attempt 2 with the same commit'
+    );
+    expect(report.summary).toMatchObject({ flakySteps: 1, rerunFlakySteps: 1 });
+  });
+
+  it('does not label a cross-run pass/fail as a rerun flake', () => {
+    const detector = new FlakyTestDetector();
+    const runOne = new PipelineRunBuilder()
+      .withId('run-1')
+      .withNumber(1)
+      .withPath(TARGET.pipeline)
+      .withJobs([
+        new PipelineJobBuilder()
+          .withName(TARGET.job)
+          .withSteps([new PipelineStepBuilder().withName('unit').withConclusion('success').build()])
+          .build(),
+      ])
+      .build();
+    const runTwo = new PipelineRunBuilder()
+      .withId('run-2')
+      .withNumber(2)
+      .withPath(TARGET.pipeline)
+      .withJobs([
+        new PipelineJobBuilder()
+          .withName(TARGET.job)
+          .withSteps([new PipelineStepBuilder().withName('unit').withConclusion('failure').build()])
+          .build(),
+      ])
+      .build();
+
+    const report = detector.detect({ targets: [TARGET], runs: [runOne, runTwo] });
+
+    expect(report.matchedCount).toBe(1);
+    expect(report.matched[0].item.rerunFlake).toBe(false);
+    expect(report.matched[0].item.rerunTransition).toBeUndefined();
+    expect(report.summary).toMatchObject({ rerunFlakySteps: 0 });
+  });
+
+  it('does not flag a rerun that failed again', () => {
+    const detector = new FlakyTestDetector();
+    const run = new PipelineRunBuilder()
+      .withId('run-1')
+      .withNumber(1)
+      .withRunAttempt(2)
+      .withPath(TARGET.pipeline)
+      .withJobs([
+        new PipelineJobBuilder()
+          .withId('job-attempt-1')
+          .withName(TARGET.job)
+          .withRunAttempt(1)
+          .withSteps([new PipelineStepBuilder().withName('unit').withConclusion('failure').build()])
+          .build(),
+        new PipelineJobBuilder()
+          .withId('job-attempt-2')
+          .withName(TARGET.job)
+          .withRunAttempt(2)
+          .withSteps([new PipelineStepBuilder().withName('unit').withConclusion('failure').build()])
+          .build(),
+      ])
+      .build();
+
+    const report = detector.detect({ targets: [TARGET], runs: [run] });
+
+    expect(report.matchedCount).toBe(0);
+    expect(report.unmatched[0]).toMatchObject({
+      stepName: 'unit',
+      rerunFlake: false,
+    });
+  });
 });

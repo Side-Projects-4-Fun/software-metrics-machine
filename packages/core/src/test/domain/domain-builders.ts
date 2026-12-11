@@ -318,6 +318,11 @@ export class PipelineJobBuilder {
     return this;
   }
 
+  withRunAttempt(runAttempt: number | undefined): PipelineJobBuilder {
+    this.job.runAttempt = runAttempt;
+    return this;
+  }
+
   withStatus(status: string): PipelineJobBuilder {
     this.job.status = status;
     return this;

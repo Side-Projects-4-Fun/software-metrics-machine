@@ -234,7 +234,10 @@ describe('Fetch jobs pipeline repository - resume from existing partial progress
     const jobs = await repository.fetchJobsWithResume([run1, run2]);
 
     expect(fetchJobsPage).toHaveBeenCalledTimes(1);
-    expect(fetchJobsPage).toHaveBeenCalledWith('run-2', 1, 100, { rawFilters: undefined });
+    expect(fetchJobsPage).toHaveBeenCalledWith('run-2', 1, 100, {
+      rawFilters: undefined,
+      filter: 'all',
+    });
     expect(jobs.map((j) => j.id)).toEqual(['job-2']);
   });
 
@@ -256,7 +259,10 @@ describe('Fetch jobs pipeline repository - resume from existing partial progress
     const jobs = await repository.fetchJobsWithResume([run1]);
 
     expect(fetchJobsPage).toHaveBeenCalledTimes(1);
-    expect(fetchJobsPage).toHaveBeenCalledWith('run-1', 3, 100, { rawFilters: undefined });
+    expect(fetchJobsPage).toHaveBeenCalledWith('run-1', 3, 100, {
+      rawFilters: undefined,
+      filter: 'all',
+    });
     expect(jobs.map((j) => j.id)).toEqual(['job-page-3']);
   });
 

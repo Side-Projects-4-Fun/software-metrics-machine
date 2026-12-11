@@ -258,6 +258,7 @@ export class PipelinesJobFetchRepository {
           this.logger.info(`Fetching jobs for workflow run ${runId} in page ${page}...`);
           const response = await this.githubWorkflowClient.fetchJobsPage(runId, page, perPage, {
             rawFilters,
+            filter: 'all',
           });
           allJobs.push(...response.jobs);
           await this.writeJson(incompletedPath, allJobs);

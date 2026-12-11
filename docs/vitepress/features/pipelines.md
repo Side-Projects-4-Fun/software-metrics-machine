@@ -431,7 +431,8 @@ needs a minimum number of observations, it is configurable with `--min-runs`.
 ### Flaky tests
 
 Flags a test step that passed in some runs and failed in others, which usually points at a flaky assertion or an
-environment-dependent test.
+environment-dependent test. It also flags a **rerun flake**: a step that failed and then passed on a rerun of the
+same commit (GitHub reruns keep the same run id and commit; SMM fetches jobs from all attempts to compare them).
 
 :::tabs key:cli
 == Dashboard

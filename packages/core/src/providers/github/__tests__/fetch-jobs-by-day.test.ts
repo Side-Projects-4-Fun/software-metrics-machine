@@ -105,8 +105,14 @@ describe('Fetch jobs pipeline repository - By day', () => {
     });
 
     expect(fetchJobsPage).toHaveBeenCalledTimes(2);
-    expect(fetchJobsPage).toHaveBeenNthCalledWith(1, 'run-1', 1, 100, { rawFilters: undefined });
-    expect(fetchJobsPage).toHaveBeenNthCalledWith(2, 'run-2', 1, 100, { rawFilters: undefined });
+    expect(fetchJobsPage).toHaveBeenNthCalledWith(1, 'run-1', 1, 100, {
+      rawFilters: undefined,
+      filter: 'all',
+    });
+    expect(fetchJobsPage).toHaveBeenNthCalledWith(2, 'run-2', 1, 100, {
+      rawFilters: undefined,
+      filter: 'all',
+    });
   });
 
   it('should use exact datetime filters when byDay is requested with datetime values', async () => {
@@ -153,7 +159,10 @@ describe('Fetch jobs pipeline repository - By day', () => {
     });
 
     expect(fetchJobsPage).toHaveBeenCalledTimes(1);
-    expect(fetchJobsPage).toHaveBeenCalledWith('run-in-range', 1, 100, { rawFilters: undefined });
+    expect(fetchJobsPage).toHaveBeenCalledWith('run-in-range', 1, 100, {
+      rawFilters: undefined,
+      filter: 'all',
+    });
   });
 
   it('should fetch all pages within each run on the same day before moving to next day', async () => {
@@ -249,10 +258,19 @@ describe('Fetch jobs pipeline repository - By day', () => {
 
     expect(fetchJobsPage).toHaveBeenCalledTimes(3);
     // Day 1 - should process both runs
-    expect(fetchJobsPage).toHaveBeenNthCalledWith(1, 'run-1', 1, 100, { rawFilters: undefined });
-    expect(fetchJobsPage).toHaveBeenNthCalledWith(2, 'run-1-2', 1, 100, { rawFilters: undefined });
+    expect(fetchJobsPage).toHaveBeenNthCalledWith(1, 'run-1', 1, 100, {
+      rawFilters: undefined,
+      filter: 'all',
+    });
+    expect(fetchJobsPage).toHaveBeenNthCalledWith(2, 'run-1-2', 1, 100, {
+      rawFilters: undefined,
+      filter: 'all',
+    });
     // Day 2 - process next day's run
-    expect(fetchJobsPage).toHaveBeenNthCalledWith(3, 'run-2', 1, 100, { rawFilters: undefined });
+    expect(fetchJobsPage).toHaveBeenNthCalledWith(3, 'run-2', 1, 100, {
+      rawFilters: undefined,
+      filter: 'all',
+    });
   });
 
   it('should handle pagination within each run while processing by day', async () => {
@@ -312,8 +330,14 @@ describe('Fetch jobs pipeline repository - By day', () => {
     });
 
     expect(fetchJobsPage).toHaveBeenCalledTimes(2);
-    expect(fetchJobsPage).toHaveBeenNthCalledWith(1, 'run-1', 1, 100, { rawFilters: undefined });
-    expect(fetchJobsPage).toHaveBeenNthCalledWith(2, 'run-1', 2, 100, { rawFilters: undefined });
+    expect(fetchJobsPage).toHaveBeenNthCalledWith(1, 'run-1', 1, 100, {
+      rawFilters: undefined,
+      filter: 'all',
+    });
+    expect(fetchJobsPage).toHaveBeenNthCalledWith(2, 'run-1', 2, 100, {
+      rawFilters: undefined,
+      filter: 'all',
+    });
   });
 
   it('should handle empty days when fetching by day', async () => {
@@ -361,7 +385,10 @@ describe('Fetch jobs pipeline repository - By day', () => {
 
     // Should only fetch for run-2 on day 2 (day 1 has no runs)
     expect(fetchJobsPage).toHaveBeenCalledTimes(1);
-    expect(fetchJobsPage).toHaveBeenNthCalledWith(1, 'run-2', 1, 100, { rawFilters: undefined });
+    expect(fetchJobsPage).toHaveBeenNthCalledWith(1, 'run-2', 1, 100, {
+      rawFilters: undefined,
+      filter: 'all',
+    });
   });
 
   it('should fetch without byDay flag when it is false', async () => {
@@ -480,6 +507,7 @@ describe('Fetch jobs pipeline repository - By day', () => {
     expect(fetchJobsPage).toHaveBeenCalledTimes(1);
     expect(fetchJobsPage).toHaveBeenNthCalledWith(1, 'run-1', 1, 100, {
       rawFilters: 'status=completed',
+      filter: 'all',
     });
   });
 
@@ -561,12 +589,24 @@ describe('Fetch jobs pipeline repository - By day', () => {
 
     expect(fetchJobsPage).toHaveBeenCalledTimes(4);
     // Day 1
-    expect(fetchJobsPage).toHaveBeenNthCalledWith(1, 'run-1', 1, 100, { rawFilters: undefined });
-    expect(fetchJobsPage).toHaveBeenNthCalledWith(2, 'run-2', 1, 100, { rawFilters: undefined });
+    expect(fetchJobsPage).toHaveBeenNthCalledWith(1, 'run-1', 1, 100, {
+      rawFilters: undefined,
+      filter: 'all',
+    });
+    expect(fetchJobsPage).toHaveBeenNthCalledWith(2, 'run-2', 1, 100, {
+      rawFilters: undefined,
+      filter: 'all',
+    });
     // Day 2
-    expect(fetchJobsPage).toHaveBeenNthCalledWith(3, 'run-3', 1, 100, { rawFilters: undefined });
+    expect(fetchJobsPage).toHaveBeenNthCalledWith(3, 'run-3', 1, 100, {
+      rawFilters: undefined,
+      filter: 'all',
+    });
     // Day 3
-    expect(fetchJobsPage).toHaveBeenNthCalledWith(4, 'run-4', 1, 100, { rawFilters: undefined });
+    expect(fetchJobsPage).toHaveBeenNthCalledWith(4, 'run-4', 1, 100, {
+      rawFilters: undefined,
+      filter: 'all',
+    });
   });
 
   it('should use exact latest cached job time when incrementalUpdate is combined with byDay', async () => {
@@ -627,7 +667,10 @@ describe('Fetch jobs pipeline repository - By day', () => {
     });
 
     expect(fetchJobsPage).toHaveBeenCalledTimes(1);
-    expect(fetchJobsPage).toHaveBeenCalledWith('run-new', 1, 100, { rawFilters: undefined });
+    expect(fetchJobsPage).toHaveBeenCalledWith('run-new', 1, 100, {
+      rawFilters: undefined,
+      filter: 'all',
+    });
     expect(jobs.map((j) => j.id).sort()).toEqual(['job-new', 'job-old']);
 
     await pipelineJobsRepository.delete();

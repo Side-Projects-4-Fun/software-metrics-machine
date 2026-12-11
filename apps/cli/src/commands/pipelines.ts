@@ -736,8 +736,13 @@ export function createPipelinesCommands(program: SmmCommand): void {
         if (report.matchedCount > 0) {
           screen.printLine('\nFlaky steps:');
           report.matched.forEach((match) => {
+            const rerun = match.item.rerunTransition;
+            const rerunSuffix = rerun
+              ? ` (rerun: attempt ${rerun.failedAttempt} failed, attempt ${rerun.passedAttempt} passed)`
+              : '';
+
             screen.printLine(
-              `- ${match.item.jobName} / ${match.item.stepName}: ${match.item.failures} of ${match.item.runs} runs failed`
+              `- ${match.item.jobName} / ${match.item.stepName}: ${match.item.failures} of ${match.item.runs} runs failed${rerunSuffix}`
             );
           });
         }

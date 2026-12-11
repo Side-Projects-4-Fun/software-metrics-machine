@@ -13,6 +13,7 @@ export interface TestExecutionResult {
   runId: string;
   runNumber: number;
   runAttempt: number;
+  commit?: string;
   completedAt?: string;
 }
 
@@ -110,27 +111,26 @@ function collectExecutions(input: TestStepsInput): TestExecutionResult[] {
   const executions: TestExecutionResult[] = [];
 
   for (const { target, run } of collectTargetRuns(input)) {
-    const job = (run.jobs ?? []).find((candidate) => candidate.name === target.job);
+    const jobs = (run.jobs ?? []).filter((candidate) => candidate.name === target.job);
 
-    if (!job) {
-      continue;
-    }
+    for (const job of jobs) {
+      for (const step of job.steps ?? []) {
+        if (!step.name) {
+          continue;
+        }
 
-    for (const step of job.steps ?? []) {
-      if (!step.name) {
-        continue;
+        executions.push({
+          workflowPath: run.path,
+          jobName: job.name,
+          stepName: step.name,
+          conclusion: (step.conclusion || '').toLowerCase(),
+          runId: run.id,
+          runNumber: run.number,
+          runAttempt: job.runAttempt ?? run.runAttempt ?? 1,
+          commit: run.commit,
+          completedAt: step.completedAt ?? run.completedAt,
+        });
       }
-
-      executions.push({
-        workflowPath: run.path,
-        jobName: job.name,
-        stepName: step.name,
-        conclusion: (step.conclusion || '').toLowerCase(),
-        runId: run.id,
-        runNumber: run.number,
-        runAttempt: run.runAttempt ?? 1,
-        completedAt: step.completedAt ?? run.completedAt,
-      });
     }
   }
 

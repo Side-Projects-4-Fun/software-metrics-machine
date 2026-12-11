@@ -54,6 +54,7 @@ export class HttpGithubWorkflowJobClient implements GithubWorkflowJobClient {
       params: {
         per_page: perPage,
         page,
+        ...(options?.filter ? { filter: options.filter } : {}),
         ...this.rawFiltersParser.parse(options?.rawFilters),
       },
     };

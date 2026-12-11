@@ -31,6 +31,7 @@ export class PipelineMapToDomainRepository {
       id: job.id,
       name: job.name,
       runId: job.run_id,
+      runAttempt: Number(job.run_attempt || 1),
       startedAt: job.started_at,
       status: job.status,
       steps: job.steps ? job.steps.map(this.mapPipelineJobsStepToDomain) : [],

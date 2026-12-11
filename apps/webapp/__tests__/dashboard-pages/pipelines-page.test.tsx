@@ -119,6 +119,7 @@ describe('Pipelines Dashboard - User Journey', () => {
             successes: 1,
             failures: 1,
             flakeRate: 0.5,
+            rerunFlake: false,
             outcomes: ['success', 'failure'],
             history: [],
           },

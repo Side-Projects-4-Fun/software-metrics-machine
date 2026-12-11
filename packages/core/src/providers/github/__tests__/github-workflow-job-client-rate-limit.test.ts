@@ -61,6 +61,27 @@ describe('GithubWorkflowJobClient rate limit integration', () => {
     expect(result.hasNext).toBe(false);
   });
 
+  it('forwards the filter parameter to the jobs endpoint', async () => {
+    mockGet.mockResolvedValue({
+      data: { jobs: [] },
+      headers: {},
+    });
+
+    const client = new HttpGithubWorkflowJobClient(
+      'token',
+      'owner',
+      'repo',
+      rateLimitManager,
+      logger
+    );
+
+    await client.fetchJobsPage('123', 1, 100, { filter: 'all' });
+
+    expect(mockGet).toHaveBeenCalledWith('/repos/owner/repo/actions/runs/123/jobs', {
+      params: { per_page: 100, page: 1, filter: 'all' },
+    });
+  });
+
   it('should call updateFromHeaders after a successful jobs fetch', async () => {
     const headersSpy = vi.spyOn(rateLimitManager, 'updateFromHeaders');
     const headers = { 'x-ratelimit-remaining': '4999', 'x-ratelimit-limit': '5000' };

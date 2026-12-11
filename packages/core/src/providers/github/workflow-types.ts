@@ -3,7 +3,10 @@ import type { WorkflowJobJsonResponse, WorkflowJsonResponse } from './github-res
 
 export type GitHubWorkflowFilters = { rawFilters?: string; created?: string; byDay?: boolean };
 export type GitHubWorkflowResponse = { runs: WorkflowJsonResponse[]; hasNext: boolean };
-export type GitHubWorkflowJobFilters = { rawFilters?: string };
+export type GitHubWorkflowJobFilters = {
+  rawFilters?: string;
+  filter?: 'latest' | 'all';
+};
 export type GitHubWorkflowJobResponse = { jobs: WorkflowJobJsonResponse[]; hasNext: boolean };
 
 export interface GithubWorkflowClient {

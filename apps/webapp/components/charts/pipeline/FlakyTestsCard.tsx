@@ -40,6 +40,11 @@ export default function FlakyTestsCard({ data }: { data: FlakyTestDetectionRepor
         {data.matchedCount > 0 ? (
           <div className="mt-4">
             <h3 className="text-sm font-semibold text-gray-700 mb-2">Flaky steps</h3>
+            {data.summary?.rerunFlakySteps ? (
+              <p className="mb-2 text-xs text-amber-700">
+                {data.summary.rerunFlakySteps} flagged from a failed rerun on the same commit
+              </p>
+            ) : null}
             <ul className="space-y-1 text-sm">
               {data.matched.map((match) => (
                 <li
@@ -52,6 +57,11 @@ export default function FlakyTestsCard({ data }: { data: FlakyTestDetectionRepor
                 >
                   <span className="truncate">
                     {match.item.jobName} / {match.item.stepName}
+                    {match.item.rerunFlake ? (
+                      <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-700">
+                        rerun
+                      </span>
+                    ) : null}
                   </span>
                   <span className="text-red-600 whitespace-nowrap">
                     {match.item.failures}/{match.item.runs} failed

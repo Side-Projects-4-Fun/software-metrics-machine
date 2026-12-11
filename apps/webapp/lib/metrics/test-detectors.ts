@@ -6,7 +6,13 @@ export interface FlakyTestExecution {
   runId: string;
   runNumber: number;
   runAttempt: number;
+  commit?: string;
   completedAt?: string;
+}
+
+export interface RerunTransition {
+  failedAttempt: number;
+  passedAttempt: number;
 }
 
 export interface FlakyTestStep {
@@ -17,6 +23,8 @@ export interface FlakyTestStep {
   successes: number;
   failures: number;
   flakeRate: number;
+  rerunFlake: boolean;
+  rerunTransition?: RerunTransition;
   outcomes: string[];
   history: FlakyTestExecution[];
 }
@@ -39,6 +47,7 @@ export interface FlakyTestDetectionReport {
   unmatched: FlakyTestStep[];
   summary?: {
     flakySteps: number;
+    rerunFlakySteps?: number;
     stableSteps: number;
     minRuns: number;
   };
