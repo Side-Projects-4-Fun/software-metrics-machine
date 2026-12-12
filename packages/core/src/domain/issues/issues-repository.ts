@@ -1,4 +1,4 @@
-import type { Logger } from '@smmachine/utils';
+import { findLatestDate, type Logger } from '@smmachine/utils';
 import type { Repository, TimeZoneProvider } from '../../infrastructure';
 import { RepositoryFactory, EnvironmentConfiguration } from '../../infrastructure';
 import type { Issue, IssueComment, IssueProvider } from '../../domain-types';
@@ -58,7 +58,7 @@ export class CachedIssuesRepository implements IssuesRepository {
     const fromCache = await this.issuesRepository.loadAll();
 
     if (options?.incrementalUpdate && fromCache.length > 0) {
-      const latestDate = this.findLatestDate(
+      const latestDate = findLatestDate(
         fromCache.map((issue) => issue.updatedAt ?? issue.createdAt)
       );
       this.logger.info(
@@ -127,7 +127,7 @@ export class CachedIssuesRepository implements IssuesRepository {
     const end = this.toEndBoundary(options?.endDate);
 
     if (options?.incrementalUpdate && fromCache.length > 0) {
-      const latestDate = this.findLatestDate(
+      const latestDate = findLatestDate(
         fromCache.map((comment) => comment.updatedAt ?? comment.createdAt)
       );
       this.logger.info(
@@ -195,14 +195,6 @@ export class CachedIssuesRepository implements IssuesRepository {
 
   private toEndBoundary(value?: string): string | undefined {
     return value ? this.timeZoneProvider.getEndOfDayBoundary(value).toISOString() : undefined;
-  }
-
-  private findLatestDate(dates: (string | undefined | null)[]): string {
-    const valid = dates
-      .filter((date): date is string => !!date)
-      .map((date) => new Date(date).getTime());
-    if (valid.length === 0) return new Date(0).toISOString();
-    return new Date(Math.max(...valid)).toISOString();
   }
 
   private mergeIssuesById(existing: Issue[], incoming: Issue[]): Issue[] {

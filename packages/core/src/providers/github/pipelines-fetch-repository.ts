@@ -1,4 +1,4 @@
-import type { Logger } from '@smmachine/utils';
+import { findLatestDate, type Logger } from '@smmachine/utils';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import type { EnvironmentConfiguration, Repository } from '../../infrastructure';
@@ -40,7 +40,7 @@ export class PipelinesFetchRepository {
     const fromCache = await this.pipelineRunRepository.loadAll();
 
     if (options?.incrementalUpdate && fromCache.length > 0) {
-      const latestDate = this.findLatestDate(fromCache.map((r) => r.created_at));
+      const latestDate = findLatestDate(fromCache.map((r) => r.created_at));
       this.logger.info(`Incremental update: fetching pipelines created after ${latestDate}...`);
       let freshRuns: WorkflowJsonResponse[];
 
@@ -226,12 +226,6 @@ export class PipelinesFetchRepository {
     await this.deleteFile(progressPath);
     await this.deleteFile(incompletedPath);
     return runs;
-  }
-
-  private findLatestDate(dates: (string | undefined | null)[]): string {
-    const valid = dates.filter((d): d is string => !!d).map((d) => new Date(d).getTime());
-    if (valid.length === 0) return new Date(0).toISOString();
-    return new Date(Math.max(...valid)).toISOString();
   }
 
   private mergeById(

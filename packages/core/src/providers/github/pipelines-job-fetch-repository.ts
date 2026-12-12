@@ -1,4 +1,4 @@
-import type { Logger } from '@smmachine/utils';
+import { findLatestDate, type Logger } from '@smmachine/utils';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import type { EnvironmentConfiguration, Repository } from '../../infrastructure';
@@ -44,7 +44,7 @@ export class PipelinesJobFetchRepository {
     const cachedJobs = await this.pipelineJobsRepository.loadAll();
 
     if (filters?.incrementalUpdate && cachedJobs.length > 0) {
-      const latestDate = this.findLatestDate(cachedJobs.map((j) => j.completed_at));
+      const latestDate = findLatestDate(cachedJobs.map((j) => j.completed_at));
       this.logger.info(`Incremental update: fetching jobs for runs after ${latestDate}...`);
       const cachedRuns = await this.pipelineRunRepository.loadAll();
       const startDate = this.toDateBoundary(latestDate, 'start');
@@ -175,12 +175,6 @@ export class PipelinesJobFetchRepository {
     const d = new Date(dateStr);
     d.setUTCDate(d.getUTCDate() + days);
     return d.toISOString().split('T')[0];
-  }
-
-  private findLatestDate(dates: (string | undefined | null)[]): string {
-    const valid = dates.filter((d): d is string => !!d).map((d) => new Date(d).getTime());
-    if (valid.length === 0) return new Date(0).toISOString();
-    return new Date(Math.max(...valid)).toISOString();
   }
 
   private mergeJobsById(

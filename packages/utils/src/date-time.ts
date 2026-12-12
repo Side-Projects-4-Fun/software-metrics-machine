@@ -21,3 +21,26 @@ export function parseISODate(date: string): Date {
 export function formatToISO(date: Date): string {
   return date.toISOString();
 }
+
+export function findLatestDate(dates: (string | undefined | null)[]): string {
+  let latestTimestamp = 0;
+  let hasValidDate = false;
+
+  for (const date of dates) {
+    if (!date) {
+      continue;
+    }
+
+    const timestamp = new Date(date).getTime();
+    if (Number.isNaN(timestamp)) {
+      continue;
+    }
+
+    if (!hasValidDate || timestamp > latestTimestamp) {
+      latestTimestamp = timestamp;
+      hasValidDate = true;
+    }
+  }
+
+  return new Date(hasValidDate ? latestTimestamp : 0).toISOString();
+}

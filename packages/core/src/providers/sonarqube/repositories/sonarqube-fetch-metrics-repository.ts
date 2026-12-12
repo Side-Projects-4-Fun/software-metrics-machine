@@ -1,4 +1,4 @@
-import type { Logger } from '@smmachine/utils';
+import { findLatestDate, type Logger } from '@smmachine/utils';
 import type { SonarqubeComponentMeasure, SonarqubeComponentTreeMeasure, CodeMetric } from '..';
 import { type SonarqubeMeasuresClient } from '..';
 import type { EnvironmentConfiguration, Repository } from '../../../infrastructure';
@@ -146,12 +146,10 @@ export class SonarqubeFetchMetricsRepository implements QualityMetricsRepository
   }
 
   private findLatestDateInMeasures(measures: CodeMetric[]): string {
-    const timestamps = (measures as unknown as Array<{ timestamp?: string }>)
-      .map((m) => m.timestamp as string | undefined)
-      .filter((t): t is string => !!t)
-      .map((t) => new Date(t).getTime());
-    if (timestamps.length === 0) return new Date(0).toISOString();
-    return new Date(Math.max(...timestamps)).toISOString();
+    const timestamps = (measures as unknown as Array<{ timestamp?: string }>).map(
+      (m) => m.timestamp
+    );
+    return findLatestDate(timestamps);
   }
 
   private describeOptions(options: unknown): string {

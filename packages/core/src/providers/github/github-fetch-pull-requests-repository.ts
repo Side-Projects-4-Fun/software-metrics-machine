@@ -1,4 +1,4 @@
-import type { Logger } from '@smmachine/utils';
+import { findLatestDate, type Logger } from '@smmachine/utils';
 import type { Repository } from '../../infrastructure';
 import { RepositoryFactory } from '../../infrastructure';
 import { type GithubPrsClient } from '.';
@@ -68,7 +68,7 @@ export class GitHubPullRequestsFetchRepository implements PullRequestsRepository
     const fromCache = await this.pullRequestsRepository.loadAll();
 
     if (options?.incrementalUpdate && fromCache.length > 0) {
-      const latestDate = this.findLatestDate(fromCache.map((pr) => pr.updated_at));
+      const latestDate = findLatestDate(fromCache.map((pr) => pr.updated_at));
       this.logger.info(`Incremental update: fetching PRs updated after ${latestDate}...`);
       const freshPRs = await this.githubPrsClient.fetchPRs({
         startDate: latestDate,
@@ -120,12 +120,6 @@ export class GitHubPullRequestsFetchRepository implements PullRequestsRepository
 
   private async refreshFilterOptions(): Promise<void> {
     await this.pullRequestFiltersRepository.refreshOptions();
-  }
-
-  private findLatestDate(dates: (string | undefined | null)[]): string {
-    const valid = dates.filter((d): d is string => !!d).map((d) => new Date(d).getTime());
-    if (valid.length === 0) return new Date(0).toISOString();
-    return new Date(Math.max(...valid)).toISOString();
   }
 
   private mergePRs(
@@ -185,12 +179,7 @@ export class GitHubPullRequestsFetchRepository implements PullRequestsRepository
   }
 
   private findLatestCommentDate(comments: PullRequestCommentJsonResponse[]): string {
-    const dates = comments
-      .map((c) => c.updated_at)
-      .filter((d): d is string => !!d)
-      .map((d) => new Date(d).getTime());
-    if (dates.length === 0) return new Date(0).toISOString();
-    return new Date(Math.max(...dates)).toISOString();
+    return findLatestDate(comments.map((c) => c.updated_at));
   }
 
   private mergeCommentsByIdForPR(
