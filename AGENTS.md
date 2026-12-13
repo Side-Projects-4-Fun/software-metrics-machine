@@ -149,6 +149,7 @@ The root `tsup.config.ts` bundles the published launcher: `dist/index.cjs` (CLI)
 - Keep MCP tools read-only, redact token/credential-like fields from MCP resources
 - Renaming is a feature, not a blocker — rename atomically across all layers in one change, no deprecated aliases or compatibility shims; record it as an ADR addendum
 - Keep the metric catalog generated artifacts in sync: run `pnpm docs:metrics` after changing `packages/core/src/domain/metrics/`; `pnpm docs:metrics:check` must pass
+- Treat documentation as part of the definition of done — every new or changed user-facing surface (CLI command, REST route, MCP tool, dashboard card, metric, configuration option) updates `docs/vitepress/features/` in the same change; structural changes also update `docs/architecture/`; run `pnpm docs:check` before finishing
 - Use the repo's `tmp/` folder for temporary files, never `/tmp`
 - Webapp tests: use builders (`apps/webapp/__tests__/builders/`), `renderWithProviders()`, and `userEvent`
 
@@ -167,6 +168,7 @@ The root `tsup.config.ts` bundles the published launcher: `dist/index.cjs` (CLI)
 - Write integration tests that call real external services, require network access, or are gated behind `RUN_*_INTEGRATION_TESTS` / credential environment variables — mock the provider with MSW instead
 - Leave lint warnings or errors unresolved — `pnpm lint` must be zero errors and zero warnings
 - Prefix an abstract type with `I`/`T`, or use single-letter `T`/`I` generic parameters (e.g. `IUserRepository`, `TItem`, `<T>`) — name the role instead (`UserRepository`, `Item`)
+- Ship a new or changed user-facing surface without updating its documentation in the same change, or leave `pnpm docs:check` failing
 
 ## Quick Start
 

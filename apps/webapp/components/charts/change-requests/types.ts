@@ -80,3 +80,66 @@ export interface OpenThroughTimeResponseItem {
   count?: number;
   open_change_requests?: number;
 }
+
+export type DescriptionQualityGrade = 'excellent' | 'good' | 'fair' | 'poor' | 'missing';
+
+export type DescriptionQualitySignalId =
+  | 'description'
+  | 'length'
+  | 'sections'
+  | 'lists'
+  | 'testing'
+  | 'issue_reference'
+  | 'links'
+  | 'code_or_screenshots';
+
+export interface DescriptionQualitySignal {
+  id: DescriptionQualitySignalId;
+  label: string;
+  weight: number;
+  present: boolean;
+  score: number;
+}
+
+export interface DescriptionQualityAssessment {
+  id: number;
+  number: number;
+  title: string;
+  author: string;
+  url: string;
+  score: number;
+  grade: DescriptionQualityGrade;
+  wordCount: number;
+  characterCount: number;
+  signals: DescriptionQualitySignal[];
+  missingSignals: DescriptionQualitySignalId[];
+}
+
+export interface DescriptionQualitySignalCoverage {
+  id: DescriptionQualitySignalId;
+  label: string;
+  weight: number;
+  withSignal: number;
+  withoutSignal: number;
+  coverage: number;
+}
+
+export interface DescriptionQualityData {
+  totalChangeRequests: number;
+  withDescription: number;
+  missingDescription: number;
+  averageScore: number;
+  medianScore: number;
+  averageScoreWithDescription: number;
+  gradeDistribution: Record<DescriptionQualityGrade, number>;
+  signalCoverage: DescriptionQualitySignalCoverage[];
+  byAuthor: Array<{
+    author: string;
+    changeRequests: number;
+    averageScore: number;
+    missingDescriptions: number;
+    lowQuality: number;
+  }>;
+  lowestScoring: DescriptionQualityAssessment[];
+  highestScoring: DescriptionQualityAssessment[];
+}

@@ -83,6 +83,7 @@ export class ChangeRequestEvaluationController {
       byAuthor,
       commentsByAuthor,
       firstCommentTime,
+      descriptionQuality,
       throughputRaw,
     ] = await Promise.all([
       this.changeRequestsService.getSummary(
@@ -110,6 +111,10 @@ export class ChangeRequestEvaluationController {
         filters as Parameters<typeof this.changeRequestsService.getFirstCommentTime>[0],
         20,
         method
+      ),
+      this.changeRequestsService.getDescriptionQuality(
+        filters as Parameters<typeof this.changeRequestsService.getDescriptionQuality>[0],
+        10
       ),
       this.changeRequestsService.getThroughTime(
         filters as Parameters<typeof this.changeRequestsService.getThroughTime>[0],
@@ -159,6 +164,7 @@ export class ChangeRequestEvaluationController {
       firstCommentTime: Array.isArray(unwrap(firstCommentTime))
         ? (unwrap(firstCommentTime) as ChangeRequestDashboardData['firstCommentTime'])
         : [],
+      descriptionQuality,
       throughput,
     };
 

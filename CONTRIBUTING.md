@@ -275,12 +275,18 @@ Runs target Chrome for Testing (pinned, built for automation). See `apps/webapp/
 
 ### Documentation
 
+Documentation is part of the definition of done — every user-facing change updates its feature page in the same
+change. Never rely on a reviewer to remember it.
+
 ```bash
 # Regenerate the metric catalog table + CSV used by the docs
 pnpm docs:metrics
 
 # Fail when the committed catalog artifacts are stale
 pnpm docs:metrics:check
+
+# Verify catalog sync and build the VitePress site
+pnpm docs:check
 
 # Start VitePress dev server
 pnpm docs
@@ -513,9 +519,9 @@ smm sonarqube analysis run
 2. Run `pnpm test` — all tests pass.
 3. Run `pnpm lint` and `pnpm typecheck` — zero errors and zero warnings.
 4. Run `pnpm build` — builds successfully.
-5. Run `pnpm docs:metrics:check` if you touched the metric catalog.
+5. Run `pnpm docs:check` — the metric catalog artifacts are current and the VitePress site builds.
 6. Relevant documentation is updated (`docs/vitepress/`, and `docs/architecture/` for structural changes).
-7. New CLI commands are documented in `docs/vitepress/features/` and the architecture diagrams still match.
+7. New CLI commands, REST routes, MCP tools, dashboard cards, metrics, and configuration options are documented in `docs/vitepress/features/`, and the architecture diagrams still match.
 
 ### Pre-submission sanity check
 

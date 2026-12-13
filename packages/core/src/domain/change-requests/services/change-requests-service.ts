@@ -13,6 +13,8 @@ import type {
 } from '../change-request-types';
 import type { ReadChangeRequestsRepository } from '../repositories';
 import type { TimeZoneProvider } from '../../../infrastructure';
+import type { ChangeRequestDescriptionQuality } from '../change-request-description-types';
+import { ChangeRequestDescriptionQualityService } from './change-request-description-quality-service';
 import { stopWords } from './stop-words';
 import type {
   CleanedMetricSamples,
@@ -84,10 +86,15 @@ export interface ChangeRequestsService {
       outliers?: Array<MetricOutlier<ChangeRequestMetricOutlierItem>>;
     }>
   >;
+  getDescriptionQuality(
+    filters?: ChangeRequestFilters,
+    top?: number
+  ): Promise<ChangeRequestDescriptionQuality>;
 }
 
 export class DefaultChangeRequestsService implements ChangeRequestsService {
   private tz: TimeZoneProvider;
+  private descriptionQualityService = new ChangeRequestDescriptionQualityService();
 
   constructor(
     private changeRequestRepository: ReadChangeRequestsRepository,
@@ -819,6 +826,14 @@ export class DefaultChangeRequestsService implements ChangeRequestsService {
       })
       .sort((a, b) => b.value - a.value)
       .slice(0, maxRows);
+  }
+
+  async getDescriptionQuality(
+    filters?: ChangeRequestFilters,
+    top = 10
+  ): Promise<ChangeRequestDescriptionQuality> {
+    const changeRequests = await this.filterChangeRequests(filters);
+    return this.descriptionQualityService.assess(changeRequests, top);
   }
 
   private toChangeRequestSample(

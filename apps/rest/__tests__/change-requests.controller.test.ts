@@ -1,6 +1,23 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ChangeRequestsController } from '../src/controllers/change-requests.controller';
-import type { DefaultChangeRequestsService } from '@smmachine/core';
+import type {
+  DefaultChangeRequestsService,
+  ChangeRequestDescriptionQuality,
+} from '@smmachine/core';
+
+const descriptionQualityFixture: ChangeRequestDescriptionQuality = {
+  totalChangeRequests: 2,
+  withDescription: 1,
+  missingDescription: 1,
+  averageScore: 50,
+  medianScore: 50,
+  averageScoreWithDescription: 100,
+  gradeDistribution: { excellent: 1, good: 0, fair: 0, poor: 0, missing: 1 },
+  signalCoverage: [],
+  byAuthor: [],
+  lowestScoring: [],
+  highestScoring: [],
+};
 
 const createMockChangeRequestsService = (
   methods: Partial<DefaultChangeRequestsService> = {}
@@ -14,6 +31,7 @@ const createMockChangeRequestsService = (
     getMetrics: vi.fn(),
     getCommentsByAuthor: vi.fn(),
     getFirstCommentTime: vi.fn(),
+    getDescriptionQuality: vi.fn(),
     ...methods,
   }) as DefaultChangeRequestsService;
 
@@ -382,6 +400,32 @@ describe('ChangeRequestsController', () => {
 
       expect(mockChangeRequestsService.getSummary).toHaveBeenCalledWith(
         expect.objectContaining({ themeWords: 3 })
+      );
+    });
+
+    it('returns description quality and applies the top limit', async () => {
+      const { controller, mockChangeRequestsService } = createController({
+        getDescriptionQuality: vi.fn().mockResolvedValue(descriptionQualityFixture),
+      });
+
+      const response = await controller.descriptionQuality(
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        '3'
+      );
+
+      expect(response.result.averageScore).toBe(50);
+      expect(response.result.missingDescription).toBe(1);
+      expect(mockChangeRequestsService.getDescriptionQuality).toHaveBeenCalledWith(
+        expect.anything(),
+        3
       );
     });
   });

@@ -245,6 +245,29 @@ export const METRIC_CATALOG = {
       mcp: ['smm_get_change_request_first_comment_time'],
     },
   },
+  'cr-description-quality': {
+    namespace: 'cr',
+    label: 'Change request description quality',
+    description:
+      'Heuristic quality score for change request descriptions based on length, structure, testing evidence, issue references, links, code blocks, and screenshots.',
+    unit: 'score',
+    direction: 'higher_is_better',
+    computation: {
+      evidence: 'Change request records with title, description body, author, and URL.',
+      formula:
+        'Scores each description from 0 to 100 using weighted signals (length, headings, lists, testing evidence, issue references, links, code blocks, screenshots), then aggregates average and median scores, grade distribution, per-signal coverage, per-author averages, and the lowest and highest scoring change requests.',
+      notation:
+        'score = Σ w(signal) · present(signal); missing descriptions score 0; grade = excellent(≥80) | good(≥60) | fair(≥40) | poor(<40) | missing',
+    },
+    shape: 'record',
+    visibility: 'public',
+    status: 'active',
+    surfaces: {
+      cli: ['change-requests description-quality'],
+      rest: ['/change-requests/description-quality'],
+      mcp: ['smm_get_change_request_description_quality'],
+    },
+  },
   'cr-metrics-by-week': {
     namespace: 'cr',
     label: 'Change requests by week',

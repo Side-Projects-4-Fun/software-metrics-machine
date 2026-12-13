@@ -4,6 +4,7 @@ import { changeRequestAPI } from '@/server/api';
 import { DashboardConfigurationBuilder } from '../builders/builders';
 import { ChangeRequestSummaryBuilder } from '../builders/api-response/change-request-summary.builder';
 import { ChangeRequestEvaluationBuilder } from '../builders/api-response/change-request-evaluation.builder';
+import { ChangeRequestDescriptionQualityBuilder } from '../builders/api-response/change-request-description-quality.builder';
 import { renderWithProviders } from '../utils/test-providers';
 
 jest.mock('@/server/api', () => ({
@@ -17,6 +18,7 @@ jest.mock('@/server/api', () => ({
     commentsByAuthor: jest.fn(),
     firstCommentTime: jest.fn(),
     evaluate: jest.fn(),
+    descriptionQuality: jest.fn(),
   },
 }));
 
@@ -47,6 +49,9 @@ function setupMockApiResponse() {
       ])
       .build()
   );
+  mockChangeRequestAPI.descriptionQuality.mockResolvedValue(
+    new ChangeRequestDescriptionQualityBuilder().build()
+  );
 }
 
 describe('Change Requests Dashboard - User Journey', () => {
@@ -75,6 +80,7 @@ describe('Change Requests Dashboard - User Journey', () => {
     expect(screen.getByText('Most Commented Change Requests')).toBeInTheDocument();
 
     expect(screen.getByText('Top Themes in Comments')).toBeInTheDocument();
+    expect(screen.getByText('Change Request Description Quality')).toBeInTheDocument();
   });
 
   it('handles API failure gracefully with error message', async () => {
@@ -87,6 +93,7 @@ describe('Change Requests Dashboard - User Journey', () => {
     mockChangeRequestAPI.commentsByAuthor.mockRejectedValue(new Error('fail'));
     mockChangeRequestAPI.firstCommentTime.mockRejectedValue(new Error('fail'));
     mockChangeRequestAPI.evaluate.mockRejectedValue(new Error('fail'));
+    mockChangeRequestAPI.descriptionQuality.mockRejectedValue(new Error('fail'));
 
     const ui = await ChangeRequestsPage({ searchParams: Promise.resolve({}) });
     renderWithProviders(ui, { config: mockConfig });

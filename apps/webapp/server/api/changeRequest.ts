@@ -8,6 +8,67 @@ type MetricOutlier = {
   item: Record<string, unknown>;
 };
 
+type DescriptionQualityGrade = 'excellent' | 'good' | 'fair' | 'poor' | 'missing';
+
+type DescriptionSignalId =
+  | 'description'
+  | 'length'
+  | 'sections'
+  | 'lists'
+  | 'testing'
+  | 'issue_reference'
+  | 'links'
+  | 'code_or_screenshots';
+
+interface DescriptionSignal {
+  id: DescriptionSignalId;
+  label: string;
+  weight: number;
+  present: boolean;
+  score: number;
+}
+
+interface ChangeRequestDescriptionAssessment {
+  id: number;
+  number: number;
+  title: string;
+  author: string;
+  url: string;
+  score: number;
+  grade: DescriptionQualityGrade;
+  wordCount: number;
+  characterCount: number;
+  signals: DescriptionSignal[];
+  missingSignals: DescriptionSignalId[];
+}
+
+interface ChangeRequestDescriptionQuality {
+  totalChangeRequests: number;
+  withDescription: number;
+  missingDescription: number;
+  averageScore: number;
+  medianScore: number;
+  averageScoreWithDescription: number;
+  gradeDistribution: Record<DescriptionQualityGrade, number>;
+  signalCoverage: Array<{
+    id: DescriptionSignalId;
+    label: string;
+    weight: number;
+    withSignal: number;
+    withoutSignal: number;
+    coverage: number;
+  }>;
+  byAuthor: Array<{
+    author: string;
+    changeRequests: number;
+    averageScore: number;
+    missingDescriptions: number;
+    lowQuality: number;
+  }>;
+  lowestScoring: ChangeRequestDescriptionAssessment[];
+  highestScoring: ChangeRequestDescriptionAssessment[];
+}
+
 export const changeRequestAPI = {
   summary: (params?: ApiParams) =>
     fetchAPI<{
@@ -89,6 +150,9 @@ export const changeRequestAPI = {
       labels: string[];
     }>('/change-requests/filter-options'),
 
+  descriptionQuality: (params?: ApiParams) =>
+    fetchAPI<ChangeRequestDescriptionQuality>('/change-requests/description-quality', params),
+
   evaluate: (params?: ApiParams) =>
     fetchAPI<{
       generatedAt: string;
@@ -113,6 +177,8 @@ export const changeRequestAPI = {
         uniqueAuthors: number;
         topReviewer?: string;
         bottleneckAuthor?: string;
+        descriptionQualityScore?: number;
+        descriptionMissingPercentage?: number;
       };
     }>('/change-requests/evaluate', params),
 };

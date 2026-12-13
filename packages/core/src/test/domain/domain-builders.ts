@@ -6,6 +6,9 @@ import type {
   ChangeRequestComment,
   ChangeRequestDetails,
   ChangeRequestLabel,
+  ChangeRequestDescriptionAssessment,
+  ChangeRequestDescriptionQuality,
+  DescriptionQualityGrade,
 } from '../../index';
 
 /**
@@ -73,6 +76,7 @@ export class ChangeRequestBuilder {
     id: 1,
     number: 1,
     title: 'Test Change Request',
+    description: '',
     author: { login: 'Test Author', id: 1 },
     url: 'https://github.com/example/pr/1',
     createdAt: new Date().toISOString(),
@@ -95,6 +99,11 @@ export class ChangeRequestBuilder {
 
   withTitle(title: string | undefined): ChangeRequestBuilder {
     this.changeRequest.title = title as string;
+    return this;
+  }
+
+  withDescription(description: string | undefined): ChangeRequestBuilder {
+    this.changeRequest.description = description;
     return this;
   }
 
@@ -393,6 +402,106 @@ export class PipelineStepBuilder {
 
   build(): PipelineStep {
     return { ...this.step };
+  }
+}
+
+export class ChangeRequestDescriptionAssessmentBuilder {
+  private assessment: ChangeRequestDescriptionAssessment = {
+    id: 1,
+    number: 1,
+    title: 'Test Change Request',
+    author: 'Test Author',
+    url: 'https://github.com/example/pr/1',
+    score: 0,
+    grade: 'missing',
+    wordCount: 0,
+    characterCount: 0,
+    signals: [],
+    missingSignals: [],
+  };
+
+  withNumber(number: number): ChangeRequestDescriptionAssessmentBuilder {
+    this.assessment.number = number;
+    return this;
+  }
+
+  withAuthor(author: string): ChangeRequestDescriptionAssessmentBuilder {
+    this.assessment.author = author;
+    return this;
+  }
+
+  withScore(score: number): ChangeRequestDescriptionAssessmentBuilder {
+    this.assessment.score = score;
+    return this;
+  }
+
+  withGrade(grade: DescriptionQualityGrade): ChangeRequestDescriptionAssessmentBuilder {
+    this.assessment.grade = grade;
+    return this;
+  }
+
+  build(): ChangeRequestDescriptionAssessment {
+    return {
+      ...this.assessment,
+      signals: [...this.assessment.signals],
+      missingSignals: [...this.assessment.missingSignals],
+    };
+  }
+}
+
+export class ChangeRequestDescriptionQualityBuilder {
+  private quality: ChangeRequestDescriptionQuality = {
+    totalChangeRequests: 0,
+    withDescription: 0,
+    missingDescription: 0,
+    averageScore: 0,
+    medianScore: 0,
+    averageScoreWithDescription: 0,
+    gradeDistribution: {
+      excellent: 0,
+      good: 0,
+      fair: 0,
+      poor: 0,
+      missing: 0,
+    },
+    signalCoverage: [],
+    byAuthor: [],
+    lowestScoring: [],
+    highestScoring: [],
+  };
+
+  withTotalChangeRequests(total: number): ChangeRequestDescriptionQualityBuilder {
+    this.quality.totalChangeRequests = total;
+    return this;
+  }
+
+  withMissingDescription(missing: number): ChangeRequestDescriptionQualityBuilder {
+    this.quality.missingDescription = missing;
+    this.quality.withDescription = this.quality.totalChangeRequests - missing;
+    return this;
+  }
+
+  withAverageScore(score: number): ChangeRequestDescriptionQualityBuilder {
+    this.quality.averageScore = score;
+    return this;
+  }
+
+  withLowestScoring(
+    items: ChangeRequestDescriptionAssessment[]
+  ): ChangeRequestDescriptionQualityBuilder {
+    this.quality.lowestScoring = items;
+    return this;
+  }
+
+  build(): ChangeRequestDescriptionQuality {
+    return {
+      ...this.quality,
+      gradeDistribution: { ...this.quality.gradeDistribution },
+      signalCoverage: [...this.quality.signalCoverage],
+      byAuthor: [...this.quality.byAuthor],
+      lowestScoring: [...this.quality.lowestScoring],
+      highestScoring: [...this.quality.highestScoring],
+    };
   }
 }
 

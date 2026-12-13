@@ -11,6 +11,7 @@ import type {
   ChangeRequestMetricOutlier,
   PipelineMetricOutlier,
   IssueProvider,
+  ChangeRequestDescriptionQuality,
 } from '@smmachine/core';
 
 export interface PairingIndexResult {
@@ -136,6 +137,10 @@ export interface ChangeRequestFirstCommentTimeResponse {
     change_requests_with_comments: number;
     outliers?: ChangeRequestMetricOutlier[];
   }>;
+}
+
+export interface ChangeRequestDescriptionQualityResponse {
+  result: ChangeRequestDescriptionQuality;
 }
 
 export type ChangeRequestFilterOptionsResponse = {
@@ -371,6 +376,8 @@ export interface ChangeRequestEvaluationResponse {
     uniqueAuthors: number;
     topReviewer?: string;
     bottleneckAuthor?: string;
+    descriptionQualityScore: number;
+    descriptionMissingPercentage: number;
   };
 }
 

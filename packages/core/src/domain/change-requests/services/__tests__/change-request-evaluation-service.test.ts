@@ -2,6 +2,10 @@ import { describe, it, expect } from 'vitest';
 import { ChangeRequestEvaluationService } from '../change-request-evaluation-service';
 import type { ChangeRequestDashboardData } from '../../change-request-evaluation-types';
 import type { ChangeRequestSummary } from '../../change-request-types';
+import {
+  ChangeRequestDescriptionAssessmentBuilder,
+  ChangeRequestDescriptionQualityBuilder,
+} from '../../../../test/domain/domain-builders';
 
 function makeSummary(overrides: Partial<ChangeRequestSummary> = {}): ChangeRequestSummary {
   return {
@@ -94,6 +98,66 @@ describe('ChangeRequestEvaluationService', () => {
       expect(result.summary.uniqueAuthors).toBe(8);
       expect(result.summary.topReviewer).toBe('reviewer-a');
       expect(result.summary.bottleneckAuthor).toBe('bob');
+    });
+
+    it('flags change request description quality as a collaboration warning', () => {
+      const data = makeData({
+        descriptionQuality: new ChangeRequestDescriptionQualityBuilder()
+          .withTotalChangeRequests(10)
+          .withMissingDescription(4)
+          .withAverageScore(55)
+          .withLowestScoring([
+            new ChangeRequestDescriptionAssessmentBuilder()
+              .withNumber(7)
+              .withScore(10)
+              .withGrade('poor')
+              .build(),
+          ])
+          .build(),
+      });
+
+      const result = service.evaluate(data);
+      const signal = result.signals.find((item) => item.id === 'description_quality');
+
+      expect(signal?.severity).toBe('warning');
+      expect(signal?.category).toBe('collaboration');
+      expect(signal?.metrics[0]).toEqual({ label: 'Average score', value: '55.0/100' });
+      expect(signal?.metrics[1]).toEqual({ label: 'Missing description', value: '40.0%' });
+      expect(result.summary.descriptionQualityScore).toBe(55);
+      expect(result.summary.descriptionMissingPercentage).toBe(40);
+    });
+
+    it('flags mostly missing descriptions as critical', () => {
+      const data = makeData({
+        descriptionQuality: new ChangeRequestDescriptionQualityBuilder()
+          .withTotalChangeRequests(10)
+          .withMissingDescription(6)
+          .withAverageScore(30)
+          .build(),
+      });
+
+      const result = service.evaluate(data);
+      const signal = result.signals.find((item) => item.id === 'description_quality');
+
+      expect(signal?.severity).toBe('critical');
+      expect(signal?.title).toBe('Change request descriptions need more context');
+    });
+
+    it('reports healthy descriptions as good', () => {
+      const data = makeData({
+        descriptionQuality: new ChangeRequestDescriptionQualityBuilder()
+          .withTotalChangeRequests(10)
+          .withMissingDescription(0)
+          .withAverageScore(85)
+          .build(),
+      });
+
+      const result = service.evaluate(data);
+      const signal = result.signals.find((item) => item.id === 'description_quality');
+
+      expect(signal?.severity).toBe('good');
+      expect(result.summary.descriptionQualityScore).toBe(85);
+      expect(result.summary.descriptionMissingPercentage).toBe(0);
     });
   });
 

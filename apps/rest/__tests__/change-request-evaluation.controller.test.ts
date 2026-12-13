@@ -51,6 +51,7 @@ function createMockChangeRequestsService() {
     getFirstCommentTime: vi.fn().mockResolvedValue({
       result: [{ author: 'alice', value: 3, method: 'average', change_requests_with_comments: 10 }],
     }),
+    getDescriptionQuality: vi.fn().mockResolvedValue(undefined),
     getThroughTime: vi.fn().mockResolvedValue([
       { period: '2025-01', count: 12, kind: 'Opened' },
       { period: '2025-01', count: 10, kind: 'Closed' },

@@ -3,6 +3,7 @@ import { TimeZoneProvider } from '@smmachine/core/infrastructure/timezone-provid
 import type {
   ChangeRequestFilters,
   ChangeRequestSummary,
+  ChangeRequestDescriptionQuality,
   ReadChangeRequestsRepository,
 } from '@smmachine/core';
 import {
@@ -224,6 +225,71 @@ export function formatChangeRequestSummary(summary: ChangeRequestSummary): strin
     `  Change requests with comment: ${summary.time_to_first_comment_hours.change_requests_with_comment}`,
     `  Change requests without comment: ${summary.time_to_first_comment_hours.change_requests_without_comment}`
   );
+
+  return lines.join('\n');
+}
+
+export function formatChangeRequestDescriptionQuality(
+  quality: ChangeRequestDescriptionQuality
+): string {
+  const lines: string[] = [
+    'Change Request Description Quality:',
+    '',
+    `Total change requests: ${quality.totalChangeRequests}`,
+    `With description: ${quality.withDescription}`,
+    `Missing description: ${quality.missingDescription}`,
+    `Average score: ${quality.averageScore.toFixed(2)}/100`,
+    `Median score: ${quality.medianScore.toFixed(2)}/100`,
+    `Average score (with description): ${quality.averageScoreWithDescription.toFixed(2)}/100`,
+    '',
+    'Grade distribution:',
+    `  Excellent: ${quality.gradeDistribution.excellent}`,
+    `  Good: ${quality.gradeDistribution.good}`,
+    `  Fair: ${quality.gradeDistribution.fair}`,
+    `  Poor: ${quality.gradeDistribution.poor}`,
+    `  Missing: ${quality.gradeDistribution.missing}`,
+    '',
+    'Signal coverage:',
+  ];
+
+  for (const coverage of quality.signalCoverage) {
+    lines.push(
+      `  - ${coverage.label}: ${coverage.coverage.toFixed(1)}% (${coverage.withSignal}/${quality.totalChangeRequests})`
+    );
+  }
+
+  lines.push('', 'Lowest scoring change requests:');
+  if (quality.lowestScoring.length === 0) {
+    lines.push('  None');
+  } else {
+    for (const assessment of quality.lowestScoring) {
+      lines.push(
+        `  - #${assessment.number} ${assessment.title}: ${assessment.score}/100 (${assessment.grade}, ${assessment.author})`
+      );
+    }
+  }
+
+  lines.push('', 'Highest scoring change requests:');
+  if (quality.highestScoring.length === 0) {
+    lines.push('  None');
+  } else {
+    for (const assessment of quality.highestScoring) {
+      lines.push(
+        `  - #${assessment.number} ${assessment.title}: ${assessment.score}/100 (${assessment.grade}, ${assessment.author})`
+      );
+    }
+  }
+
+  lines.push('', 'Author averages:');
+  if (quality.byAuthor.length === 0) {
+    lines.push('  None');
+  } else {
+    for (const author of quality.byAuthor) {
+      lines.push(
+        `  - ${author.author}: ${author.averageScore.toFixed(2)}/100 (${author.changeRequests} change requests, ${author.missingDescriptions} missing, ${author.lowQuality} low quality)`
+      );
+    }
+  }
 
   return lines.join('\n');
 }
@@ -701,6 +767,51 @@ export function createChangeRequestsCommands(program: SmmCommand): void {
         screen.printLine('\n✅ Analysis completed');
       } catch (error) {
         logger.error('Failed to calculate comments', error);
+        process.exit(1);
+      }
+    });
+
+  changeRequestsGroup
+    .subcommand('description-quality')
+    .description('Analyse change request description quality')
+    .option('--start-date <date>', 'Filter change requests created on or after this date')
+    .option('--end-date <date>', 'Filter change requests created on or before this date')
+    .option('--exclude-authors <authors>', 'Comma-separated change request authors to exclude')
+    .option(
+      '--exclude-commenters <commenters>',
+      'Comma-separated change request commenters to exclude'
+    )
+    .option('--authors <authors>', 'Comma-separated change request authors to include')
+    .option('--labels <labels>', 'Comma-separated change request labels to filter by')
+    .option('--raw-filters <filters>', 'Comma-separated raw filter string')
+    .option('--top <number>', 'Number of lowest/highest scoring change requests to show', '10')
+    .option(
+      '--weekends <mode>',
+      'Weekend handling for averages: include, exclude, or weekends_only',
+      'include'
+    )
+    .option('--output <format>', 'Output format (text|json)', 'text')
+    .option('--filter <name>', 'Apply a saved filter')
+    .actionWithSmm(async (options, command) => {
+      const logger = command.getLogger('ChangeRequestsCommand');
+      try {
+        const merged = await resolveSavedFilterOptions(command, 'change-requests', options);
+        screen.printLine('📊 Analysing change request description quality...');
+        const service = createChangeRequestsService(command);
+        const filters = buildChangeRequestFilters(merged);
+        const parsedTop = Number(options.top);
+        const top = Number.isFinite(parsedTop) ? parsedTop : 10;
+        const quality = await service.getDescriptionQuality(filters, top);
+
+        if (options.output === 'json') {
+          screen.printLine(JSON.stringify(quality, null, 2));
+        } else {
+          screen.printLine(`\n${formatChangeRequestDescriptionQuality(quality)}`);
+        }
+
+        screen.printLine('\n✅ Analysis completed');
+      } catch (error) {
+        logger.error('Failed to analyse change request description quality', error);
         process.exit(1);
       }
     });

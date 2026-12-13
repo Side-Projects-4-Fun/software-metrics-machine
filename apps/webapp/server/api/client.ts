@@ -73,6 +73,7 @@ const ALLOWED_API_ENDPOINTS = new Set<string>([
   '/change-requests/review-time',
   '/change-requests/by-author',
   '/change-requests/comments-by-author',
+  '/change-requests/description-quality',
   '/change-requests/evaluate',
   '/change-requests/filter-options',
   '/change-requests/first-comment-time',

@@ -4,6 +4,7 @@ import type {
   ChangeRequestSummary,
   ChangeRequestMetricOutlier,
 } from './change-request-types';
+import type { ChangeRequestDescriptionQuality } from './change-request-description-types';
 import type { MetricMethod } from '../metric-samples';
 
 export type ChangeRequestBottleneckSeverity = 'critical' | 'warning' | 'good';
@@ -36,6 +37,7 @@ export interface ChangeRequestDashboardData {
   commentsByAuthor: CommentAuthor[];
   firstCommentTime: FirstCommentMetric[];
   throughput: Array<{ period: string; opened: number; closed: number }>;
+  descriptionQuality?: ChangeRequestDescriptionQuality;
 }
 
 export interface ChangeRequestEvaluation {
@@ -52,5 +54,7 @@ export interface ChangeRequestEvaluation {
     uniqueAuthors: number;
     topReviewer?: string;
     bottleneckAuthor?: string;
+    descriptionQualityScore: number;
+    descriptionMissingPercentage: number;
   };
 }

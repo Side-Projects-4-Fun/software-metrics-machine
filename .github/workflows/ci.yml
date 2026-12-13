@@ -58,6 +58,9 @@ jobs:
           SMM_STORE_DATA_AT: /home/runner/work/software-metrics-machine/software-metrics-machine/docs/project-example
         run: pnpm run build
 
+      - name: Check documentation artifacts
+        run: pnpm run docs:metrics:check
+
   test:
     name: Test
     runs-on: ubuntu-latest

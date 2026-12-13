@@ -181,6 +181,7 @@ The Change Requests tab includes:
 - **Open Change Requests Through Time**: opened and closed change request volume over time.
 - **Average Days Change Requests Remain Open**: trend of how long change requests stay open.
 - **Change Request Statistics**: totals, status counts, label distribution, and summary details.
+- **Change Request Description Quality**: description scores, grade distribution, and signal coverage across change requests.
 
 Statistics and label values link to provider change request pages when the configured provider supports those URLs.
 Cards marked *dashboard only* are computed on the fly from comment data and do not have separate CLI commands; run
@@ -517,3 +518,143 @@ smm change-requests comments --method average --aggregate-by=week
 | Output            | Output format (text or json). Defaults to text. | `--output=json` |
 
 :::
+
+## Change request description quality
+
+Change request descriptions set the context for a review. This analysis scores every description from 0 to 100 using
+weighted signals, so you can see how often a change request explains the problem, the approach, and how it was tested.
+It reads the descriptions already stored by `smm change-requests fetch` and makes no additional provider requests.
+
+### Scoring signals
+
+| Signal | Weight | Awarded when |
+|--------|--------|--------------|
+| Description present | 5 | The body is not empty and not a placeholder such as `todo`, `none`, or `wip`. |
+| Detailed description | 25 | Scaled from 0 to the full weight as the body approaches 40 words. |
+| Headings or sections | 10 | Markdown headings or labelled sections such as `Summary`, `Testing`, or `What changed`. |
+| Bullet or numbered lists | 10 | At least one bullet or numbered list item. |
+| Testing evidence | 20 | The text mentions tests, testing, verification, QA, or steps to reproduce. |
+| Linked issue reference | 10 | An issue reference such as `#123`, `PROJ-42`, or `Fixes #123`. |
+| Supporting links | 5 | An `http(s)://` or `www.` link outside code blocks and screenshots. |
+| Code blocks or screenshots | 15 | 8 points for a fenced code block and 7 points for a screenshot. |
+
+Grades follow the total score:
+
+| Grade | Score |
+|-------|-------|
+| Excellent | 80-100 |
+| Good | 60-79 |
+| Fair | 40-59 |
+| Poor | Below 40 |
+| Missing | Empty or placeholder body |
+
+:::tabs key:cli
+== Dashboard
+
+### What the card shows
+
+The Change request description quality card in the Change Requests tab presents the same scores as the CLI command:
+
+- KPI tiles for total change requests, average and median score, the missing-description percentage, and the share of
+  good or excellent descriptions.
+- A grade distribution chart for the excellent, good, fair, poor, and missing grades.
+- Signal coverage indicating how many change requests include each scoring signal.
+- The lowest-scoring change requests with links to the provider.
+
+### Insight Provided
+
+Shows whether descriptions carry enough context before a reviewer opens the diff. Low testing evidence or issue
+reference coverage points to description templates and review guidelines that need tightening.
+
+== CLI
+
+```bash
+smm change-requests description-quality
+```
+
+| Option            | Description                          | Example                  |
+|-------------------|--------------------------------------|--------------------------|
+| Start date        | Filters change requests created on or after this date. | `--start-date=2025-01-01` |
+| End date          | Filters change requests created on or before this date. | `--end-date=2025-06-30` |
+| Authors           | Comma-separated change request authors to include. | `--authors=alice,bob` |
+| Exclude authors   | Comma-separated change request authors to exclude. | `--exclude-authors=bot` |
+| Exclude commenters| Comma-separated change request commenters to exclude. | `--exclude-commenters=bot` |
+| Labels            | Filters change requests by attached labels. | `--labels=bug,enhancement` |
+| Raw filters       | Comma-separated raw filter string. | `--raw-filters="status=merged"` |
+| Top               | Number of lowest and highest scoring change requests to list (default: 10). | `--top=5` |
+| Weekends          | Weekend handling for averages. Description scores are not resampled. | `--weekends=exclude` |
+| Output            | Output format (text or json). Defaults to text. | `--output=json` |
+| Filter            | Applies a saved dashboard filter by name. | `--filter=sprint-42` |
+
+### Example - Change request description quality
+
+```bash
+smm change-requests description-quality \
+  --start-date=2025-01-01 \
+  --end-date=2025-01-31 \
+  --labels=bug,enhancement \
+  --top=3
+```
+
+Output:
+
+```text
+Change Request Description Quality:
+
+Total change requests: 296
+With description: 271
+Missing description: 25
+Average score: 63.84/100
+Median score: 69.20/100
+Average score (with description): 69.73/100
+
+Grade distribution:
+  Excellent: 74
+  Good: 96
+  Fair: 65
+  Poor: 36
+  Missing: 25
+
+Signal coverage:
+  - Description present: 91.6% (271/296)
+  - Detailed description: 63.5% (188/296)
+  - Headings or sections: 48.6% (144/296)
+  - Bullet or numbered lists: 70.3% (208/296)
+  - Testing evidence: 35.8% (106/296)
+  - Linked issue reference: 44.6% (132/296)
+  - Supporting links: 22.0% (65/296)
+  - Code blocks or screenshots: 28.7% (85/296)
+
+Lowest scoring change requests:
+  - #4821 Fix typo in readme: 0/100 (missing, renovate-bot)
+  - #4795 Bump axios from 1.7.2 to 1.7.4: 0/100 (missing, dependabot)
+  - #4808 Update dependencies: 12.35/100 (poor, alice)
+
+Highest scoring change requests:
+  - #4833 Add retry policy to webhook delivery: 100/100 (excellent, dana)
+  - #4817 Document change request description scoring: 96.25/100 (excellent, bob)
+  - #4802 Migrate session store to Redis: 88.75/100 (excellent, alice)
+
+Author averages:
+  - renovate-bot: 18.40/100 (12 change requests, 9 missing, 3 low quality)
+  - alice: 61.72/100 (28 change requests, 1 missing, 6 low quality)
+  - bob: 74.15/100 (19 change requests, 0 missing, 2 low quality)
+  - dana: 86.30/100 (11 change requests, 0 missing, 0 low quality)
+```
+
+Pass `--output=json` to print the raw aggregate, including per-signal scores for every change request. The REST API
+applies the same date, author, commenter, and label filters plus `top`, and wraps the payload in `result`:
+
+```text
+GET /change-requests/description-quality?start_date=2025-01-01&end_date=2025-01-31&top=3
+```
+
+:::
+
+### How It Computes and Filters
+
+1. Reads the change request bodies from the cache produced by `smm change-requests fetch`.
+2. Scores each description with the weighted signals and derives a grade.
+3. Applies the shared filters: date range, authors, excluded authors, excluded commenters, and labels.
+4. Aggregates totals, average and median scores, grade distribution, signal coverage, author averages, and the lowest
+   and highest scoring change requests.

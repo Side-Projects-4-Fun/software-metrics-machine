@@ -16,6 +16,7 @@ import type {
   ChangeRequestCommentsResponse,
   ChangeRequestCommentsByAuthorResponse,
   ChangeRequestFirstCommentTimeResponse,
+  ChangeRequestDescriptionQualityResponse,
   ChangeRequestFilterOptionsResponse,
 } from '../dtos/response.dto';
 import { normalizeMetricMethod } from '../utils/metric-method';
@@ -308,6 +309,38 @@ export class ChangeRequestsController {
         outliers: item.outliers,
       })),
     };
+  }
+
+  @Get('/change-requests/description-quality')
+  async descriptionQuality(
+    @Query('start_date') startDate?: string,
+    @Query('end_date') endDate?: string,
+    @Query('authors') authors?: string,
+    @Query('exclude_authors') excludeAuthors?: string,
+    @Query('exclude_commenters') excludeCommenters?: string,
+    @Query('labels') labels?: string,
+    @Query('status') status?: ChangeRequestDetails['state'],
+    @Query('weekends') weekends?: string,
+    @Query('outlier_mode') outlierMode?: string,
+    @Query('top') top?: string
+  ): Promise<ChangeRequestDescriptionQualityResponse> {
+    const maxRows = top ? Number(top) : 10;
+    const result = await this.changeRequestsService.getDescriptionQuality(
+      this.toFilters(
+        startDate,
+        endDate,
+        authors,
+        excludeAuthors,
+        excludeCommenters,
+        labels,
+        status,
+        weekends,
+        outlierMode
+      ),
+      Number.isFinite(maxRows) ? maxRows : 10
+    );
+
+    return { result };
   }
 
   @Get('/change-requests/filter-options')

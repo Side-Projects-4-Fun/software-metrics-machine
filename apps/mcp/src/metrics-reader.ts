@@ -832,6 +832,7 @@ export class McpMetricsReader {
           byAuthor,
           commentsByAuthor,
           firstCommentTime,
+          descriptionQuality,
           throughputRaw,
         ] = await Promise.all([
           service.getSummary(changeRequestFilters),
@@ -840,6 +841,7 @@ export class McpMetricsReader {
           service.getByAuthor(changeRequestFilters, 20),
           service.getCommentsByAuthor(changeRequestFilters, 20),
           service.getFirstCommentTime(changeRequestFilters, 20),
+          service.getDescriptionQuality(changeRequestFilters, 10),
           service.getThroughTime(changeRequestFilters),
         ]);
 
@@ -885,6 +887,7 @@ export class McpMetricsReader {
           firstCommentTime: Array.isArray(unwrap(firstCommentTime))
             ? (unwrap(firstCommentTime) as ChangeRequestDashboardData['firstCommentTime'])
             : [],
+          descriptionQuality,
           throughput,
         };
 
@@ -1561,6 +1564,29 @@ export class McpMetricsReader {
           buildChangeRequestFiltersFromArgs(args),
           args.top ?? 10,
           args.method ?? 'average'
+        );
+      }
+    );
+  }
+
+  async getChangeRequestDescriptionQuality(
+    args: ChangeRequestMetricsArguments
+  ): Promise<Awaited<ReturnType<DefaultChangeRequestsService['getDescriptionQuality']>>> {
+    return traceOperation(
+      'getChangeRequestDescriptionQuality',
+      {
+        project: this.configuration.githubRepository,
+        startDate: args.startDate,
+        endDate: args.endDate,
+        top: args.top,
+        filter: args.filter,
+      },
+      async () => {
+        const resolved = await this.resolveChangeRequestArgs(args);
+        const service = this.createChangeRequestsService();
+        return service.getDescriptionQuality(
+          buildChangeRequestFiltersFromArgs(resolved),
+          args.top ?? 10
         );
       }
     );

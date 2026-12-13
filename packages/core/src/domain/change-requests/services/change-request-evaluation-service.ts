@@ -14,6 +14,7 @@ export class ChangeRequestEvaluationService {
       this.evaluateThroughput(data),
       this.evaluateFirstCommentTime(data),
       this.evaluateCommentHealth(data),
+      this.evaluateDescriptionQuality(data),
     ];
 
     return {
@@ -284,6 +285,56 @@ export class ChangeRequestEvaluationService {
     };
   }
 
+  private evaluateDescriptionQuality(
+    data: ChangeRequestDashboardData
+  ): ChangeRequestBottleneckSignal | null {
+    const quality = data.descriptionQuality;
+    if (!quality || quality.totalChangeRequests === 0) {
+      return this.insufficientData('description_quality', 'collaboration');
+    }
+
+    const missingPercentage = (quality.missingDescription / quality.totalChangeRequests) * 100;
+    const severity =
+      missingPercentage >= 50 || quality.averageScore < 40
+        ? 'critical'
+        : quality.averageScore < 60 || missingPercentage >= 25
+          ? 'warning'
+          : 'good';
+    const lowest = quality.lowestScoring[0];
+
+    const metrics = [
+      { label: 'Average score', value: `${quality.averageScore.toFixed(1)}/100` },
+      { label: 'Missing description', value: `${missingPercentage.toFixed(1)}%` },
+      { label: 'Change requests assessed', value: String(quality.totalChangeRequests) },
+    ];
+
+    if (lowest) {
+      metrics.push({
+        label: 'Lowest scoring',
+        value: `#${lowest.number} (${lowest.score}/100)`,
+      });
+    }
+
+    return {
+      id: 'description_quality',
+      title:
+        severity === 'critical'
+          ? 'Change request descriptions need more context'
+          : severity === 'warning'
+            ? 'Some change request descriptions are thin'
+            : 'Change request descriptions are detailed',
+      description:
+        severity === 'critical'
+          ? `${missingPercentage.toFixed(1)}% of change requests have no description and the average quality score is ${quality.averageScore.toFixed(1)}/100. Reviewers must reconstruct intent from code alone.`
+          : severity === 'warning'
+            ? `Descriptions average ${quality.averageScore.toFixed(1)}/100, with ${missingPercentage.toFixed(1)}% missing. Adding context, testing notes, and linked issues would speed up review.`
+            : `Descriptions average ${quality.averageScore.toFixed(1)}/100 across ${quality.totalChangeRequests} change requests — reviewers get enough context to start.`,
+      severity,
+      category: 'collaboration',
+      metrics,
+    };
+  }
+
   private buildSummary(data: ChangeRequestDashboardData): ChangeRequestEvaluation['summary'] {
     const summary = data.summary;
     const reviewItems = data.reviewTime || [];
@@ -305,6 +356,12 @@ export class ChangeRequestEvaluationService {
 
     const sortedAuthors = [...authorItems].sort((a, b) => b.count - a.count);
     const sortedReviewers = [...commenterItems].sort((a, b) => b.count - a.count);
+    const descriptionQuality = data.descriptionQuality;
+    const descriptionTotal = descriptionQuality?.totalChangeRequests ?? 0;
+    const missingPercentage =
+      descriptionTotal > 0 && descriptionQuality
+        ? (descriptionQuality.missingDescription / descriptionTotal) * 100
+        : 0;
 
     return {
       totalChangeRequests: summary?.total_change_requests ?? 0,
@@ -317,6 +374,8 @@ export class ChangeRequestEvaluationService {
       uniqueAuthors: summary?.unique_authors ?? 0,
       topReviewer: sortedReviewers[0]?.author,
       bottleneckAuthor: sortedAuthors[0]?.author,
+      descriptionQualityScore: descriptionQuality?.averageScore ?? 0,
+      descriptionMissingPercentage: Math.round(missingPercentage * 10) / 10,
     };
   }
 

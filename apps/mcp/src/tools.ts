@@ -801,6 +801,22 @@ export const tools: RegisteredTool[] = [
     },
   },
   {
+    name: 'smm_get_change_request_description_quality',
+    description:
+      'Get change request description quality scores, grade distribution, signal coverage, per-author averages, and the lowest/highest scoring change requests.',
+    inputSchema: buildChangeRequestMetricsInputSchema(
+      'Change request description-quality filters.'
+    ),
+    async handler(argumentsValue: unknown): Promise<McpToolResult> {
+      const parsed = parseChangeRequestMetricsArguments(argumentsValue);
+      const reader = createMcpMetricsReader({
+        project: parsed.project,
+        timezone: parsed.timezone,
+      });
+      return asToolResult(await reader.getChangeRequestDescriptionQuality(parsed));
+    },
+  },
+  {
     name: 'smm_get_change_request_metrics_by_month',
     description:
       'Get change request metrics (comments, review time, open time) grouped by month, with selectable statistical method.',

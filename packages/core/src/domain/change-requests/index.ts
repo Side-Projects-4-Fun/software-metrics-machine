@@ -2,6 +2,9 @@ export {
   DefaultChangeRequestsService,
   type ChangeRequestsService,
 } from './services/change-requests-service';
+export { ChangeRequestDescriptionAnalyzer } from './services/change-request-description-analyzer';
+export { ChangeRequestDescriptionQualityService } from './services/change-request-description-quality-service';
+export * from './change-request-description-types';
 export { ChangeRequestEvaluationService } from './services/change-request-evaluation-service';
 export type {
   ChangeRequestEvaluation,

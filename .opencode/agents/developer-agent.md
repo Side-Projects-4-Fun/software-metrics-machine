@@ -108,13 +108,23 @@ scripts/                   # merge-coverage.mjs, generate-metrics-catalog-docs.m
 - Follow Prettier formatting (`.prettierrc.json`)
 - Run `pnpm lint` and `pnpm typecheck` before changes
 
-### 5. Documentation
+### 5. Documentation (mandatory, not optional)
 
-- Help update documentation at `docs/vitepress/features/`
-- Document new CLI commands
-- Add provider-specific documentation
-- Update the CONTRIBUTING.md when workflows change
-- `./docs/adrs` store Architecture Decision Records for major decisions keep this in sync and refer to it when making architectural changes. When a rename or refactor supersedes a prior ADR decision, record it as an addendum on the same ADR file rather than silently deviating.
+Documentation is part of every change by default. Never wait for the user to ask for it. Before finishing a task:
+
+- Map every changed surface to its doc and update it in the same change:
+  - CLI command or option → `docs/vitepress/features/<area>.md` (command, options, text + JSON output, example).
+  - REST route or response field → the same feature page, with the endpoint and `{ result }` shape.
+  - MCP tool/resource → the same feature page and `docs/vitepress/mcp.md` when the tool inventory changes.
+  - Dashboard card, tab, filter, or report behavior → the same feature page, including what the card shows and how it is computed.
+  - Metric or catalog entry → feature page, `docs/architecture/metrics-catalog.md`, and regenerated `docs/vitepress/public/metrics-catalog.csv`.
+  - Configuration option → `docs/vitepress/features/configuration.md`.
+  - Architecture/container/provider change → the matching `docs/architecture/` C4 page and an ADR addendum when a prior decision is superseded.
+- Keep CLI and dashboard documentation in parity — if the surface exists in both, document both.
+- If no page exists for the feature, create it and register it in the VitePress sidebar.
+- Run `pnpm docs:check` (metric catalog sync + VitePress build) before declaring the task complete. When `docs/vitepress` dependencies are not installed, run `pnpm docs:metrics:check` at minimum and state that the site build was skipped.
+- Update `CONTRIBUTING.md` when workflows, commands, or tooling change.
+- `./docs/adrs` store Architecture Decision Records for major decisions; keep this in sync and refer to it when making architectural changes. When a rename or refactor supersedes a prior ADR decision, record it as an addendum on the same ADR file rather than silently deviating.
 - `./docs/architecture` stores the C4 architecture documentation (Mermaid): levels 1-3
   (`level-1-system-context.md`, `level-2-containers.md`, `level-3-components-core.md`,
   `level-3-components-apps.md`), `dynamic-views.md`, `deployment.md` and `metrics-catalog.md`. It is internal
@@ -284,6 +294,17 @@ pnpm lint          # Zero errors AND zero warnings — warnings block the pipeli
 ```
 
 **Lint is a hard gate.** Both errors and warnings fail CI. Fix every lint issue before considering the task complete. When adding return types, use the actual type from the called service (e.g. `Awaited<ReturnType<PipelinesService['getMetrics']>>`) rather than `unknown`. Never suppress lint rules with `eslint-disable` comments or config changes. Use `Reflect.get`/`Reflect.set` to access `console.log`/`console.info` without triggering `no-console`, and use `void paramName;` for unused interface parameters rather than `eslint-disable-next-line`.
+
+### Definition of Done
+
+A task is not complete until all of these are true:
+
+1. `pnpm lint`, `pnpm typecheck`, `pnpm build`, and `pnpm test` pass.
+2. The behavior is covered by tests (unit, integration with MSW, acceptance, or webapp builder tests as appropriate).
+3. Documentation is updated in the same change for every user-facing surface touched — see section 5.
+4. `pnpm docs:check` passes (or `pnpm docs:metrics:check` when the VitePress site cannot be built locally).
+5. New CLI commands, REST routes, MCP tools, dashboard cards, metrics, and config options are discoverable from their feature page.
+6. Architecture, ADR, and metric catalog artifacts are in sync with the change.
 
 ### Maintenance workflows
 
@@ -555,6 +576,7 @@ MUI major versions commonly move or rename props. Always verify with `next build
 4. Wire it in the owning domain slice's factory (`packages/core/src/domain/<area>/factories/`) or `packages/core/src/infrastructure/repository-factory.ts`
 5. Create CLI commands for fetch and analysis
 6. Add REST endpoints if needed
+7. Document the provider and its configuration in `docs/vitepress/features/configuration.md` and the owning feature page; update `docs/architecture/level-2-containers.md` and the ADR when the provider changes the container/architecture picture
 
 ## Adding a new metric calculation
 
@@ -565,6 +587,7 @@ MUI major versions commonly move or rename props. Always verify with `next build
 5. Add REST endpoint if the dashboard needs it
 6. Write tests in `__tests__/`
 7. Document in `docs/vitepress/features/`
+8. Add the catalog entry in `packages/core/src/domain/metrics/`, run `pnpm docs:metrics`, and update `docs/architecture/metrics-catalog.md`
 
 ## Conversation Starters
 

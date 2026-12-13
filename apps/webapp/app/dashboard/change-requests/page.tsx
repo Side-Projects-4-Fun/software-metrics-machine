@@ -13,9 +13,11 @@ import CommentsByAuthorCard from '@/components/charts/change-requests/CommentsBy
 import FirstCommentTimeCard from '@/components/charts/change-requests/FirstCommentTimeCard';
 import OutliersCard, { MetricOutlierRow } from '@/components/charts/OutliersCard';
 import ChangeRequestEvaluationCard from '@/components/charts/change-requests/ChangeRequestEvaluationCard';
+import DescriptionQualityCard from '@/components/charts/change-requests/DescriptionQualityCard';
 import { toOutlierRows } from '@/components/charts/outliers-utils';
 import {
   CommentsData,
+  DescriptionQualityData,
   OpenTimeData,
   ReviewTimeData,
   ByAuthorData,
@@ -60,6 +62,8 @@ interface EvaluationData {
     uniqueAuthors: number;
     topReviewer?: string;
     bottleneckAuthor?: string;
+    descriptionQualityScore?: number;
+    descriptionMissingPercentage?: number;
   };
 }
 
@@ -80,11 +84,12 @@ export default async function ChangeRequestsPage({
   let firstCommentTime: FirstCommentTimeData[] = [];
   let outliers: MetricOutlierRow[] = [];
   let evaluation: EvaluationData | null = null;
+  let descriptionQuality: DescriptionQualityData | null = null;
   let detailViewError: string | null = null;
 
   try {
     const apiParams = buildChangeRequestApiParams(filters);
-    const [author, review, open, openBy, comments, summaryData, commentsByAuthorData, firstCommentTimeData, evalData] = await Promise.all([
+    const [author, review, open, openBy, comments, summaryData, commentsByAuthorData, firstCommentTimeData, evalData, descriptionQualityData] = await Promise.all([
       changeRequestAPI.byAuthor(apiParams),
       changeRequestAPI.reviewTime(apiParams),
       changeRequestAPI.openThroughTime(apiParams),
@@ -94,9 +99,13 @@ export default async function ChangeRequestsPage({
       changeRequestAPI.commentsByAuthor(apiParams),
       changeRequestAPI.firstCommentTime(apiParams),
       changeRequestAPI.evaluate(apiParams),
+      changeRequestAPI.descriptionQuality(apiParams),
     ]);
 
     evaluation = evalData;
+    descriptionQuality = unwrapResult(
+      descriptionQualityData as DescriptionQualityData | ResultWrapper<DescriptionQualityData>
+    );
 
     byAuthor = ensureArray<ByAuthorData>(unwrapResult(author as ByAuthorData[] | ResultWrapper<ByAuthorData[]>));
     reviewTimeData = ensureArray<ReviewTimeData>(unwrapResult(review as ReviewTimeData[] | ResultWrapper<ReviewTimeData[]>));
@@ -196,6 +205,9 @@ export default async function ChangeRequestsPage({
           </div>
           <div className="grid grid-cols-1 gap-6">
             <ChangeRequestStatisticsCard summary={summary} commentsData={commentsData} method={filters.method} />
+          </div>
+          <div className="grid grid-cols-1 gap-6">
+            {descriptionQuality ? <DescriptionQualityCard data={descriptionQuality} /> : null}
           </div>
         </>
       )}

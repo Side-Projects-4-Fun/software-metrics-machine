@@ -7,6 +7,7 @@ import {
   DashboardConfigurationBuilder,
 } from '../builders/builders';
 import { ChangeRequestSummaryBuilder } from '../builders/api-response/change-request-summary.builder';
+import { ChangeRequestDescriptionQualityBuilder } from '../builders/api-response/change-request-description-quality.builder';
 import { PipelineDashboardBuilder } from '../builders/api-response/pipeline-dashboard.builder';
 import { renderWithProviders } from '../utils/test-providers';
 
@@ -40,6 +41,7 @@ jest.mock('@/server/api', () => ({
     commentsByAuthor: jest.fn(),
     firstCommentTime: jest.fn(),
     evaluate: jest.fn(),
+    descriptionQuality: jest.fn(),
   },
 }));
 
@@ -147,6 +149,9 @@ describe('Dashboard Navigation with Filters Flow', () => {
       signals: [{ id: 'review-time', title: 'Review Time', description: 'Good', severity: 'good', category: 'review', metrics: [] }],
       summary: { totalChangeRequests: 20, mergedChangeRequests: 15, openChangeRequests: 2, commentsPerChangeRequest: 3.5, reviewHours: 3.3, reviewHours_formatted: '3.3 h', openDays: 2.3, openDays_formatted: '2.3 days', method: 'average', uniqueAuthors: 2 },
     });
+    mockPRAPI.descriptionQuality.mockResolvedValue(
+      new ChangeRequestDescriptionQualityBuilder().build()
+    );
   });
 
   it('renders pipelines dashboard with data', async () => {

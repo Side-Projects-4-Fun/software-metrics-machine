@@ -92,6 +92,7 @@ export const METRIC_IMPLEMENTATIONS = {
   'cr-comments-per-cr': { service: 'ChangeRequestsService', method: 'getMetrics' },
   'cr-comments-by-author': { service: 'ChangeRequestsService', method: 'getCommentsByAuthor' },
   'cr-first-comment-time': { service: 'ChangeRequestsService', method: 'getFirstCommentTime' },
+  'cr-description-quality': { service: 'ChangeRequestsService', method: 'getDescriptionQuality' },
   'cr-metrics-by-week': { service: 'ChangeRequestsService', method: 'getMetricsByWeek' },
   'cr-metrics-by-month': { service: 'ChangeRequestsService', method: 'getMetricsByMonth' },
   'cr-label-summary': { service: 'ChangeRequestsService', method: 'getLabelSummaries' },

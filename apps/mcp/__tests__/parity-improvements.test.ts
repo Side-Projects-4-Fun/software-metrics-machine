@@ -16,6 +16,7 @@ const mocks = {
   getChangeRequestComments: vi.fn(async () => ({})),
   getChangeRequestMetricsByMonth: vi.fn(async () => ({})),
   getChangeRequestMetricsByWeek: vi.fn(async () => ({})),
+  getChangeRequestDescriptionQuality: vi.fn(async () => ({ totalChangeRequests: 12 })),
   getPipelineDashboard: vi.fn(async () => ({ runs_by: [] })),
   getDoraMetrics: vi.fn(async () => ({})),
   getCodePairingIndex: vi.fn(async () => ({})),
@@ -301,6 +302,26 @@ describe('saved filter tools', () => {
     expect(forwarded.section).toBe('pipelines');
   });
 
+  it('smm_get_change_request_description_quality forwards filters and top', async () => {
+    const tool = findTool('smm_get_change_request_description_quality');
+    expect(tool).toBeDefined();
+
+    await tool!.handler({
+      project: 'owner/repo',
+      startDate: '2026-01-01',
+      endDate: '2026-03-31',
+      labels: 'feature',
+      top: 5,
+    });
+
+    expect(mocks.getChangeRequestDescriptionQuality).toHaveBeenCalledTimes(1);
+    const forwarded = mocks.getChangeRequestDescriptionQuality.mock.calls[0][0];
+    expect(forwarded.startDate).toBe('2026-01-01');
+    expect(forwarded.endDate).toBe('2026-03-31');
+    expect(forwarded.labels).toBe('feature');
+    expect(forwarded.top).toBe(5);
+  });
+
   it('smm_get_saved_filter exists and forwards name', async () => {
     const tool = findTool('smm_get_saved_filter');
     expect(tool).toBeDefined();
@@ -321,6 +342,7 @@ describe('tools list includes all new tools', () => {
     const names = tools.map((t) => t.name);
     expect(names).toContain('smm_get_change_request_metrics_by_month');
     expect(names).toContain('smm_get_change_request_metrics_by_week');
+    expect(names).toContain('smm_get_change_request_description_quality');
     expect(names).toContain('smm_get_saved_filter');
   });
 });

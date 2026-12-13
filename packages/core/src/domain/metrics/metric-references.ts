@@ -260,6 +260,20 @@ export const METRIC_REFERENCES = {
       },
     ],
   },
+  'cr-description-quality': {
+    target: { operator: 'gte', value: 60, description: '>= 60 (good)' },
+    sources: [
+      {
+        label: 'GitHub Docs — About pull request descriptions',
+        url: 'https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/about-pull-requests',
+      },
+      {
+        label:
+          'Bacchelli & Bird (2013) — ICSE on expectations and challenges of modern code review',
+        url: 'https://doi.org/10.1109/ICSE.2013.6606625',
+      },
+    ],
+  },
   'cr-volume-by-author': {
     target: {
       operator: 'custom',

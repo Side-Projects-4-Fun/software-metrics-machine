@@ -26,6 +26,7 @@ function test_change_requests_help_renders_successfully() {
   assert_smm_output_contains "fetch"
   assert_smm_output_contains "fetch-comments"
   assert_smm_output_contains "summary"
+  assert_smm_output_contains "description-quality"
 
   run_smm change-requests fetch --help
   assert_smm_output_contains "--force"
@@ -34,6 +35,11 @@ function test_change_requests_help_renders_successfully() {
   run_smm change-requests fetch-comments --help
   assert_smm_output_contains "--update"
   assert_smm_output_contains "--raw-filters"
+
+  run_smm change-requests description-quality --help
+  assert_smm_output_contains "--top"
+  assert_smm_output_contains "--output"
+
   assert_smm_success
 }
 
@@ -212,6 +218,25 @@ function test_change_requests_comments_renders_cached_change_request_average() {
 
   assert_smm_output_contains '"comments": 0.5'
   assert_smm_output_contains '"method": "average"'
+  assert_smm_success
+}
+
+function test_change_requests_description_quality_renders_cached_change_request_scores() {
+  run_seeded_change_requests_command change-requests description-quality \
+    --start-date 2026-01-01 \
+    --end-date 2026-01-31 \
+    --authors alice,bob \
+    --exclude-authors nobody \
+    --exclude-commenters nobody \
+    --labels feature,analytics \
+    --top 5 \
+    --output json
+
+  assert_smm_output_contains '"totalChangeRequests": 2'
+  assert_smm_output_contains '"averageScore"'
+  assert_smm_output_contains '"gradeDistribution"'
+  assert_smm_output_contains '"signalCoverage"'
+  assert_smm_output_contains '"lowestScoring"'
   assert_smm_success
 }
 
