@@ -296,6 +296,91 @@ Docs are served at `http://localhost:5173` by default. The full metric catalog o
 `docs/vitepress/features/metric-catalog.md` is generated from `packages/core/src/domain/metrics/`; rerun
 `pnpm docs:metrics` whenever the catalog changes and commit the regenerated files.
 
+### Building a released documentation version locally
+
+To inspect the docs of an older release, check out the commit tagged for that release and build its docs project. Each
+row lists the commit from `chore: tagged version <version>`; its `docs/vitepress` directory is the documentation for
+that version. Releases before `0.2.0` have no documentation site.
+
+```bash
+git worktree add ../smm-docs-v0.9.0 7ee45963
+cd ../smm-docs-v0.9.0/docs/vitepress
+pnpm install
+pnpm docs:build      # builds the site into .vitepress/dist
+pnpm docs:preview    # serves the built site
+# or: pnpm docs:dev # start the VitePress dev server
+```
+
+The docs project is standalone (its own `package.json` and lockfile), so `pnpm install` runs inside the worktree and
+does not touch the monorepo install. Remove the worktree afterwards with `git worktree remove ../smm-docs-v0.9.0`.
+
+| Version | Commit |
+| --- | --- |
+| 0.10.0 | df3ed977 |
+| 0.9.0 | 7ee45963 |
+| 0.8.2 | 96b67a83 |
+| 0.8.1 | 5efde05d |
+| 0.8.0 | baafd064 |
+| 0.7.0 | 71857050 |
+| 0.6.22 | 10c9526b |
+| 0.6.21 | 816910cb |
+| 0.6.20 | be83647c |
+| 0.6.19 | 679ceb9c |
+| 0.6.18 | f24937ef |
+| 0.6.17 | 1dd73131 |
+| 0.6.16 | 197c83d5 |
+| 0.6.15 | 88792e72 |
+| 0.6.14 | 8989e055 |
+| 0.6.13 | 63953ac0 |
+| 0.6.12 | d4fe22ec |
+| 0.6.11 | 01b4e176 |
+| 0.6.10 | 511a6e9f |
+| 0.6.9 | c13a6bd1 |
+| 0.6.8 | edf7cb0e |
+| 0.6.7 | c5c0dbc3 |
+| 0.6.6 | f1e5b2b1 |
+| 0.6.5 | 50d97f75 |
+| 0.6.4 | cfd2a38c |
+| 0.6.3 | 982358e2 |
+| 0.6.2 | f7896f26 |
+| 0.6.1 | 1d803051 |
+| 0.6.0 | 5e07ef87 |
+| 0.5.26 | d453ac8d |
+| 0.5.25 | e5c2a0d1 |
+| 0.5.24 | e18a02a6 |
+| 0.5.23 | 1a90c5fd |
+| 0.5.22 | 6a2ca950 |
+| 0.5.21 | c22ffc1a |
+| 0.5.20 | 58b541be |
+| 0.5.19 | 8f3d57e7 |
+| 0.5.18 | 5a967916 |
+| 0.5.17 | 97b2ae5f |
+| 0.5.16 | 51185a46 |
+| 0.5.15 | 88100011 |
+| 0.5.14 | bd6ff071 |
+| 0.5.13 | 338b32d7 |
+| 0.5.12 | 777c9acb |
+| 0.5.11 | e1e20904 |
+| 0.5.10 | 1510e63f |
+| 0.5.9 | 5490eb19 |
+| 0.5.8 | d35d61d1 |
+| 0.5.7 | 57ecbed5 |
+| 0.5.6 | 0ffbf326 |
+| 0.5.5 | 5c7a1190 |
+| 0.5.4 | a15cef4e |
+| 0.5.3 | 9d19880d |
+| 0.5.2 | 75fcd666 |
+| 0.5.1 | 4ae35e4f |
+| 0.5.0 | 79215e62 |
+| 0.4.2 | 3c393048 |
+| 0.4.1 | 6d4ed044 |
+| 0.4.0 | 47732d7e |
+| 0.3.0 | 912f92cf |
+| 0.2.0 | b71524be |
+
+The `0.6.19` documentation source (`679ceb9c`) has an unclosed frontmatter block in `docs/vitepress/index.md`, so its
+build fails.
+
 ### Targeted workspace commands
 
 ```bash

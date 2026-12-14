@@ -75,13 +75,13 @@ catalog:
   react-dom: 19.3.1
   recharts: ^3.11.3
   reflect-metadata: ^0.2.2
-  rimraf: ^6.1.4
+  rimraf: ^6.1.5
   rxjs: ^7.8.2
   supertest: ^7.2.2
   swagger-ui-express: ^5.0.1
   tailwindcss: ^4.3.3
   tsup: ^9.0.0
-  tsx: ^4.23.15
+  tsx: ^4.23.16
   turbo: ^2.11.14
   typescript: npm:@typescript/typescript6@^6.0.2
   vitest: ^5.1.2
