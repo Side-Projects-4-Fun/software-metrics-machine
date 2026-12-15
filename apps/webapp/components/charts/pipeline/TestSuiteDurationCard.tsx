@@ -1,14 +1,17 @@
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import type { TestSuiteDurationDetectionReport } from '@/lib/metrics/test-detectors';
+import {
+  formatTargetLabel,
+  type TestSuiteDurationDetectionReport,
+} from '@/lib/metrics/test-detectors';
 
 function formatMinutes(value: number): string {
   return Number.isFinite(value) ? `${value.toFixed(2)} min` : 'n/a';
 }
 
-function suiteKey(workflowPath: string, jobName: string): string {
-  return `${workflowPath}::${jobName}`;
+function suiteKey(workflowPath: string, jobName: string, kind?: string): string {
+  return `${workflowPath}::${jobName}::${kind ?? ''}`;
 }
 
 export default function TestSuiteDurationCard({
@@ -43,11 +46,13 @@ export default function TestSuiteDurationCard({
             <ul className="space-y-2 text-sm">
               {data.matched.map((match) => (
                 <li
-                  key={suiteKey(match.item.workflowPath, match.item.jobName)}
+                  key={suiteKey(match.item.workflowPath, match.item.jobName, match.item.kind)}
                   className="border-b border-gray-100 pb-2"
                 >
                   <div className="flex items-center justify-between gap-3">
-                    <span className="truncate font-medium">{match.item.jobName}</span>
+                    <span className="truncate font-medium">
+                      {formatTargetLabel(match.item.kind, match.item.jobName)}
+                    </span>
                     <span className="whitespace-nowrap">
                       {formatMinutes(match.item.averageMinutes)} avg
                     </span>
@@ -74,10 +79,10 @@ export default function TestSuiteDurationCard({
             <ul className="space-y-1 text-sm text-gray-600">
               {data.unmatched.map((suite) => (
                 <li
-                  key={suiteKey(suite.workflowPath, suite.jobName)}
+                  key={suiteKey(suite.workflowPath, suite.jobName, suite.kind)}
                   className="truncate"
                 >
-                  {suite.jobName} ({suite.workflowPath})
+                  {formatTargetLabel(suite.kind, suite.jobName)} ({suite.workflowPath})
                 </li>
               ))}
             </ul>

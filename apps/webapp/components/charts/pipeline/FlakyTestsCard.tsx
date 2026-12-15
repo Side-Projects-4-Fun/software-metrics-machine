@@ -1,14 +1,22 @@
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import type { FlakyTestDetectionReport } from '@/lib/metrics/test-detectors';
+import {
+  formatTargetLabel,
+  type FlakyTestDetectionReport,
+} from '@/lib/metrics/test-detectors';
 
 function formatPercent(value: number): string {
   return Number.isFinite(value) ? `${value.toFixed(2)}%` : 'n/a';
 }
 
-function stepKey(workflowPath: string, jobName: string, stepName: string): string {
-  return `${workflowPath}::${jobName}::${stepName}`;
+function stepKey(
+  workflowPath: string,
+  jobName: string,
+  stepName: string,
+  kind?: string
+): string {
+  return `${workflowPath}::${jobName}::${kind ?? ''}::${stepName}`;
 }
 
 export default function FlakyTestsCard({ data }: { data: FlakyTestDetectionReport }) {
@@ -51,12 +59,14 @@ export default function FlakyTestsCard({ data }: { data: FlakyTestDetectionRepor
                   key={stepKey(
                     match.item.workflowPath,
                     match.item.jobName,
-                    match.item.stepName
+                    match.item.stepName,
+                    match.item.kind
                   )}
                   className="flex items-center justify-between gap-3 border-b border-gray-100 pb-1"
                 >
                   <span className="truncate">
-                    {match.item.jobName} / {match.item.stepName}
+                    {formatTargetLabel(match.item.kind, match.item.jobName)} /{' '}
+                    {match.item.stepName}
                     {match.item.rerunFlake ? (
                       <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-700">
                         rerun
@@ -82,11 +92,11 @@ export default function FlakyTestsCard({ data }: { data: FlakyTestDetectionRepor
             <ul className="space-y-1 text-sm text-gray-600">
               {data.unmatched.map((step) => (
                 <li
-                  key={stepKey(step.workflowPath, step.jobName, step.stepName)}
+                  key={stepKey(step.workflowPath, step.jobName, step.stepName, step.kind)}
                   className="flex items-center justify-between gap-3 border-b border-gray-100 pb-1"
                 >
                   <span className="truncate">
-                    {step.jobName} / {step.stepName}
+                    {formatTargetLabel(step.kind, step.jobName)} / {step.stepName}
                   </span>
                   <span className="whitespace-nowrap">{step.runs} runs</span>
                 </li>

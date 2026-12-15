@@ -396,6 +396,44 @@ export class FileConfigurationRepository implements ConfigurationRepository {
         }
       }
     }
+
+    if ('test_targets' in obj && obj.test_targets !== undefined) {
+      if (!Array.isArray(obj.test_targets)) {
+        throw new Error(
+          `smm_config.json at ${configPath}: projects[${index}].test_targets must be an array, got ${typeof obj.test_targets}.`
+        );
+      }
+
+      for (let t = 0; t < obj.test_targets.length; t++) {
+        const target = obj.test_targets[t];
+        if (
+          target === null ||
+          target === undefined ||
+          typeof target !== 'object' ||
+          Array.isArray(target)
+        ) {
+          throw new Error(
+            `smm_config.json at ${configPath}: projects[${index}].test_targets[${t}] must be an object, got ${Array.isArray(target) ? 'array' : typeof target}.`
+          );
+        }
+        const targetObj = target as JsonObject;
+        if (typeof targetObj.pipeline !== 'string') {
+          throw new Error(
+            `smm_config.json at ${configPath}: projects[${index}].test_targets[${t}].pipeline must be a string.`
+          );
+        }
+        if (typeof targetObj.job !== 'string') {
+          throw new Error(
+            `smm_config.json at ${configPath}: projects[${index}].test_targets[${t}].job must be a string.`
+          );
+        }
+        if (targetObj.kind !== undefined && typeof targetObj.kind !== 'string') {
+          throw new Error(
+            `smm_config.json at ${configPath}: projects[${index}].test_targets[${t}].kind must be a string.`
+          );
+        }
+      }
+    }
   }
 
   private extractProjects(): SmmProjectConfig[] {
@@ -426,7 +464,31 @@ export class FileConfigurationRepository implements ConfigurationRepository {
   }
 
   private normalizeTestTargets(configData: JsonObject): ConfigurableTestTarget[] | undefined {
-    return this.normalizeTargetList(configData.test_targets);
+    const value = configData.test_targets;
+
+    if (!Array.isArray(value)) {
+      return undefined;
+    }
+
+    const targets = value
+      .map((entry): ConfigurableTestTarget | null => {
+        if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+          return null;
+        }
+
+        const pipeline = typeof entry.pipeline === 'string' ? entry.pipeline.trim() : '';
+        const job = typeof entry.job === 'string' ? entry.job.trim() : '';
+        const kind = typeof entry.kind === 'string' ? entry.kind.trim() : '';
+
+        if (!pipeline || !job) {
+          return null;
+        }
+
+        return kind ? { pipeline, job, kind } : { pipeline, job };
+      })
+      .filter((target): target is ConfigurableTestTarget => target !== null);
+
+    return targets.length > 0 ? targets : undefined;
   }
 
   private normalizeTargetList(

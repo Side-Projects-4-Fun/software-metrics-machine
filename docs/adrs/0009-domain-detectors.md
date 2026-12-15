@@ -287,7 +287,7 @@ path and job name):
 ```json
 {
   "deployment_frequency_targets": [{ "pipeline": ".github/workflows/ci.yml", "job": "deploy" }],
-  "test_targets": [{ "pipeline": ".github/workflows/ci.yml", "job": "test" }]
+  "test_targets": [{ "pipeline": ".github/workflows/ci.yml", "job": "test", "kind": "unit" }]
 }
 ```
 
@@ -296,7 +296,7 @@ ingestion path or test-artifact parser is required — the outcome already exist
 in the cached pipeline history. The detector derives its item and declares a composite input:
 
 ```ts
-// TestTarget = { pipeline: string; job: string } — mirrors DeploymentFrequencyTarget
+// TestTarget = { pipeline: string; job: string; kind?: string } — mirrors DeploymentFrequencyTarget plus a free-text kind label
 
 // derived item — one test step in one run of a configured test job
 interface TestExecutionResult {

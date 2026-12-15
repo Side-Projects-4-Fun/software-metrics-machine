@@ -2,6 +2,7 @@ import type { SmmCommand } from './smm-command';
 import type { RunsByPeriod } from '@smmachine/core';
 import {
   aggregateRunsByPeriod,
+  formatTargetLabel,
   normalizeMetricMethod,
   parseMetricCleaningOptions,
   PipelineImplementation,
@@ -742,7 +743,7 @@ export function createPipelinesCommands(program: SmmCommand): void {
               : '';
 
             screen.printLine(
-              `- ${match.item.jobName} / ${match.item.stepName}: ${match.item.failures} of ${match.item.runs} runs failed${rerunSuffix}`
+              `- ${formatTargetLabel(match.item.kind, match.item.jobName)} / ${match.item.stepName}: ${match.item.failures} of ${match.item.runs} runs failed${rerunSuffix}`
             );
           });
         }
@@ -812,7 +813,7 @@ export function createPipelinesCommands(program: SmmCommand): void {
           screen.printLine('\nFailing steps:');
           report.matched.forEach((match) => {
             screen.printLine(
-              `- ${match.item.jobName} / ${match.item.stepName}: ${(match.item.failureRate * 100).toFixed(2)}% failed (${match.item.failures}/${match.item.runs})`
+              `- ${formatTargetLabel(match.item.kind, match.item.jobName)} / ${match.item.stepName}: ${(match.item.failureRate * 100).toFixed(2)}% failed (${match.item.failures}/${match.item.runs})`
             );
           });
         }
@@ -821,7 +822,7 @@ export function createPipelinesCommands(program: SmmCommand): void {
           screen.printLine('\nPassing steps:');
           report.unmatched.forEach((step) => {
             screen.printLine(
-              `- ${step.jobName} / ${step.stepName}: ${(step.failureRate * 100).toFixed(2)}% failed (${step.failures}/${step.runs})`
+              `- ${formatTargetLabel(step.kind, step.jobName)} / ${step.stepName}: ${(step.failureRate * 100).toFixed(2)}% failed (${step.failures}/${step.runs})`
             );
           });
         }
@@ -865,7 +866,9 @@ export function createPipelinesCommands(program: SmmCommand): void {
           screen.printLine('\nMeasured suites:');
           report.matched.forEach((match) => {
             const suite = match.item;
-            screen.printLine(`- ${suite.jobName} (${suite.workflowPath})`);
+            screen.printLine(
+              `- ${formatTargetLabel(suite.kind, suite.jobName)} (${suite.workflowPath})`
+            );
             screen.printLine(
               `  average ${suite.averageMinutes.toFixed(2)} min | median ${suite.medianMinutes.toFixed(2)} | min ${suite.minMinutes.toFixed(2)} | max ${suite.maxMinutes.toFixed(2)} | latest ${suite.latestMinutes.toFixed(2)} (${suite.runs} runs)`
             );
@@ -876,7 +879,7 @@ export function createPipelinesCommands(program: SmmCommand): void {
           screen.printLine('\nMissing suites:');
           report.unmatched.forEach((suite) => {
             screen.printLine(
-              `- ${suite.jobName} (${suite.workflowPath}): no completed runs in the window`
+              `- ${formatTargetLabel(suite.kind, suite.jobName)} (${suite.workflowPath}): no completed runs in the window`
             );
           });
         }

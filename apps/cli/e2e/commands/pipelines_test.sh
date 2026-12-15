@@ -24,7 +24,7 @@ function create_pipelines_workspace() {
         { "pipeline": ".github/workflows/deploy.yml", "job": "deploy" }
       ],
       "test_targets": [
-        { "pipeline": ".github/workflows/deploy.yml", "job": "build" }
+        { "pipeline": ".github/workflows/deploy.yml", "job": "build", "kind": "unit" }
       ]
     }
   ]
@@ -91,9 +91,25 @@ function test_pipelines_detect_flaky_tests_reports_flaky_step() {
 
   unset SMM_STORE_DATA_AT
 
+  assert_smm_output_contains '"kind": "unit"'
   assert_smm_output_contains '"stepName": "Test"'
   assert_smm_output_contains '"failures": 1'
   assert_smm_output_contains '"runs": 2'
+  assert_smm_success
+}
+
+function test_pipelines_detect_flaky_tests_labels_steps_with_target_kind() {
+  local workspace
+
+  workspace="$(create_pipelines_workspace)"
+  seed_pipelines_workspace "${workspace}"
+  export SMM_STORE_DATA_AT="${workspace}"
+
+  run_smm pipelines detect flaky-tests
+
+  unset SMM_STORE_DATA_AT
+
+  assert_smm_output_contains "unit (build) / Test: 1 of 2 runs failed"
   assert_smm_success
 }
 

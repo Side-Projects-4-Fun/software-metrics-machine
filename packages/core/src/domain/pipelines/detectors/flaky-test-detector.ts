@@ -9,6 +9,7 @@ import {
   computeFailureRate,
   DEFAULT_TEST_STEP_MIN_RUNS,
   describeStepFailure,
+  formatTargetLabel,
   type TestExecutionResult,
   type TestStepStats,
   type TestStepsInput,
@@ -115,8 +116,8 @@ export class FlakyTestDetector implements Detector<FlakyTestStep, FlakyTestInput
 
   private buildEvidence(step: FlakyTestStep): DetectionMatch<FlakyTestStep>['evidence'] {
     const description = step.rerunTransition
-      ? `${step.jobName} / ${step.stepName} failed on attempt ${step.rerunTransition.failedAttempt} then passed on attempt ${step.rerunTransition.passedAttempt} with the same commit`
-      : describeStepFailure(step.jobName, step.stepName, step.failures, step.runs);
+      ? `${formatTargetLabel(step.kind, step.jobName)} / ${step.stepName} failed on attempt ${step.rerunTransition.failedAttempt} then passed on attempt ${step.rerunTransition.passedAttempt} with the same commit`
+      : describeStepFailure(step.jobName, step.stepName, step.failures, step.runs, step.kind);
 
     return {
       description,

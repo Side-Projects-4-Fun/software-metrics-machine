@@ -416,14 +416,16 @@ smm pipelines jobs-steps-time --method average --job=build
 
 Pipelines also expose read-only **detectors** that classify the test suite from the cached pipeline history. They read
 the `test_targets` configured in `smm_config.json` — the same `{ "pipeline", "job" }` shape as
-`deployment_frequency_targets` — to know which jobs are the test suite. See
+`deployment_frequency_targets`, plus an optional free-text `kind` label — to know which jobs are the test suite. See
 [Configuration](./configuration.md) for how to set `test_targets`.
 
 ```json
 {
-  "test_targets": [{ "pipeline": ".github/workflows/ci.yml", "job": "test" }]
+  "test_targets": [{ "pipeline": ".github/workflows/ci.yml", "job": "test", "kind": "unit" }]
 }
 ```
+
+When `kind` is set, the detectors show it as `kind (job)` (for example `unit (test)`) in their output.
 
 Each detector shares the `--start-date` and `--end-date` filters and the `--output text|json` option. When a detector
 needs a minimum number of observations, it is configurable with `--min-runs`.

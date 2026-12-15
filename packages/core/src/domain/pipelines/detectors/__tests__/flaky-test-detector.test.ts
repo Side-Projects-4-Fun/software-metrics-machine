@@ -378,4 +378,38 @@ describe('FlakyTestDetector', () => {
       rerunFlake: false,
     });
   });
+
+  it('labels the flaky step with the configured target kind', () => {
+    const detector = new FlakyTestDetector();
+    const target = { ...TARGET, kind: 'Unit tests' };
+    const runOne = new PipelineRunBuilder()
+      .withId('run-1')
+      .withNumber(1)
+      .withPath(target.pipeline)
+      .withJobs([
+        new PipelineJobBuilder()
+          .withName(target.job)
+          .withSteps([new PipelineStepBuilder().withName('unit').withConclusion('success').build()])
+          .build(),
+      ])
+      .build();
+    const runTwo = new PipelineRunBuilder()
+      .withId('run-2')
+      .withNumber(2)
+      .withPath(target.pipeline)
+      .withJobs([
+        new PipelineJobBuilder()
+          .withName(target.job)
+          .withSteps([new PipelineStepBuilder().withName('unit').withConclusion('failure').build()])
+          .build(),
+      ])
+      .build();
+
+    const report = detector.detect({ targets: [target], runs: [runOne, runTwo] });
+
+    expect(report.matched[0].item).toMatchObject({ jobName: 'test', kind: 'Unit tests' });
+    expect(report.matched[0].evidence.description).toBe(
+      'Unit tests (test) / unit failed 1 of 2 runs'
+    );
+  });
 });

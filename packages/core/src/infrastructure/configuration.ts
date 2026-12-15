@@ -67,6 +67,7 @@ export interface ConfigurableDeploymentFrequencyTarget extends JsonObject {
 export interface ConfigurableTestTarget extends JsonObject {
   pipeline: string;
   job: string;
+  kind?: string;
 }
 
 export interface SmmProjectConfig extends JsonObject {

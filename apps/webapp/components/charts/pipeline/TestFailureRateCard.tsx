@@ -1,14 +1,22 @@
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import type { TestFailureRateDetectionReport } from '@/lib/metrics/test-detectors';
+import {
+  formatTargetLabel,
+  type TestFailureRateDetectionReport,
+} from '@/lib/metrics/test-detectors';
 
 function formatPercent(value: number): string {
   return Number.isFinite(value) ? `${(value * 100).toFixed(2)}%` : 'n/a';
 }
 
-function stepKey(workflowPath: string, jobName: string, stepName: string): string {
-  return `${workflowPath}::${jobName}::${stepName}`;
+function stepKey(
+  workflowPath: string,
+  jobName: string,
+  stepName: string,
+  kind?: string
+): string {
+  return `${workflowPath}::${jobName}::${kind ?? ''}::${stepName}`;
 }
 
 export default function TestFailureRateCard({
@@ -52,12 +60,14 @@ export default function TestFailureRateCard({
                   key={stepKey(
                     match.item.workflowPath,
                     match.item.jobName,
-                    match.item.stepName
+                    match.item.stepName,
+                    match.item.kind
                   )}
                   className="flex items-center justify-between gap-3 border-b border-gray-100 pb-1"
                 >
                   <span className="truncate">
-                    {match.item.jobName} / {match.item.stepName}
+                    {formatTargetLabel(match.item.kind, match.item.jobName)} /{' '}
+                    {match.item.stepName}
                   </span>
                   <span className="text-red-600 whitespace-nowrap">
                     {formatPercent(match.item.failureRate)} ({match.item.failures}/
@@ -79,11 +89,11 @@ export default function TestFailureRateCard({
             <ul className="space-y-1 text-sm text-gray-600">
               {data.unmatched.map((step) => (
                 <li
-                  key={stepKey(step.workflowPath, step.jobName, step.stepName)}
+                  key={stepKey(step.workflowPath, step.jobName, step.stepName, step.kind)}
                   className="flex items-center justify-between gap-3 border-b border-gray-100 pb-1"
                 >
                   <span className="truncate">
-                    {step.jobName} / {step.stepName}
+                    {formatTargetLabel(step.kind, step.jobName)} / {step.stepName}
                   </span>
                   <span className="whitespace-nowrap">
                     {formatPercent(step.failureRate)} ({step.failures}/{step.runs})

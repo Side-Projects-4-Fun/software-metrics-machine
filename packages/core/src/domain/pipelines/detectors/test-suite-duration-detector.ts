@@ -7,6 +7,7 @@ import {
 import type { PipelineRun } from '../pipeline-types';
 import {
   collectTargetRuns,
+  formatTargetLabel,
   type TargetRun,
   type TestStepsInput,
   type TestTarget,
@@ -17,6 +18,7 @@ export type TestSuiteDurationInput = TestStepsInput;
 export interface TestSuiteDuration {
   workflowPath: string;
   jobName: string;
+  kind?: string;
   runs: number;
   totalMinutes: number;
   averageMinutes: number;
@@ -74,6 +76,7 @@ export class TestSuiteDurationDetector implements Detector<
       return {
         workflowPath: target.pipeline,
         jobName: target.job,
+        kind: target.kind,
         runs: 0,
         totalMinutes: 0,
         averageMinutes: 0,
@@ -95,6 +98,7 @@ export class TestSuiteDurationDetector implements Detector<
     return {
       workflowPath: target.pipeline,
       jobName: target.job,
+      kind: target.kind,
       runs: durations.length,
       totalMinutes,
       averageMinutes: totalMinutes / durations.length,
@@ -110,7 +114,11 @@ export class TestSuiteDurationDetector implements Detector<
     const executions: SuiteExecution[] = [];
 
     for (const { target: candidate, run } of targetRuns) {
-      if (candidate.pipeline !== target.pipeline || candidate.job !== target.job) {
+      if (
+        candidate.pipeline !== target.pipeline ||
+        candidate.job !== target.job ||
+        candidate.kind !== target.kind
+      ) {
         continue;
       }
 
@@ -162,7 +170,7 @@ export class TestSuiteDurationDetector implements Detector<
 
   private buildEvidence(suite: TestSuiteDuration): DetectionMatch<TestSuiteDuration>['evidence'] {
     return {
-      description: `${suite.jobName} averaged ${suite.averageMinutes.toFixed(2)} minutes across ${suite.runs} runs`,
+      description: `${formatTargetLabel(suite.kind, suite.jobName)} averaged ${suite.averageMinutes.toFixed(2)} minutes across ${suite.runs} runs`,
       details: {
         averageMinutes: suite.averageMinutes,
         medianMinutes: suite.medianMinutes,

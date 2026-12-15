@@ -3,11 +3,13 @@ import type { PipelineRun } from '../pipeline-types';
 export interface TestTarget {
   pipeline: string;
   job: string;
+  kind?: string;
 }
 
 export interface TestExecutionResult {
   workflowPath: string;
   jobName: string;
+  kind?: string;
   stepName: string;
   conclusion: string;
   runId: string;
@@ -20,6 +22,7 @@ export interface TestExecutionResult {
 export interface TestStepStats {
   workflowPath: string;
   jobName: string;
+  kind?: string;
   stepName: string;
   runs: number;
   successes: number;
@@ -42,13 +45,20 @@ export function computeFailureRate(failures: number, runs: number): number {
   return runs === 0 ? 0 : failures / runs;
 }
 
+export function formatTargetLabel(kind: string | undefined, jobName: string): string {
+  const normalizedKind = kind?.trim();
+
+  return normalizedKind ? `${normalizedKind} (${jobName})` : jobName;
+}
+
 export function describeStepFailure(
   jobName: string,
   stepName: string,
   failures: number,
-  runs: number
+  runs: number,
+  kind?: string
 ): string {
-  return `${jobName} / ${stepName} failed ${failures} of ${runs} runs`;
+  return `${formatTargetLabel(kind, jobName)} / ${stepName} failed ${failures} of ${runs} runs`;
 }
 
 const SUCCESS = 'success';
@@ -122,6 +132,7 @@ function collectExecutions(input: TestStepsInput): TestExecutionResult[] {
         executions.push({
           workflowPath: run.path,
           jobName: job.name,
+          kind: target.kind,
           stepName: step.name,
           conclusion: (step.conclusion || '').toLowerCase(),
           runId: run.id,
@@ -141,7 +152,7 @@ function groupExecutions(executions: TestExecutionResult[]): Map<string, TestExe
   const grouped = new Map<string, TestExecutionResult[]>();
 
   for (const execution of executions) {
-    const key = `${execution.workflowPath}::${execution.jobName}::${execution.stepName}`;
+    const key = `${execution.workflowPath}::${execution.jobName}::${execution.stepName}::${execution.kind ?? ''}`;
     const history = grouped.get(key) ?? [];
     history.push(execution);
     grouped.set(key, history);
@@ -158,6 +169,7 @@ function summarize(history: TestExecutionResult[]): TestStepStats {
   return {
     workflowPath: first.workflowPath,
     jobName: first.jobName,
+    kind: first.kind,
     stepName: first.stepName,
     runs: history.length,
     successes,

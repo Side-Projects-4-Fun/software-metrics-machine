@@ -205,4 +205,30 @@ describe('TestSuiteDurationDetector', () => {
     expect(report.unmatchedCount).toBe(0);
     expect(Number.isNaN(report.matchPercent)).toBe(true);
   });
+
+  it('reports the configured kind alongside the job name', () => {
+    const detector = new TestSuiteDurationDetector();
+    const run = new PipelineRunBuilder()
+      .withId('run-1')
+      .withNumber(1)
+      .withPath(PIPELINE)
+      .withJobs([
+        new PipelineJobBuilder()
+          .withName('unit')
+          .withStartedAt('2026-01-01T10:00:00Z')
+          .withCompletedAt('2026-01-01T10:10:00Z')
+          .build(),
+      ])
+      .build();
+
+    const report = detector.detect({
+      targets: [{ pipeline: PIPELINE, job: 'unit', kind: 'Unit tests' }],
+      runs: [run],
+    });
+
+    expect(report.matched[0].item).toMatchObject({ jobName: 'unit', kind: 'Unit tests' });
+    expect(report.matched[0].evidence.description).toBe(
+      'Unit tests (unit) averaged 10.00 minutes across 1 runs'
+    );
+  });
 });

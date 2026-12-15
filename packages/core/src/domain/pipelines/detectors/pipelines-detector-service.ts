@@ -85,6 +85,7 @@ export class PipelinesDetectorService {
     return this.configuration.getTestTargets().map((target) => ({
       pipeline: target.pipeline,
       job: target.job,
+      kind: target.kind,
     }));
   }
 }

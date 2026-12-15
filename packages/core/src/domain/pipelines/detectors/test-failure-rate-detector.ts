@@ -78,7 +78,13 @@ export class TestFailureRateDetector implements Detector<
     step: TestFailureRateStep
   ): DetectionMatch<TestFailureRateStep>['evidence'] {
     return {
-      description: describeStepFailure(step.jobName, step.stepName, step.failures, step.runs),
+      description: describeStepFailure(
+        step.jobName,
+        step.stepName,
+        step.failures,
+        step.runs,
+        step.kind
+      ),
       details: {
         failureRate: step.failureRate,
         successes: step.successes,

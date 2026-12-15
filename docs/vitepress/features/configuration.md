@@ -148,7 +148,7 @@ These keys affect dashboard behavior:
 
 - `dashboard_start_date` and `dashboard_end_date`: default dashboard date range when no URL filters are provided.
 - `deployment_frequency_targets`: pipeline/job pairs used by the Insights deployment frequency chart.
-- `test_targets`: pipeline/job pairs used by the pipeline detectors to know which jobs are the test suite.
+- `test_targets`: pipeline/job pairs used by the pipeline detectors to know which jobs are the test suite. Each target accepts an optional free-text `kind` (for example `unit`, `integration`, `e2e`) shown as `kind (job)` next to the job name.
 - `timezone`: configured project timezone for CLI and provider fetch behavior. It is also used to interpret wall-clock timestamps in `jira-csv` exports.
 
 Dashboard filtering uses the browser timezone and sends it as the `timezone` query parameter. This keeps dashboard
@@ -201,7 +201,7 @@ Offset-aware date-time values such as `2026-01-01T09:00:00+01:00` are treated as
 | `github_repository` | Repository in `owner/repo` format (also used as project identifier) | Yes |
 | `git_repository_location` | Local clone path for git/code metrics. When left empty during `smm project configure`, the repository is cloned automatically and this path is filled in. See [Project management](../project.md#cloning-the-repository-automatically). | Yes for source-code metrics |
 | `deployment_frequency_targets` | Deployment frequency workflow/job targets as `{ "pipeline": "...", "job": "..." }` objects | No |
-| `test_targets` | Test-suite workflow/job targets as `{ "pipeline": "...", "job": "..." }` objects, used by the pipeline detectors | No |
+| `test_targets` | Test-suite workflow/job targets as `{ "pipeline": "...", "job": "...", "kind": "..." }` objects (optional free-text `kind` label), used by the pipeline detectors | No |
 | `main_branch` | Main branch name | No |
 | `dashboard_start_date` | Default start date in dashboard | No |
 | `dashboard_end_date` | Default end date in dashboard | No |

@@ -99,7 +99,7 @@ describe('ConfigurationRepository', () => {
               github_repository: 'org/repo-a',
               git_repository_location: '/tmp/repo-a',
               test_targets: [
-                { pipeline: ' .github/workflows/ci.yml ', job: ' test ' },
+                { pipeline: ' .github/workflows/ci.yml ', job: ' test ', kind: ' unit ' },
                 { pipeline: '.github/workflows/mobile.yml', job: 'unit-tests' },
               ],
             },
@@ -111,7 +111,7 @@ describe('ConfigurationRepository', () => {
       const repo = createConfigurationRepository({ SMM_STORE_DATA_AT: tempDir }, 'org/repo-a');
 
       expect(repo.getActiveConfiguration().getTestTargets()).toEqual([
-        { pipeline: '.github/workflows/ci.yml', job: 'test' },
+        { pipeline: '.github/workflows/ci.yml', job: 'test', kind: 'unit' },
         { pipeline: '.github/workflows/mobile.yml', job: 'unit-tests' },
       ]);
     });
