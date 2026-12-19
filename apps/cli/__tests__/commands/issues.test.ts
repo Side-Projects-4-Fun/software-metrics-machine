@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   create: vi.fn(),
   getIssues: vi.fn(),
   getComments: vi.fn(),
+  createCommitTicketLinkage: vi.fn(),
 }));
 
 vi.mock('@smmachine/core/domain/issues/factories/issues-factory', () => ({
@@ -13,6 +14,16 @@ vi.mock('@smmachine/core/domain/issues/factories/issues-factory', () => ({
     create: mocks.create,
   },
 }));
+
+vi.mock('@smmachine/core', async () => {
+  const actual = await vi.importActual('@smmachine/core');
+  return {
+    ...actual,
+    CommitTicketLinkageFactory: {
+      create: mocks.createCommitTicketLinkage,
+    },
+  };
+});
 
 describe('cli: Issues Commands', () => {
   let program: Command;
@@ -33,6 +44,7 @@ describe('cli: Issues Commands', () => {
 
     mocks.getIssues.mockResolvedValue([{ id: 'ISSUE-1' }]);
     mocks.getComments.mockResolvedValue([{ id: 'comment-1' }]);
+    mocks.createCommitTicketLinkage.mockReset();
     mocks.create.mockReturnValue({
       provider: 'jira',
       issuesRepository: {
@@ -301,6 +313,84 @@ describe('cli: Issues Commands', () => {
       expect(output).toContain('Ticket Author Proportion');
       expect(output).toContain('Alice: 2 tickets (66.67%)');
       expect(output).toContain('Bob: 1 tickets (33.33%)');
+    });
+  });
+
+  describe('issues detect commit-ticket-linkage', () => {
+    it('prints the linkage summary', async () => {
+      mocks.createCommitTicketLinkage.mockReturnValue({
+        detectCommitTicketLinkage: vi.fn().mockResolvedValue({
+          detectorId: 'issue-commit-ticket-linkage',
+          namespace: 'issue',
+          total: 2,
+          matchedCount: 1,
+          unmatchedCount: 1,
+          matchRate: 0.5,
+          matchPercent: 50,
+          matched: [
+            {
+              item: {
+                hash: 'abc123',
+                subject: 'PROJ-1 fix',
+                author: 'Alice',
+                ticketKeys: ['PROJ-1'],
+              },
+              evidence: { description: 'abc123 references PROJ-1' },
+            },
+          ],
+          unmatched: [{ hash: 'def456', subject: 'Chore', author: 'Bob', ticketKeys: [] }],
+          summary: {
+            totalCommits: 2,
+            linkedCommits: 1,
+            unlinkedCommits: 1,
+            linkedPercent: 50,
+            ticketLinkCounts: { 'PROJ-1': 1 },
+          },
+        }),
+      });
+
+      await program.parseAsync(['issues', 'detect', 'commit-ticket-linkage'], { from: 'user' });
+
+      expect(mocks.createCommitTicketLinkage).toHaveBeenCalledTimes(1);
+      const output = getOutput();
+      expect(output).toContain('Commit Ticket Linkage');
+      expect(output).toContain('Commits analyzed: 2');
+      expect(output).toContain('Commits referencing tickets: 1');
+      expect(output).toContain('Commits without tickets: 1');
+      expect(output).toContain('Linked proportion: 50.00%');
+      expect(output).toContain('Commits per ticket:');
+      expect(output).toContain('- PROJ-1: 1');
+      expect(output).toContain('- abc123 [PROJ-1]');
+    });
+
+    it('prints the report as JSON when --output json is provided', async () => {
+      mocks.createCommitTicketLinkage.mockReturnValue({
+        detectCommitTicketLinkage: vi.fn().mockResolvedValue({
+          detectorId: 'issue-commit-ticket-linkage',
+          namespace: 'issue',
+          total: 1,
+          matchedCount: 0,
+          unmatchedCount: 1,
+          matchRate: 0,
+          matchPercent: 0,
+          matched: [],
+          unmatched: [{ hash: 'def456', subject: 'Chore', author: 'Bob', ticketKeys: [] }],
+          summary: {
+            totalCommits: 1,
+            linkedCommits: 0,
+            unlinkedCommits: 1,
+            linkedPercent: 0,
+            ticketLinkCounts: {},
+          },
+        }),
+      });
+
+      await program.parseAsync(['issues', 'detect', 'commit-ticket-linkage', '--output', 'json'], {
+        from: 'user',
+      });
+
+      expect(getOutput()).toContain('"detectorId": "issue-commit-ticket-linkage"');
+      expect(getOutput()).toContain('"linkedPercent": 0');
     });
   });
 });

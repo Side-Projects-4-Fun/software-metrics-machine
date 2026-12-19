@@ -3,6 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = {
   detectBddStyle: vi.fn(async () => ({ detectorId: 'issue-bdd-style' })),
   detectAuthorProportion: vi.fn(async () => ({ detectorId: 'issue-author-proportion' })),
+  detectCommitTicketLinkage: vi.fn(async () => ({
+    detectorId: 'issue-commit-ticket-linkage',
+  })),
 };
 
 vi.mock('../src/metrics-reader', () => ({
@@ -55,5 +58,18 @@ describe('smm_detect_issues wiring', () => {
       labels: undefined,
     });
     expect(mocks.detectBddStyle).not.toHaveBeenCalled();
+  });
+
+  it('dispatches commit-ticket-linkage to the commit ticket linkage reader', async () => {
+    const tool = findTool('smm_detect_issues');
+
+    await tool!.handler({
+      project: 'owner/repo',
+      detector: 'commit-ticket-linkage',
+    });
+
+    expect(mocks.detectCommitTicketLinkage).toHaveBeenCalledTimes(1);
+    expect(mocks.detectBddStyle).not.toHaveBeenCalled();
+    expect(mocks.detectAuthorProportion).not.toHaveBeenCalled();
   });
 });

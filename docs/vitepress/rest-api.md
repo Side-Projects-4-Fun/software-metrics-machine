@@ -131,10 +131,11 @@ Common query params:
 - `GET /api/metrics/issues`
 - `GET /issues/detect`
 
-Common query params:
+`GET /api/metrics/issues` accepts `status`, `startDate`, and `endDate`.
 
-- `status`
-- `startDate`, `endDate`
+`GET /issues/detect` accepts `detector` (`bdd-style`, `author-proportion`, or `commit-ticket-linkage`; defaults to
+`bdd-style`) plus `start_date`, `end_date`, `status`, and `labels`. The date, status, and label filters apply to
+`bdd-style` and `author-proportion`; `commit-ticket-linkage` runs over all cached commits and issues.
 
 ## SonarQube
 

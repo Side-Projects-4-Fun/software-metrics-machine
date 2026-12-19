@@ -1,5 +1,5 @@
 import type { SmmCommand } from './smm-command';
-import { IssuesDetectorService } from '@smmachine/core';
+import { CommitTicketLinkageFactory, IssuesDetectorService } from '@smmachine/core';
 import type { CachedIssuesRepository } from '@smmachine/core/domain/issues/issues-repository';
 import { IssuesFactory } from '@smmachine/core/domain/issues/factories/issues-factory';
 import { TimeZoneProvider } from '@smmachine/core/infrastructure/timezone-provider';
@@ -233,6 +233,66 @@ export function createIssuesCommands(program: SmmCommand): void {
         });
       } catch (error) {
         logger.error('Failed to calculate author proportion', error);
+        process.exit(1);
+      }
+    });
+
+  detectGroup
+    .subcommand('commit-ticket-linkage')
+    .description('Show the proportion of commits that reference a ticket')
+    .option('--output <format>', 'Output format (text|json)', 'text')
+    .actionWithSmm(async (options, command) => {
+      const logger = command.getLogger('IssuesCommand');
+      try {
+        const config = command.getConfiguration();
+        const service = CommitTicketLinkageFactory.create(config, logger);
+        const report = await service.detectCommitTicketLinkage();
+
+        if (options.output === 'json') {
+          screen.printLine(JSON.stringify(report, null, 2));
+          return;
+        }
+
+        const summary = report.summary ?? {};
+        const totalCommits = Number(summary.totalCommits ?? 0);
+        const linkedCommits = Number(summary.linkedCommits ?? 0);
+        const unlinkedCommits = Number(summary.unlinkedCommits ?? 0);
+        const linkedPercent = summary.linkedPercent;
+        const ticketLinkCounts =
+          summary.ticketLinkCounts && typeof summary.ticketLinkCounts === 'object'
+            ? (summary.ticketLinkCounts as Record<string, number>)
+            : {};
+
+        screen.heading('Commit Ticket Linkage');
+        screen.keyValue('Commits analyzed', totalCommits);
+        screen.keyValue('Commits referencing tickets', linkedCommits);
+        screen.keyValue('Commits without tickets', unlinkedCommits);
+        screen.keyValue(
+          'Linked proportion',
+          typeof linkedPercent === 'number' && Number.isFinite(linkedPercent)
+            ? `${linkedPercent.toFixed(2)}%`
+            : 'n/a'
+        );
+
+        const ticketEntries = Object.entries(ticketLinkCounts).sort(
+          (left, right) => right[1] - left[1] || left[0].localeCompare(right[0])
+        );
+
+        if (ticketEntries.length > 0) {
+          screen.printLine('\nCommits per ticket:');
+          ticketEntries.forEach(([key, count]) => {
+            screen.printLine(`- ${key}: ${count}`);
+          });
+        }
+
+        if (report.matchedCount > 0) {
+          screen.printLine('\nCommits referencing tickets:');
+          report.matched.forEach((match) => {
+            screen.printLine(`- ${match.item.hash} [${match.item.ticketKeys.join(', ')}]`);
+          });
+        }
+      } catch (error) {
+        logger.error('Failed to detect commit ticket linkage', error);
         process.exit(1);
       }
     });

@@ -5,6 +5,7 @@ import type { ArchitectureService } from '../architecture/architecture-service';
 import type { BigOService } from '../code/big-o/big-o-service';
 import type { CodeEvaluationService } from '../code/code-evaluation-service';
 import type { TestSmellsService } from '../code/detectors/test-smells-service';
+import type { CommitTicketLinkageService } from '../issues/detectors/commit-ticket-linkage-service';
 import type { CodemaatService } from '../code/codemaat/codemaat-service';
 import type { CodeMetricsRepository } from '../code/codemaat/repositories/codemaat-metrics-repository';
 import type { PairingService } from '../code/pairing/pairing-service';
@@ -53,6 +54,7 @@ export interface MetricServiceRegistry {
   BigOService: BigOService;
   CodeEvaluationService: CodeEvaluationService;
   TestSmellsService: TestSmellsService;
+  CommitTicketLinkageService: CommitTicketLinkageService;
   SonarqubeRepository: SonarqubeRepository;
   SonarqubeEvaluationService: SonarqubeEvaluationService;
   ArchitectureService: ArchitectureService;
@@ -160,6 +162,10 @@ export const METRIC_IMPLEMENTATIONS = {
   },
   'code-evaluation': { service: 'CodeEvaluationService', method: 'evaluate' },
   'code-test-smells': { service: 'TestSmellsService', method: 'detectTestSmells' },
+  'issue-commit-ticket-linkage': {
+    service: 'CommitTicketLinkageService',
+    method: 'detectCommitTicketLinkage',
+  },
 
   'sq-coverage': { service: 'SonarqubeRepository', method: 'loadAll' },
   'sq-maintainability-rating': { service: 'SonarqubeRepository', method: 'loadAll' },

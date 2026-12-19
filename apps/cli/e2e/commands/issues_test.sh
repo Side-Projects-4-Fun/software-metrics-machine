@@ -163,6 +163,7 @@ function test_issues_detect_help_renders_successfully() {
   run_smm issues detect --help
   assert_smm_output_contains "bdd-style"
   assert_smm_output_contains "author-proportion"
+  assert_smm_output_contains "commit-ticket-linkage"
   assert_smm_success
 }
 
@@ -195,5 +196,23 @@ function test_issues_detect_author_proportion_reports_author_share() {
 
   assert_smm_output_contains '"topAuthor": "alice"'
   assert_smm_output_contains '"totalTickets": 3'
+  assert_smm_success
+}
+
+function test_issues_detect_commit_ticket_linkage_reports_linked_commits() {
+  local workspace
+
+  workspace="$(create_smm_e2e_workspace)"
+  seed_issues_workspace "${workspace}"
+  export SMM_STORE_DATA_AT="${workspace}"
+
+  run_smm issues detect commit-ticket-linkage --output json
+
+  unset SMM_STORE_DATA_AT
+
+  assert_smm_output_contains '"detectorId": "issue-commit-ticket-linkage"'
+  assert_smm_output_contains '"totalCommits": 3'
+  assert_smm_output_contains '"linkedCommits": 2'
+  assert_smm_output_contains '"KAN-123": 1'
   assert_smm_success
 }

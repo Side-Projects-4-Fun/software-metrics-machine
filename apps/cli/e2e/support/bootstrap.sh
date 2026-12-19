@@ -650,7 +650,8 @@ function seedPipelines() {
 function seedJira() {
   const ns = 'jira/issues.json';
   const commentsNs = 'jira/comments.json';
-  clearNamespaces([ns, commentsNs]);
+  const commitsNs = 'git/commits.json';
+  clearNamespaces([ns, commentsNs, commitsNs]);
   const updatedAt = new Date().toISOString();
   const issues = [
     { id: 'KAN-123', key: 'KAN-123', status: 'In Progress', title: 'Add checkout metrics', description: 'Given a user When they add an item Then the cart updates', author: 'alice', createdAt: '2026-01-09T12:00:00Z' },
@@ -672,6 +673,32 @@ function seedJira() {
   });
   comments.forEach((comment, index) => {
     insert.run(commentsNs, String(index), JSON.stringify(comment), index, updatedAt);
+  });
+  const commits = [
+    { hash: 'aaa111', author: 'alice', msg: 'KAN-123 add checkout', subject: 'KAN-123 add checkout', timestamp: '2026-01-09T12:00:00Z', files: [] },
+    { hash: 'bbb222', author: 'bob', msg: 'KAN-456 refine cart', subject: 'KAN-456 refine cart', timestamp: '2026-01-10T09:00:00Z', files: [] },
+    { hash: 'ccc333', author: 'alice', msg: 'chore cleanup', subject: 'chore cleanup', timestamp: '2026-01-11T14:00:00Z', files: [] },
+  ];
+  const insertCommit = db.prepare(`
+    INSERT INTO commits
+    (namespace, hash, author, email, msg, subject, timestamp, co_authors_json, files_json, payload, position, stored_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  commits.forEach((commit, index) => {
+    insertCommit.run(
+      commitsNs,
+      commit.hash,
+      commit.author,
+      null,
+      commit.msg,
+      commit.subject,
+      commit.timestamp,
+      null,
+      JSON.stringify(commit.files),
+      JSON.stringify(commit),
+      index,
+      updatedAt
+    );
   });
 }
 

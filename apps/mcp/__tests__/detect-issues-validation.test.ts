@@ -25,6 +25,16 @@ describe('parseDetectIssuesArguments', () => {
   it('returns an empty object for non-object input', () => {
     expect(parseDetectIssuesArguments(undefined)).toEqual({});
   });
+
+  it('parses the commit-ticket-linkage detector', () => {
+    const parsed = parseDetectIssuesArguments({
+      project: 'owner/repo',
+      detector: 'commit-ticket-linkage',
+    });
+
+    expect(parsed.project).toBe('owner/repo');
+    expect(parsed.detector).toBe('commit-ticket-linkage');
+  });
 });
 
 describe('buildDetectIssuesInputSchema', () => {
@@ -37,7 +47,10 @@ describe('buildDetectIssuesInputSchema', () => {
       properties: {
         project: { type: 'string' },
         timezone: { type: 'string' },
-        detector: { type: 'string', enum: ['bdd-style', 'author-proportion'] },
+        detector: {
+          type: 'string',
+          enum: ['bdd-style', 'author-proportion', 'commit-ticket-linkage'],
+        },
         startDate: { type: 'string' },
         endDate: { type: 'string' },
         status: { type: 'string' },

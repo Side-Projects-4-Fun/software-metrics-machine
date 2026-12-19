@@ -1,4 +1,4 @@
-import type { EnvironmentConfiguration } from '@smmachine/core';
+import type { CommitTicketLinkageService, EnvironmentConfiguration } from '@smmachine/core';
 import {
   ArchitectureEvaluationService,
   ArchitectureService,
@@ -12,6 +12,7 @@ import {
   HealthCheckService,
   IssuesFactory,
   IssuesDetectorService,
+  CommitTicketLinkageFactory,
   PairingFactory,
   PipelineEvaluationService,
   PipelineFactory,
@@ -522,6 +523,25 @@ export class McpMetricsReader {
           status: filters.status,
           labels: filters.labels ? parseCsvList(filters.labels, 'labels') : undefined,
         });
+      }
+    );
+  }
+
+  async detectCommitTicketLinkage(): Promise<
+    Awaited<ReturnType<CommitTicketLinkageService['detectCommitTicketLinkage']>>
+  > {
+    return traceOperation(
+      'detectCommitTicketLinkage',
+      {
+        project: this.configuration.githubRepository,
+      },
+      async () => {
+        const service = CommitTicketLinkageFactory.create(
+          this.configuration,
+          createLogger(this.configuration, 'CommitTicketLinkageService')
+        );
+
+        return service.detectCommitTicketLinkage();
       }
     );
   }

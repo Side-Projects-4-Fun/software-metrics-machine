@@ -20,6 +20,8 @@ import {
   PipelineFiltersRepository,
   CachedIssuesRepository,
   IssuesDetectorService,
+  CommitTicketLinkageFactory,
+  CommitTicketLinkageService,
   HttpSonarqubeMeasuresClient,
   GitCommitTraverser,
   FileConfigurationRepository,
@@ -162,6 +164,15 @@ function createRequestTimeZoneProvider(
       useFactory: (issuesRepository: CachedIssuesRepository): IssuesDetectorService =>
         new IssuesDetectorService(issuesRepository),
       inject: [CachedIssuesRepository],
+    },
+    {
+      provide: CommitTicketLinkageService,
+      useFactory: (config: EnvironmentConfiguration): CommitTicketLinkageService =>
+        CommitTicketLinkageFactory.create(
+          config,
+          createLogger(config, 'CommitTicketLinkageService')
+        ),
+      inject: [EnvironmentConfiguration],
     },
 
     {

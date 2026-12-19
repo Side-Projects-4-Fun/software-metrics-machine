@@ -175,11 +175,13 @@ every surface, omitting `visibility` means no filter (all 92 metrics); pass `pub
 | `issue-list`  | Issue records | Raw issue rows backing the count              | internal                                                      |
 | `issue-bdd-style` | BDD style issues | Share of issues whose text has Given/When/Then clauses | CLI `issues detect bdd-style` · REST · MCP         |
 | `issue-author-proportion` | Author proportion | Proportion of tickets created by each author | CLI `issues detect author-proportion` · REST · MCP      |
+| `issue-commit-ticket-linkage` | Commit ticket linkage | Proportion of commits whose message references a ticket | CLI `issues detect commit-ticket-linkage` · REST · MCP |
 
 > Note: `smm issues fetch-comments` is a data-fetch operation, not a metric, and is not in the catalog.
-> The source can be Jira, GitHub, or a Jira CSV export (`issues_provider: jira-csv`). Issue tracking
-> currently has **no derived analytics** — only fetch + count. Any real issue metric (lead
-> time, cycle time, WIP) would be net-new and needs a history source that this iteration does not fetch.
+> The source can be Jira, GitHub, or a Jira CSV export (`issues_provider: jira-csv`). The issue detectors
+> above provide derived analytics over cached issues (and cached commits for `issue-commit-ticket-linkage`).
+> Any issue history metric (lead time, cycle time, WIP) would be net-new and needs a history source that this
+> iteration does not fetch.
 
 ## 7. Engineering health (namespace `eh`, IDs intentionally unprefixed)
 

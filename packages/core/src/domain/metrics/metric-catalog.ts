@@ -1113,6 +1113,29 @@ export const METRIC_CATALOG = {
     },
   },
 
+  'issue-commit-ticket-linkage': {
+    namespace: 'issue',
+    label: 'Commit ticket linkage',
+    description:
+      'Proportion of commits whose message references a ticket in the configured ticketing system.',
+    unit: 'record',
+    direction: 'higher_is_better',
+    computation: {
+      evidence: 'Cached commit messages and cached ticket keys from the configured issue tracker.',
+      formula:
+        'Matches each commit subject and body against the known ticket keys (GitHub references are matched as #<number>), counts commits that reference at least one ticket, and reports the linked proportion plus per-ticket commit counts.',
+      notation: 'linkage = |{commit: refs(commit) ∩ tickets ≠ ∅}| ÷ |commits| × 100',
+    },
+    shape: 'record',
+    visibility: 'public',
+    status: 'active',
+    surfaces: {
+      cli: ['issues detect commit-ticket-linkage'],
+      rest: ['/issues/detect'],
+      mcp: ['smm_detect_issues'],
+    },
+  },
+
   'code-test-smells': {
     namespace: 'code',
     label: 'Test smells',

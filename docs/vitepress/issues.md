@@ -222,6 +222,20 @@ smm issues detect author-proportion --start-date 2026-01-01 --end-date 2026-03-3
 
 The same `--start-date`, `--end-date`, `--status`, `--label`, and `--output` options apply.
 
+### Commit ticket linkage
+
+Shows how many cached commits reference a ticket in the configured issue tracker. The detector matches commit
+subjects and messages against ticket keys from the cached issues: GitHub numeric keys are matched as `#<number>`,
+while other providers match the key literally (case-insensitive, with word boundaries).
+
+```bash
+smm issues detect commit-ticket-linkage --output json
+```
+
+Fetch both datasets first with `smm code fetch-commits` and `smm issues fetch`. The detector runs over all cached
+commits and issues and reports the linked proportion, commits without tickets, commits per ticket, and the
+matched commits. Only `--output` (`text` or `json`) applies; date, status, and label filters are not supported.
+
 ## Data storage
 
 Fetched data is stored under the project data directory:
@@ -242,9 +256,9 @@ independent of `git_provider`.
 ## REST and MCP
 
 - `GET /api/metrics/issues` returns `{ provider, totalIssues, issues }`.
-- `GET /issues/detect?detector=bdd-style|author-proportion` runs the issue detectors.
+- `GET /issues/detect?detector=bdd-style|author-proportion|commit-ticket-linkage` runs the issue detectors.
 - MCP tool `smm_get_issue_metrics` uses the same configured provider.
-- MCP tool `smm_detect_issues` runs the BDD-style and author-proportion detectors.
+- MCP tool `smm_detect_issues` runs the BDD-style, author-proportion, and commit-ticket-linkage detectors.
 - Comments are cached by the CLI but are not exposed by REST or MCP yet.
 
 ## Limitations

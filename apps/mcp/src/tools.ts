@@ -278,7 +278,7 @@ export const tools: RegisteredTool[] = [
   {
     name: 'smm_detect_issues',
     description:
-      'Run read-only issue detectors over the configured issue tracker. Currently supports bdd-style, which classifies issues by Given/When/Then clauses.',
+      'Run read-only issue detectors over the configured issue tracker: bdd-style (Given/When/Then clauses), author-proportion (tickets per author), and commit-ticket-linkage (commits that reference a ticket).',
     inputSchema: buildDetectIssuesInputSchema('Issue detector filters.'),
     async handler(argumentsValue: unknown): Promise<McpToolResult> {
       const parsed = parseDetectIssuesArguments(argumentsValue);
@@ -291,7 +291,7 @@ export const tools: RegisteredTool[] = [
 
       if (!detectorId) {
         throw new Error(
-          `Unknown detector "${requestedDetector}". Supported: bdd-style, author-proportion.`
+          `Unknown detector "${requestedDetector}". Supported: bdd-style, author-proportion, commit-ticket-linkage.`
         );
       }
 
@@ -314,9 +314,11 @@ export const tools: RegisteredTool[] = [
               labels: parsed.labels,
             })
           );
+        case 'issue-commit-ticket-linkage':
+          return asToolResult(await reader.detectCommitTicketLinkage());
         default:
           throw new Error(
-            `Detector "${requestedDetector}" is not an issue detector. Supported: bdd-style, author-proportion.`
+            `Detector "${requestedDetector}" is not an issue detector. Supported: bdd-style, author-proportion, commit-ticket-linkage.`
           );
       }
     },

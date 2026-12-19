@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
-import { IssuesDetectorService, type Issue } from '@smmachine/core';
+import { CommitTicketLinkageService, IssuesDetectorService, type Issue } from '@smmachine/core';
 import { IssuesDetectorController } from '../src/controllers/issues-detectors.controller';
 
 const bddIssue: Issue = {
@@ -29,9 +29,16 @@ describe('IssuesDetectorController', () => {
       getComments: vi.fn().mockResolvedValue([]),
     };
     const service = new IssuesDetectorService(issuesRepository);
-    const controller = new IssuesDetectorController(service);
+    const linkageService = Object.create(
+      CommitTicketLinkageService.prototype
+    ) as CommitTicketLinkageService;
+    const detectCommitTicketLinkage = vi.fn().mockResolvedValue({
+      detectorId: 'issue-commit-ticket-linkage',
+    });
+    linkageService.detectCommitTicketLinkage = detectCommitTicketLinkage;
+    const controller = new IssuesDetectorController(service, linkageService);
 
-    return { controller, issuesRepository };
+    return { controller, issuesRepository, detectCommitTicketLinkage };
   }
 
   it('runs the bdd-style detector by default', async () => {
@@ -89,5 +96,23 @@ describe('IssuesDetectorController', () => {
 
     expect(report.detectorId).toBe('issue-author-proportion');
     expect(report.matchedCount).toBe(2);
+  });
+
+  it('runs the commit-ticket-linkage detector', async () => {
+    const { controller, detectCommitTicketLinkage } = createController([bddIssue]);
+
+    const report = await controller.detect('commit-ticket-linkage');
+
+    expect(report.detectorId).toBe('issue-commit-ticket-linkage');
+    expect(detectCommitTicketLinkage).toHaveBeenCalledTimes(1);
+  });
+
+  it('accepts the issue-commit-ticket-linkage catalog id', async () => {
+    const { controller, detectCommitTicketLinkage } = createController([bddIssue]);
+
+    const report = await controller.detect('issue-commit-ticket-linkage');
+
+    expect(report.detectorId).toBe('issue-commit-ticket-linkage');
+    expect(detectCommitTicketLinkage).toHaveBeenCalledTimes(1);
   });
 });
