@@ -393,4 +393,54 @@ describe('cli: Issues Commands', () => {
       expect(getOutput()).toContain('"linkedPercent": 0');
     });
   });
+
+  describe('issues detect spike-proportion', () => {
+    it('prints the spike share and matched spike tickets', async () => {
+      mocks.getIssues.mockResolvedValueOnce([
+        {
+          id: '1',
+          key: 'PROJ-1',
+          title: 'Spike: evaluate cache library',
+          status: 'open',
+          createdAt: '2026-01-01T00:00:00Z',
+        },
+        {
+          id: '2',
+          key: 'PROJ-2',
+          title: 'Add checkout flow',
+          status: 'open',
+          createdAt: '2026-01-02T00:00:00Z',
+        },
+      ]);
+
+      await program.parseAsync(['issues', 'detect', 'spike-proportion'], { from: 'user' });
+
+      const output = getOutput();
+      expect(output).toContain('Spike Ticket Proportion');
+      expect(output).toContain('Tickets: 2');
+      expect(output).toContain('Spike tickets: 1');
+      expect(output).toContain('Non-spike tickets: 1');
+      expect(output).toContain('Spike share: 50.00%');
+      expect(output).toContain('- PROJ-1: Spike: evaluate cache library');
+    });
+
+    it('prints the report as JSON when --output json is provided', async () => {
+      mocks.getIssues.mockResolvedValueOnce([
+        {
+          id: '1',
+          key: 'PROJ-1',
+          title: 'Spike: evaluate cache library',
+          status: 'open',
+          createdAt: '2026-01-01T00:00:00Z',
+        },
+      ]);
+
+      await program.parseAsync(['issues', 'detect', 'spike-proportion', '--output', 'json'], {
+        from: 'user',
+      });
+
+      expect(getOutput()).toContain('"detectorId": "issue-spike-proportion"');
+      expect(getOutput()).toContain('"spikeTickets": 1');
+    });
+  });
 });

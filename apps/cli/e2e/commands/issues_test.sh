@@ -163,6 +163,7 @@ function test_issues_detect_help_renders_successfully() {
   run_smm issues detect --help
   assert_smm_output_contains "bdd-style"
   assert_smm_output_contains "author-proportion"
+  assert_smm_output_contains "spike-proportion"
   assert_smm_output_contains "commit-ticket-linkage"
   assert_smm_success
 }
@@ -214,5 +215,24 @@ function test_issues_detect_commit_ticket_linkage_reports_linked_commits() {
   assert_smm_output_contains '"totalCommits": 3'
   assert_smm_output_contains '"linkedCommits": 2'
   assert_smm_output_contains '"KAN-123": 1'
+  assert_smm_success
+}
+
+function test_issues_detect_spike_proportion_reports_spike_share() {
+  local workspace
+
+  workspace="$(create_smm_e2e_workspace)"
+  seed_issues_workspace "${workspace}"
+  export SMM_STORE_DATA_AT="${workspace}"
+
+  run_smm issues detect spike-proportion --output json
+
+  unset SMM_STORE_DATA_AT
+
+  assert_smm_output_contains '"detectorId": "issue-spike-proportion"'
+  assert_smm_output_contains '"matchedCount": 1'
+  assert_smm_output_contains '"matchPercent": 33.33'
+  assert_smm_output_contains '"spikeTickets": 1'
+  assert_smm_output_contains '"key": "KAN-789"'
   assert_smm_success
 }

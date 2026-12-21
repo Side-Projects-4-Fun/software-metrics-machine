@@ -1713,6 +1713,27 @@ export const METRIC_CATALOG = {
       mcp: ['smm_detect_issues'],
     },
   },
+  'issue-spike-proportion': {
+    namespace: 'issue',
+    label: 'Spike proportion',
+    description: 'Proportion of tickets whose title is dedicated to a spike.',
+    unit: 'record',
+    direction: 'neutral',
+    computation: {
+      evidence: 'Issue records from the configured issue tracker with their titles.',
+      formula:
+        'Matches the title of each issue against the word "spike" (case-insensitive, word boundary); the match rate is the share of tickets identified as spikes.',
+      notation: 'spike_share = |{issue: "spike" ∈ title(issue)}| ÷ |issues| × 100',
+    },
+    shape: 'record',
+    visibility: 'public',
+    status: 'active',
+    surfaces: {
+      cli: ['issues detect spike-proportion'],
+      rest: ['/issues/detect'],
+      mcp: ['smm_detect_issues'],
+    },
+  },
 
   'deployment-frequency': {
     namespace: 'eh',

@@ -414,6 +414,7 @@ Detectors are standalone (§1). The planned inventory is:
 | --- | --- | --- | --- |
 | `issue-bdd-style` | issues (`issue`) | pattern matching | — |
 | `issue-author-proportion` | issues (`issue`) | rule-based | — |
+| `issue-spike-proportion` | issues (`issue`) | pattern matching | — |
 | `issue-commit-ticket-linkage` | issues (`issue`) | pattern matching | — |
 | `pl-flaky-tests` | pipelines (`pl`) | history / correlation | `test_targets` |
 | `pl-test-failure-rate` | pipelines (`pl`) | history / correlation | `test_targets` |

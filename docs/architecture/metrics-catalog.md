@@ -175,6 +175,7 @@ every surface, omitting `visibility` means no filter (all 92 metrics); pass `pub
 | `issue-list`  | Issue records | Raw issue rows backing the count              | internal                                                      |
 | `issue-bdd-style` | BDD style issues | Share of issues whose text has Given/When/Then clauses | CLI `issues detect bdd-style` · REST · MCP         |
 | `issue-author-proportion` | Author proportion | Proportion of tickets created by each author | CLI `issues detect author-proportion` · REST · MCP      |
+| `issue-spike-proportion` | Spike proportion | Proportion of tickets whose title is dedicated to a spike | CLI `issues detect spike-proportion` · REST · MCP  |
 | `issue-commit-ticket-linkage` | Commit ticket linkage | Proportion of commits whose message references a ticket | CLI `issues detect commit-ticket-linkage` · REST · MCP |
 
 > Note: `smm issues fetch-comments` is a data-fetch operation, not a metric, and is not in the catalog.

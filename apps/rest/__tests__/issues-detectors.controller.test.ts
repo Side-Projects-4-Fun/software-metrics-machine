@@ -98,6 +98,19 @@ describe('IssuesDetectorController', () => {
     expect(report.matchedCount).toBe(2);
   });
 
+  it('runs the spike-proportion detector', async () => {
+    const { controller } = createController([
+      { ...bddIssue, title: 'Spike: evaluate cache library' },
+      plainIssue,
+    ]);
+
+    const report = await controller.detect('spike-proportion');
+
+    expect(report.detectorId).toBe('issue-spike-proportion');
+    expect(report.matchedCount).toBe(1);
+    expect(report.matchPercent).toBe(50);
+  });
+
   it('runs the commit-ticket-linkage detector', async () => {
     const { controller, detectCommitTicketLinkage } = createController([bddIssue]);
 

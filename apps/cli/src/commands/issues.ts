@@ -296,4 +296,61 @@ export function createIssuesCommands(program: SmmCommand): void {
         process.exit(1);
       }
     });
+
+  detectGroup
+    .subcommand('spike-proportion')
+    .description('Show the proportion of tickets whose title is a spike')
+    .option('--start-date <date>', 'Filter issues created on or after this date')
+    .option('--end-date <date>', 'Filter issues created on or before this date')
+    .option('--status <status>', 'Filter by issue status')
+    .option('--label <labels>', 'Filter by comma-separated labels')
+    .option('--output <format>', 'Output format (text|json)', 'text')
+    .actionWithSmm(async (options, command) => {
+      const logger = command.getLogger('IssuesCommand');
+      try {
+        const repository = createIssuesRepository(command);
+        const detector = new IssuesDetectorService(repository);
+
+        const report = await detector.detectSpikeProportion({
+          startDate: options.startDate,
+          endDate: options.endDate,
+          status: options.status,
+          labels: parseLabels(options.label),
+        });
+
+        if (options.output === 'json') {
+          screen.printLine(JSON.stringify(report, null, 2));
+          return;
+        }
+
+        const totalTickets = report.summary?.totalTickets;
+        const spikeTickets = report.summary?.spikeTickets;
+        const nonSpikeTickets = report.summary?.nonSpikeTickets;
+
+        screen.heading('Spike Ticket Proportion');
+        screen.keyValue('Tickets', typeof totalTickets === 'number' ? totalTickets : report.total);
+        screen.keyValue(
+          'Spike tickets',
+          typeof spikeTickets === 'number' ? spikeTickets : report.matchedCount
+        );
+        screen.keyValue(
+          'Non-spike tickets',
+          typeof nonSpikeTickets === 'number' ? nonSpikeTickets : report.unmatchedCount
+        );
+        screen.keyValue(
+          'Spike share',
+          Number.isNaN(report.matchPercent) ? 'n/a' : `${report.matchPercent.toFixed(2)}%`
+        );
+
+        if (report.matchedCount > 0) {
+          screen.printLine('\nSpike tickets:');
+          report.matched.forEach((match) => {
+            screen.printLine(`- ${match.item.key ?? match.item.id}: ${match.item.title}`);
+          });
+        }
+      } catch (error) {
+        logger.error('Failed to calculate spike proportion', error);
+        process.exit(1);
+      }
+    });
 }

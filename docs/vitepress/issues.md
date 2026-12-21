@@ -222,6 +222,17 @@ smm issues detect author-proportion --start-date 2026-01-01 --end-date 2026-03-3
 
 The same `--start-date`, `--end-date`, `--status`, `--label`, and `--output` options apply.
 
+### Spike proportion
+
+Shows the proportion of tickets whose title marks them as spikes. The detector performs a case-insensitive,
+word-boundary match for `spike` against the issue title (the description is not inspected).
+
+```bash
+smm issues detect spike-proportion --start-date 2026-01-01 --end-date 2026-03-31
+```
+
+The same `--start-date`, `--end-date`, `--status`, `--label`, and `--output` options apply.
+
 ### Commit ticket linkage
 
 Shows how many cached commits reference a ticket in the configured issue tracker. The detector matches commit

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = {
   detectBddStyle: vi.fn(async () => ({ detectorId: 'issue-bdd-style' })),
   detectAuthorProportion: vi.fn(async () => ({ detectorId: 'issue-author-proportion' })),
+  detectSpikeProportion: vi.fn(async () => ({ detectorId: 'issue-spike-proportion' })),
   detectCommitTicketLinkage: vi.fn(async () => ({
     detectorId: 'issue-commit-ticket-linkage',
   })),
@@ -52,6 +53,24 @@ describe('smm_detect_issues wiring', () => {
     });
 
     expect(mocks.detectAuthorProportion).toHaveBeenCalledWith({
+      startDate: undefined,
+      endDate: undefined,
+      status: 'open',
+      labels: undefined,
+    });
+    expect(mocks.detectBddStyle).not.toHaveBeenCalled();
+  });
+
+  it('dispatches spike-proportion to the spike-proportion reader', async () => {
+    const tool = findTool('smm_detect_issues');
+
+    await tool!.handler({
+      project: 'owner/repo',
+      detector: 'spike-proportion',
+      status: 'open',
+    });
+
+    expect(mocks.detectSpikeProportion).toHaveBeenCalledWith({
       startDate: undefined,
       endDate: undefined,
       status: 'open',
