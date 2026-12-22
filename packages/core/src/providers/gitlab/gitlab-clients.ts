@@ -52,6 +52,10 @@ type GitlabNote = {
   updated_at: string;
   web_url?: string;
   author?: GitlabUser;
+  position?: {
+    new_path?: string;
+    old_path?: string;
+  };
 };
 
 type GitlabPipeline = {
@@ -221,7 +225,7 @@ export class GitlabMrClient implements GithubPrsClient {
       id: note.id,
       node_id: String(note.id),
       diff_hunk: '',
-      path: '',
+      path: note.position?.new_path || note.position?.old_path || '',
       commit_id: '',
       original_commit_id: '',
       user: author,

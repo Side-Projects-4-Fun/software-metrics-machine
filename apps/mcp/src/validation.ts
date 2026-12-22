@@ -51,6 +51,10 @@ export type DetectPipelinesArguments = MetricsToolArguments & {
   minFailureRate?: number;
 };
 
+export type DetectChangeRequestsArguments = ChangeRequestMetricsArguments & {
+  detector?: string;
+};
+
 export type DetectCodeArguments = MetricsToolArguments & {
   detector?: string;
   language?: TestSmellLanguage;
@@ -395,6 +399,20 @@ export function parseChangeRequestMetricsArguments(
     rawFilters: readString(args.rawFilters, 'rawFilters'),
     filter: readString(args.filter, 'filter'),
     themeWords: readNumber(args.themeWords, 'themeWords'),
+  };
+}
+
+export function parseDetectChangeRequestsArguments(
+  argumentsValue: unknown
+): DetectChangeRequestsArguments {
+  const args = readObject(argumentsValue);
+  if (!args) {
+    return {};
+  }
+
+  return {
+    ...parseChangeRequestMetricsArguments(args),
+    detector: readString(args.detector, 'detector'),
   };
 }
 
@@ -1097,6 +1115,23 @@ export function buildChangeRequestMetricsInputSchema(description: string): JsonO
         type: 'number',
         description:
           'Optional number of words to group comment themes by (n-gram size). Defaults to 1 (single words).',
+      },
+    },
+  };
+}
+
+export function buildDetectChangeRequestsInputSchema(description: string): JsonObject {
+  const base = buildChangeRequestMetricsInputSchema(description);
+  const properties = base.properties as JsonObject;
+
+  return {
+    ...base,
+    properties: {
+      ...properties,
+      detector: {
+        type: 'string',
+        enum: ['test-file-review-comments'],
+        description: 'Read-only change request detector to run.',
       },
     },
   };

@@ -5,6 +5,7 @@ import { DashboardConfigurationBuilder } from '../builders/builders';
 import { ChangeRequestSummaryBuilder } from '../builders/api-response/change-request-summary.builder';
 import { ChangeRequestEvaluationBuilder } from '../builders/api-response/change-request-evaluation.builder';
 import { ChangeRequestDescriptionQualityBuilder } from '../builders/api-response/change-request-description-quality.builder';
+import { TestFileReviewCommentsBuilder } from '../builders/api-response/test-file-review-comments.builder';
 import { renderWithProviders } from '../utils/test-providers';
 
 jest.mock('@/server/api', () => ({
@@ -19,6 +20,7 @@ jest.mock('@/server/api', () => ({
     firstCommentTime: jest.fn(),
     evaluate: jest.fn(),
     descriptionQuality: jest.fn(),
+    detectTestFileReviewComments: jest.fn(),
   },
 }));
 
@@ -27,14 +29,36 @@ const mockChangeRequestAPI = changeRequestAPI as jest.Mocked<typeof changeReques
 const mockConfig = new DashboardConfigurationBuilder().build();
 
 function setupMockApiResponse() {
-  mockChangeRequestAPI.byAuthor.mockResolvedValue([{ author: 'alice', count: 12 }, { author: 'bob', count: 8 }]);
-  mockChangeRequestAPI.reviewTime.mockResolvedValue([{ author: 'alice', value: 4.5, value_formatted: '4.5 days', method: 'average' }, { author: 'bob', value: 2.1, value_formatted: '2.1 days', method: 'average' }]);
-  mockChangeRequestAPI.openThroughTime.mockResolvedValue([{ date: '2026-01-01', kind: 'Opened', count: 3 }, { date: '2026-01-01', kind: 'Closed', count: 2 }]);
-  mockChangeRequestAPI.openTime.mockResolvedValue([{ period: '2026-01', value: 2.3, value_formatted: '2.3 days', method: 'average' }]);
+  mockChangeRequestAPI.byAuthor.mockResolvedValue([
+    { author: 'alice', count: 12 },
+    { author: 'bob', count: 8 },
+  ]);
+  mockChangeRequestAPI.reviewTime.mockResolvedValue([
+    { author: 'alice', value: 4.5, value_formatted: '4.5 days', method: 'average' },
+    { author: 'bob', value: 2.1, value_formatted: '2.1 days', method: 'average' },
+  ]);
+  mockChangeRequestAPI.openThroughTime.mockResolvedValue([
+    { date: '2026-01-01', kind: 'Opened', count: 3 },
+    { date: '2026-01-01', kind: 'Closed', count: 2 },
+  ]);
+  mockChangeRequestAPI.openTime.mockResolvedValue([
+    { period: '2026-01', value: 2.3, value_formatted: '2.3 days', method: 'average' },
+  ]);
   mockChangeRequestAPI.comments.mockResolvedValue({ comments_count: 3.5 });
   mockChangeRequestAPI.summary.mockResolvedValue(new ChangeRequestSummaryBuilder().build());
-  mockChangeRequestAPI.commentsByAuthor.mockResolvedValue([{ author: 'alice', count: 8 }, { author: 'bob', count: 5 }]);
-  mockChangeRequestAPI.firstCommentTime.mockResolvedValue([{ author: 'alice', value: 1.2, value_formatted: '1.2 h', method: 'average', change_requests_with_comments: 10 }]);
+  mockChangeRequestAPI.commentsByAuthor.mockResolvedValue([
+    { author: 'alice', count: 8 },
+    { author: 'bob', count: 5 },
+  ]);
+  mockChangeRequestAPI.firstCommentTime.mockResolvedValue([
+    {
+      author: 'alice',
+      value: 1.2,
+      value_formatted: '1.2 h',
+      method: 'average',
+      change_requests_with_comments: 10,
+    },
+  ]);
   mockChangeRequestAPI.evaluate.mockResolvedValue(
     new ChangeRequestEvaluationBuilder()
       .withSignals([
@@ -51,6 +75,9 @@ function setupMockApiResponse() {
   );
   mockChangeRequestAPI.descriptionQuality.mockResolvedValue(
     new ChangeRequestDescriptionQualityBuilder().build()
+  );
+  mockChangeRequestAPI.detectTestFileReviewComments.mockResolvedValue(
+    new TestFileReviewCommentsBuilder().build()
   );
 }
 
@@ -81,6 +108,7 @@ describe('Change Requests Dashboard - User Journey', () => {
 
     expect(screen.getByText('Top Themes in Comments')).toBeInTheDocument();
     expect(screen.getByText('Change Request Description Quality')).toBeInTheDocument();
+    expect(screen.getByText('Test File Review Comments')).toBeInTheDocument();
   });
 
   it('handles API failure gracefully with error message', async () => {
@@ -94,6 +122,7 @@ describe('Change Requests Dashboard - User Journey', () => {
     mockChangeRequestAPI.firstCommentTime.mockRejectedValue(new Error('fail'));
     mockChangeRequestAPI.evaluate.mockRejectedValue(new Error('fail'));
     mockChangeRequestAPI.descriptionQuality.mockRejectedValue(new Error('fail'));
+    mockChangeRequestAPI.detectTestFileReviewComments.mockRejectedValue(new Error('fail'));
 
     const ui = await ChangeRequestsPage({ searchParams: Promise.resolve({}) });
     renderWithProviders(ui, { config: mockConfig });

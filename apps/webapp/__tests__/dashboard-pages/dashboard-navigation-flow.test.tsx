@@ -3,11 +3,10 @@ import userEvent from '@testing-library/user-event';
 import DashboardLayout from '@/app/dashboard/layout';
 import PipelinesPage from '@/app/dashboard/pipelines/page';
 import ChangeRequestsPage from '@/app/dashboard/change-requests/page';
-import {
-  DashboardConfigurationBuilder,
-} from '../builders/builders';
+import { DashboardConfigurationBuilder } from '../builders/builders';
 import { ChangeRequestSummaryBuilder } from '../builders/api-response/change-request-summary.builder';
 import { ChangeRequestDescriptionQualityBuilder } from '../builders/api-response/change-request-description-quality.builder';
+import { TestFileReviewCommentsBuilder } from '../builders/api-response/test-file-review-comments.builder';
 import { PipelineDashboardBuilder } from '../builders/api-response/pipeline-dashboard.builder';
 import { renderWithProviders } from '../utils/test-providers';
 
@@ -42,6 +41,7 @@ jest.mock('@/server/api', () => ({
     firstCommentTime: jest.fn(),
     evaluate: jest.fn(),
     descriptionQuality: jest.fn(),
+    detectTestFileReviewComments: jest.fn(),
   },
 }));
 
@@ -83,13 +83,28 @@ describe('Dashboard Navigation with Filters Flow', () => {
       result: [{ github_repository: 'owner/repo' }],
     });
 
-    mockPipeline.dashboard.mockResolvedValue(
-      new PipelineDashboardBuilder().build()
-    );
+    mockPipeline.dashboard.mockResolvedValue(new PipelineDashboardBuilder().build());
     mockPipeline.evaluate.mockResolvedValue({
       generatedAt: '2026-01-01T00:00:00Z',
-      signals: [{ id: 'stability', title: 'Stability', description: 'Good', severity: 'good', category: 'stability', metrics: [] }],
-      summary: { totalRuns: 100, durationMinutes: 2.5, durationMinutes_formatted: '2.5 min', method: 'average', successRate: 80, failureRate: 20, totalReruns: 3 },
+      signals: [
+        {
+          id: 'stability',
+          title: 'Stability',
+          description: 'Good',
+          severity: 'good',
+          category: 'stability',
+          metrics: [],
+        },
+      ],
+      summary: {
+        totalRuns: 100,
+        durationMinutes: 2.5,
+        durationMinutes_formatted: '2.5 min',
+        method: 'average',
+        successRate: 80,
+        failureRate: 20,
+        totalReruns: 3,
+      },
     });
     mockPipeline.detectFlakyTests.mockResolvedValue({
       detectorId: 'pl-flaky-tests',
@@ -137,20 +152,55 @@ describe('Dashboard Navigation with Filters Flow', () => {
     });
 
     mockPRAPI.byAuthor.mockResolvedValue([{ author: 'alice', count: 12 }]);
-    mockPRAPI.reviewTime.mockResolvedValue([{ author: 'alice', value: 4.5, value_formatted: '4.5 days', method: 'average' }]);
+    mockPRAPI.reviewTime.mockResolvedValue([
+      { author: 'alice', value: 4.5, value_formatted: '4.5 days', method: 'average' },
+    ]);
     mockPRAPI.openThroughTime.mockResolvedValue([{ date: '2026-01-01', kind: 'Opened', count: 3 }]);
-    mockPRAPI.openTime.mockResolvedValue([{ period: '2026-01', value: 2.3, value_formatted: '2.3 days', method: 'average' }]);
+    mockPRAPI.openTime.mockResolvedValue([
+      { period: '2026-01', value: 2.3, value_formatted: '2.3 days', method: 'average' },
+    ]);
     mockPRAPI.comments.mockResolvedValue({ comments_count: 3.5 });
     mockPRAPI.summary.mockResolvedValue(new ChangeRequestSummaryBuilder().build());
     mockPRAPI.commentsByAuthor.mockResolvedValue([{ author: 'alice', count: 8 }]);
-    mockPRAPI.firstCommentTime.mockResolvedValue([{ author: 'alice', value: 1.2, value_formatted: '1.2 h', method: 'average', change_requests_with_comments: 10 }]);
+    mockPRAPI.firstCommentTime.mockResolvedValue([
+      {
+        author: 'alice',
+        value: 1.2,
+        value_formatted: '1.2 h',
+        method: 'average',
+        change_requests_with_comments: 10,
+      },
+    ]);
     mockPRAPI.evaluate.mockResolvedValue({
       generatedAt: '2026-01-01T00:00:00Z',
-      signals: [{ id: 'review-time', title: 'Review Time', description: 'Good', severity: 'good', category: 'review', metrics: [] }],
-      summary: { totalChangeRequests: 20, mergedChangeRequests: 15, openChangeRequests: 2, commentsPerChangeRequest: 3.5, reviewHours: 3.3, reviewHours_formatted: '3.3 h', openDays: 2.3, openDays_formatted: '2.3 days', method: 'average', uniqueAuthors: 2 },
+      signals: [
+        {
+          id: 'review-time',
+          title: 'Review Time',
+          description: 'Good',
+          severity: 'good',
+          category: 'review',
+          metrics: [],
+        },
+      ],
+      summary: {
+        totalChangeRequests: 20,
+        mergedChangeRequests: 15,
+        openChangeRequests: 2,
+        commentsPerChangeRequest: 3.5,
+        reviewHours: 3.3,
+        reviewHours_formatted: '3.3 h',
+        openDays: 2.3,
+        openDays_formatted: '2.3 days',
+        method: 'average',
+        uniqueAuthors: 2,
+      },
     });
     mockPRAPI.descriptionQuality.mockResolvedValue(
       new ChangeRequestDescriptionQualityBuilder().build()
+    );
+    mockPRAPI.detectTestFileReviewComments.mockResolvedValue(
+      new TestFileReviewCommentsBuilder().build()
     );
   });
 
@@ -197,7 +247,7 @@ describe('Dashboard Navigation with Filters Flow', () => {
     });
 
     const prTab = screen.getByRole('tab', { name: /Change Requests/i });
-    
+
     await expect(userEvent.click(prTab)).resolves.not.toThrow();
   });
 

@@ -2,7 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Command } from 'commander';
 import { commands } from '../../src';
 import { formatChangeRequestMetrics } from '../../src/formatters';
-import { formatChangeRequestSummary } from '../../src/commands/change-requests';
+import {
+  formatChangeRequestSummary,
+  formatTestFileReviewCommentsReport,
+} from '../../src/commands/change-requests';
 import {
   GitHubPullRequestsFetchRepository,
   DefaultChangeRequestsService,
@@ -194,6 +197,7 @@ describe('cli: Change Request Commands', () => {
           'by-week',
           'through-time',
           'by-author',
+          'detect',
         ])
       );
     });
@@ -580,7 +584,208 @@ describe('cli: Change Request Commands', () => {
     });
   });
 
+  describe('change-requests detect test-file-review-comments', () => {
+    const comments = [
+      {
+        id: 1,
+        url: 'https://api.github.com/repos/acme/widgets/pulls/comments/1',
+        body: 'Add a case for the empty cart.',
+        path: 'src/cart.test.ts',
+        change_request_review_id: 10,
+        createdAt: '2026-01-05T13:00:00Z',
+        author: { login: 'reviewer', id: 601 },
+        reactions: {
+          url: '',
+          total_count: 0,
+          '+1': 0,
+          '-1': 0,
+          laugh: 0,
+          hooray: 0,
+          confused: 0,
+          heart: 0,
+          rocket: 0,
+          eyes: 0,
+        },
+      },
+      {
+        id: 2,
+        url: 'https://api.github.com/repos/acme/widgets/pulls/comments/2',
+        body: 'Please add a checkout regression test.',
+        path: 'src/cart.ts',
+        change_request_review_id: 10,
+        createdAt: '2026-01-05T13:05:00Z',
+        author: { login: 'reviewer', id: 601 },
+        reactions: {
+          url: '',
+          total_count: 0,
+          '+1': 0,
+          '-1': 0,
+          laugh: 0,
+          hooray: 0,
+          confused: 0,
+          heart: 0,
+          rocket: 0,
+          eyes: 0,
+        },
+      },
+    ];
+
+    function seedCommentedChangeRequest(): void {
+      loadChangeRequestsWithFiltersMock.mockResolvedValueOnce([
+        {
+          id: 101,
+          number: 7,
+          title: 'Add checkout flow',
+          url: 'https://github.com/acme/widgets/pull/7',
+          comments,
+        },
+      ]);
+    }
+
+    it('forwards change request filters to the repository', async () => {
+      seedCommentedChangeRequest();
+
+      await program.parseAsync(
+        [
+          'change-requests',
+          'detect',
+          'test-file-review-comments',
+          '--start-date',
+          '2026-01-01',
+          '--end-date',
+          '2026-01-31',
+          '--authors',
+          'alice',
+          '--exclude-authors',
+          'bot',
+          '--exclude-commenters',
+          'ci',
+          '--labels',
+          'feature',
+          '--status',
+          'merged',
+          '--raw-filters',
+          'state=merged',
+          '--weekends',
+          'exclude',
+          '--outlier-mode',
+          'flag',
+        ],
+        { from: 'user' }
+      );
+
+      expect(loadChangeRequestsWithFiltersMock).toHaveBeenCalledWith({
+        startDate: '2026-01-01',
+        endDate: '2026-01-31',
+        authors: ['alice'],
+        excludeAuthors: ['bot'],
+        excludeCommenters: ['ci'],
+        labels: ['feature'],
+        rawFilters: 'state=merged',
+        state: 'merged',
+        cleaning: { weekends: 'exclude', outlierMode: 'flag' },
+      });
+    });
+
+    it('renders the detector report as JSON', async () => {
+      seedCommentedChangeRequest();
+
+      await program.parseAsync(
+        ['change-requests', 'detect', 'test-file-review-comments', '--output', 'json'],
+        { from: 'user' }
+      );
+
+      const output = getOutput();
+      expect(output).toContain('"detectorId": "cr-test-file-review-comments"');
+      expect(output).toContain('"matchedCount": 1');
+      expect(output).toContain('"matchPercent": 50');
+      expect(output).toContain('"testFilePercent": 50');
+      expect(output).toContain('"path": "src/cart.test.ts"');
+    });
+
+    it('renders the detector report as text', async () => {
+      seedCommentedChangeRequest();
+
+      await program.parseAsync(['change-requests', 'detect', 'test-file-review-comments'], {
+        from: 'user',
+      });
+
+      const output = getOutput();
+      expect(output).toContain('Test File Review Comments:');
+      expect(output).toContain('Review comments analyzed: 2');
+      expect(output).toContain('Review comments on test files: 1');
+      expect(output).toContain('Test file share: 50.00%');
+      expect(output).toContain('- src/cart.test.ts: 1 comments');
+      expect(output).toContain('#7 Add checkout flow | src/cart.ts | reviewer');
+    });
+  });
+
   describe('Output Formatters', () => {
+    it('formats the test file review comments report', () => {
+      const output = formatTestFileReviewCommentsReport({
+        detectorId: 'cr-test-file-review-comments',
+        namespace: 'cr',
+        total: 2,
+        matchedCount: 1,
+        unmatchedCount: 1,
+        matchRate: 0.5,
+        matchPercent: 50,
+        matched: [
+          {
+            item: {
+              changeRequestId: 101,
+              changeRequestNumber: 7,
+              changeRequestTitle: 'Add checkout flow',
+              changeRequestUrl: 'https://github.com/acme/widgets/pull/7',
+              commentId: 1,
+              reviewId: 10,
+              path: 'src/cart.test.ts',
+              isTestFile: true,
+              body: 'Add a case for the empty cart.',
+              author: 'reviewer',
+              createdAt: '2026-01-05T13:00:00Z',
+            },
+            evidence: {
+              description: 'Review comment on test file src/cart.test.ts in change request #7',
+            },
+          },
+        ],
+        unmatched: [
+          {
+            changeRequestId: 101,
+            changeRequestNumber: 7,
+            changeRequestTitle: 'Add checkout flow',
+            changeRequestUrl: 'https://github.com/acme/widgets/pull/7',
+            commentId: 2,
+            reviewId: 10,
+            path: 'src/cart.ts',
+            isTestFile: false,
+            body: 'Please add a checkout regression test.',
+            author: 'reviewer',
+            createdAt: '2026-01-05T13:05:00Z',
+          },
+        ],
+        summary: {
+          totalChangeRequests: 1,
+          changeRequestsWithTestFileComments: 1,
+          changeRequestsWithoutTestFileComments: 0,
+          totalComments: 2,
+          testFileComments: 1,
+          nonTestFileComments: 1,
+          missingPathComments: 0,
+          testFilePercent: 50,
+          testFiles: ['src/cart.test.ts'],
+          testFileCommentCounts: { 'src/cart.test.ts': 1 },
+        },
+      });
+
+      expect(output).toContain('Test files with review comments:');
+      expect(output).toContain('  - src/cart.test.ts: 1 comments');
+      expect(output).toContain('Review comments on test files:');
+      expect(output).toContain('Review comments on other files:');
+      expect(output).toContain('Please add a checkout regression test.');
+    });
+
     it('should format change request summary in the expected CLI shape', () => {
       const output = formatChangeRequestSummary(summaryResponse.result);
 

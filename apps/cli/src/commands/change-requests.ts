@@ -4,6 +4,7 @@ import type {
   ChangeRequestFilters,
   ChangeRequestSummary,
   ChangeRequestDescriptionQuality,
+  DetectionReport,
   ReadChangeRequestsRepository,
 } from '@smmachine/core';
 import {
@@ -16,6 +17,8 @@ import {
   parseMetricCleaningOptions,
   DefaultChangeRequestsService,
   ChangeRequestFactory,
+  ChangeRequestsDetectorService,
+  type TestFileReviewComment,
 } from '@smmachine/core';
 import { formatDuration } from '@smmachine/utils';
 import { resolveSavedFilterOptions } from './helpers/filter-helper';
@@ -83,6 +86,7 @@ function buildChangeRequestFilters(options: {
   authors?: string;
   labels?: string;
   state?: string;
+  status?: string;
   rawFilters?: string;
   weekends?: string;
   outlierMode?: string;
@@ -102,8 +106,9 @@ function buildChangeRequestFilters(options: {
     }),
   };
 
-  if (options.state) {
-    filters.state = options.state as ChangeRequestFilters['state'];
+  const state = options.state || options.status;
+  if (state) {
+    filters.state = state as ChangeRequestFilters['state'];
   }
 
   if (options.themeWords !== undefined && options.themeWords !== '') {
@@ -287,6 +292,80 @@ export function formatChangeRequestDescriptionQuality(
     for (const author of quality.byAuthor) {
       lines.push(
         `  - ${author.author}: ${author.averageScore.toFixed(2)}/100 (${author.changeRequests} change requests, ${author.missingDescriptions} missing, ${author.lowQuality} low quality)`
+      );
+    }
+  }
+
+  return lines.join('\n');
+}
+
+function formatPercent(value: number): string {
+  return Number.isNaN(value) ? 'n/a' : `${value.toFixed(2)}%`;
+}
+
+export function formatTestFileReviewCommentsReport(
+  report: DetectionReport<TestFileReviewComment>
+): string {
+  const summary = report.summary ?? {};
+  const totalChangeRequests = Number(summary.totalChangeRequests ?? 0);
+  const changeRequestsWithTestFileComments = Number(
+    summary.changeRequestsWithTestFileComments ?? 0
+  );
+  const totalComments = Number(summary.totalComments ?? report.total);
+  const testFileComments = Number(summary.testFileComments ?? report.matchedCount);
+  const nonTestFileComments = Number(summary.nonTestFileComments ?? report.unmatchedCount);
+  const missingPathComments = Number(summary.missingPathComments ?? 0);
+  const testFilePercent =
+    typeof summary.testFilePercent === 'number' ? summary.testFilePercent : report.matchPercent;
+  const testFileCommentCounts =
+    summary.testFileCommentCounts && typeof summary.testFileCommentCounts === 'object'
+      ? (summary.testFileCommentCounts as Record<string, number>)
+      : {};
+  const testFiles = Array.isArray(summary.testFiles)
+    ? summary.testFiles.filter((file): file is string => typeof file === 'string')
+    : Object.keys(testFileCommentCounts);
+
+  const lines: string[] = [
+    'Test File Review Comments:',
+    '',
+    `Change requests analyzed: ${totalChangeRequests}`,
+    `Change requests with test file comments: ${changeRequestsWithTestFileComments}`,
+    `Review comments analyzed: ${totalComments}`,
+    `Review comments on test files: ${testFileComments}`,
+    `Review comments on other files: ${nonTestFileComments}`,
+    `Comments without file path: ${missingPathComments}`,
+    `Test file share: ${formatPercent(testFilePercent)}`,
+    '',
+    'Test files with review comments:',
+  ];
+
+  if (testFiles.length === 0) {
+    lines.push('  None');
+  } else {
+    for (const file of testFiles) {
+      lines.push(`  - ${file}: ${testFileCommentCounts[file] ?? 0} comments`);
+    }
+  }
+
+  lines.push('', 'Review comments on test files:');
+  if (report.matchedCount === 0) {
+    lines.push('  None');
+  } else {
+    for (const match of report.matched) {
+      const item = match.item;
+      lines.push(
+        `  - #${item.changeRequestNumber} ${item.changeRequestTitle} | ${item.path} | ${item.author}: ${item.body}`
+      );
+    }
+  }
+
+  lines.push('', 'Review comments on other files:');
+  if (report.unmatchedCount === 0) {
+    lines.push('  None');
+  } else {
+    for (const item of report.unmatched) {
+      lines.push(
+        `  - #${item.changeRequestNumber} ${item.changeRequestTitle} | ${item.path ?? 'no file path'} | ${item.author}: ${item.body}`
       );
     }
   }
@@ -812,6 +891,50 @@ export function createChangeRequestsCommands(program: SmmCommand): void {
         screen.printLine('\n✅ Analysis completed');
       } catch (error) {
         logger.error('Failed to analyse change request description quality', error);
+        process.exit(1);
+      }
+    });
+
+  const detectGroup = changeRequestsGroup
+    .subcommand('detect')
+    .description('Run read-only change request detectors');
+
+  detectGroup
+    .subcommand('test-file-review-comments')
+    .description('Show the share of pull-request review comments made on test files')
+    .option('--start-date <date>', 'Filter change requests created on or after this date')
+    .option('--end-date <date>', 'Filter change requests created on or before this date')
+    .option('--authors <authors>', 'Comma-separated change request authors to include')
+    .option('--exclude-authors <authors>', 'Comma-separated change request authors to exclude')
+    .option(
+      '--exclude-commenters <commenters>',
+      'Comma-separated change request commenters to exclude'
+    )
+    .option('--labels <labels>', 'Comma-separated change request labels to filter by')
+    .option('--status <status>', 'Change request status filter (open|closed|merged|draft)')
+    .option('--raw-filters <filters>', 'Comma-separated raw filter string')
+    .option('--weekends <mode>', 'Weekend handling: include, exclude, or weekends_only', 'include')
+    .option('--outlier-mode <mode>', 'Outlier handling: include, flag, or exclude', 'include')
+    .option('--output <format>', 'Output format (text|json)', 'text')
+    .option('--filter <name>', 'Apply a saved filter')
+    .actionWithSmm(async (options, command) => {
+      const logger = command.getLogger('ChangeRequestsCommand');
+      try {
+        const merged = await resolveSavedFilterOptions(command, 'change-requests', options);
+        const service = new ChangeRequestsDetectorService(
+          createChangeRequestsOrchestratorRead(command)
+        );
+        const filters = buildChangeRequestFilters(merged);
+        const report = await service.detectTestFileReviewComments(filters);
+
+        if (options.output === 'json') {
+          screen.printLine(JSON.stringify(report, null, 2));
+          return;
+        }
+
+        screen.printLine(`\n${formatTestFileReviewCommentsReport(report)}`);
+      } catch (error) {
+        logger.error('Failed to detect test file review comments', error);
         process.exit(1);
       }
     });

@@ -17,3 +17,4 @@ export type {
 export * from './change-request-types';
 export * from './repositories';
 export * from './factories';
+export * from './detectors';

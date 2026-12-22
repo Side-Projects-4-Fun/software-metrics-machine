@@ -1,7 +1,7 @@
-import {defaultFilters, parseDashboardFilters} from "@/components/filters/DashboardFilters";
-import {changeRequestAPI} from '@/server/api';
-import {buildChangeRequestApiParams} from '@/server/utils/apiParams';
-import {ensureArray} from '@/server/utils/chartData';
+import { defaultFilters, parseDashboardFilters } from '@/components/filters/DashboardFilters';
+import { changeRequestAPI } from '@/server/api';
+import { buildChangeRequestApiParams } from '@/server/utils/apiParams';
+import { ensureArray } from '@/server/utils/chartData';
 import ChangeRequestsByAuthorCard from '@/components/charts/change-requests/ChangeRequestsByAuthorCard';
 import ReviewTimeCard from '@/components/charts/change-requests/ReviewTimeCard';
 import OpenChangeRequestsThroughTimeCard from '@/components/charts/change-requests/OpenChangeRequestsThroughTimeCard';
@@ -14,6 +14,8 @@ import FirstCommentTimeCard from '@/components/charts/change-requests/FirstComme
 import OutliersCard, { MetricOutlierRow } from '@/components/charts/OutliersCard';
 import ChangeRequestEvaluationCard from '@/components/charts/change-requests/ChangeRequestEvaluationCard';
 import DescriptionQualityCard from '@/components/charts/change-requests/DescriptionQualityCard';
+import { TestFileReviewCommentsCard } from '@/components/charts/change-requests/TestFileReviewCommentsCard';
+import type { TestFileReviewCommentsDetectionReport } from '@/server/api/changeRequest';
 import { toOutlierRows } from '@/components/charts/outliers-utils';
 import {
   CommentsData,
@@ -72,7 +74,7 @@ export default async function ChangeRequestsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const filters = parseDashboardFilters(await searchParams ?? {}, defaultFilters);
+  const filters = parseDashboardFilters((await searchParams) ?? {}, defaultFilters);
   let byAuthor: ByAuthorData[] = [];
   let reviewTimeData: ReviewTimeData[] = [];
   let openThroughTime: OpenThroughTimeData[] = [];
@@ -85,11 +87,24 @@ export default async function ChangeRequestsPage({
   let outliers: MetricOutlierRow[] = [];
   let evaluation: EvaluationData | null = null;
   let descriptionQuality: DescriptionQualityData | null = null;
+  let testFileReviewComments: TestFileReviewCommentsDetectionReport | null = null;
   let detailViewError: string | null = null;
 
   try {
     const apiParams = buildChangeRequestApiParams(filters);
-    const [author, review, open, openBy, comments, summaryData, commentsByAuthorData, firstCommentTimeData, evalData, descriptionQualityData] = await Promise.all([
+    const [
+      author,
+      review,
+      open,
+      openBy,
+      comments,
+      summaryData,
+      commentsByAuthorData,
+      firstCommentTimeData,
+      evalData,
+      descriptionQualityData,
+      testFileReviewCommentsData,
+    ] = await Promise.all([
       changeRequestAPI.byAuthor(apiParams),
       changeRequestAPI.reviewTime(apiParams),
       changeRequestAPI.openThroughTime(apiParams),
@@ -100,36 +115,47 @@ export default async function ChangeRequestsPage({
       changeRequestAPI.firstCommentTime(apiParams),
       changeRequestAPI.evaluate(apiParams),
       changeRequestAPI.descriptionQuality(apiParams),
+      changeRequestAPI.detectTestFileReviewComments(apiParams),
     ]);
 
     evaluation = evalData;
+    testFileReviewComments = testFileReviewCommentsData;
     descriptionQuality = unwrapResult(
       descriptionQualityData as DescriptionQualityData | ResultWrapper<DescriptionQualityData>
     );
 
-    byAuthor = ensureArray<ByAuthorData>(unwrapResult(author as ByAuthorData[] | ResultWrapper<ByAuthorData[]>));
-    reviewTimeData = ensureArray<ReviewTimeData>(unwrapResult(review as ReviewTimeData[] | ResultWrapper<ReviewTimeData[]>));
+    byAuthor = ensureArray<ByAuthorData>(
+      unwrapResult(author as ByAuthorData[] | ResultWrapper<ByAuthorData[]>)
+    );
+    reviewTimeData = ensureArray<ReviewTimeData>(
+      unwrapResult(review as ReviewTimeData[] | ResultWrapper<ReviewTimeData[]>)
+    );
     const openData = ensureArray<OpenThroughTimeResponseItem>(
-      unwrapResult(open as OpenThroughTimeResponseItem[] | ResultWrapper<OpenThroughTimeResponseItem[]>)
+      unwrapResult(
+        open as OpenThroughTimeResponseItem[] | ResultWrapper<OpenThroughTimeResponseItem[]>
+      )
     );
     if (openData.length > 0) {
-      openThroughTime = openData.reduce((acc: OpenThroughTimeData[], item: OpenThroughTimeResponseItem) => {
-        const existing = acc.find((d: OpenThroughTimeData) => d.date === item.date);
-        if (existing) {
-          if (item.kind === 'Opened') {
-            existing.opened = item.count || 0;
-          } else if (item.kind === 'Closed') {
-            existing.closed = item.count || 0;
+      openThroughTime = openData.reduce(
+        (acc: OpenThroughTimeData[], item: OpenThroughTimeResponseItem) => {
+          const existing = acc.find((d: OpenThroughTimeData) => d.date === item.date);
+          if (existing) {
+            if (item.kind === 'Opened') {
+              existing.opened = item.count || 0;
+            } else if (item.kind === 'Closed') {
+              existing.closed = item.count || 0;
+            }
+          } else {
+            acc.push({
+              date: item.date,
+              opened: item.kind === 'Opened' ? item.count || 0 : 0,
+              closed: item.kind === 'Closed' ? item.count || 0 : 0,
+            });
           }
-        } else {
-          acc.push({
-            date: item.date,
-            opened: item.kind === 'Opened' ? (item.count || 0) : 0,
-            closed: item.kind === 'Closed' ? (item.count || 0) : 0,
-          });
-        }
-        return acc;
-      }, []);
+          return acc;
+        },
+        []
+      );
     } else {
       openThroughTime = openData.map((item): OpenThroughTimeData => ({
         date: item.date,
@@ -137,26 +163,28 @@ export default async function ChangeRequestsPage({
         closed: 0,
       }));
     }
-    openTimeData = ensureArray<OpenTimeData>(unwrapResult(openBy as OpenTimeData[] | ResultWrapper<OpenTimeData[]>));
+    openTimeData = ensureArray<OpenTimeData>(
+      unwrapResult(openBy as OpenTimeData[] | ResultWrapper<OpenTimeData[]>)
+    );
     commentsData = unwrapResult(comments as CommentsData | ResultWrapper<CommentsData>);
     const summaryResult = unwrapResult(summaryData as SummaryData | ResultWrapper<SummaryData>);
     summary = summaryResult;
-    topThemes = Array.isArray(summaryResult?.top_themes)
-      ? summaryResult.top_themes
-      : [];
+    topThemes = Array.isArray(summaryResult?.top_themes) ? summaryResult.top_themes : [];
     commentsByAuthor = ensureArray<CommentsByAuthorData>(
-      unwrapResult(commentsByAuthorData as CommentsByAuthorData[] | ResultWrapper<CommentsByAuthorData[]>)
+      unwrapResult(
+        commentsByAuthorData as CommentsByAuthorData[] | ResultWrapper<CommentsByAuthorData[]>
+      )
     );
     firstCommentTime = ensureArray<FirstCommentTimeData>(
-      unwrapResult(firstCommentTimeData as FirstCommentTimeData[] | ResultWrapper<FirstCommentTimeData[]>)
+      unwrapResult(
+        firstCommentTimeData as FirstCommentTimeData[] | ResultWrapper<FirstCommentTimeData[]>
+      )
     );
     outliers = [
       ...reviewTimeData.flatMap((item) =>
         toOutlierRows(`Review time: ${item.author}`, item.outliers)
       ),
-      ...openTimeData.flatMap((item) =>
-        toOutlierRows(`Open days: ${item.period}`, item.outliers)
-      ),
+      ...openTimeData.flatMap((item) => toOutlierRows(`Open days: ${item.period}`, item.outliers)),
       ...toOutlierRows('Comments per change request', commentsData?.outliers),
       ...firstCommentTime.flatMap((item) =>
         toOutlierRows(`Time to first comment: ${item.author}`, item.outliers)
@@ -204,10 +232,19 @@ export default async function ChangeRequestsPage({
             <OpenTimeCard data={openTimeData} method={filters.method} />
           </div>
           <div className="grid grid-cols-1 gap-6">
-            <ChangeRequestStatisticsCard summary={summary} commentsData={commentsData} method={filters.method} />
+            <ChangeRequestStatisticsCard
+              summary={summary}
+              commentsData={commentsData}
+              method={filters.method}
+            />
           </div>
           <div className="grid grid-cols-1 gap-6">
             {descriptionQuality ? <DescriptionQualityCard data={descriptionQuality} /> : null}
+          </div>
+          <div className="grid grid-cols-1 gap-6">
+            {testFileReviewComments ? (
+              <TestFileReviewCommentsCard report={testFileReviewComments} />
+            ) : null}
           </div>
         </>
       )}

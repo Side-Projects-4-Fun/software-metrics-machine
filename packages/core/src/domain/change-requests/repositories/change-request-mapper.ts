@@ -31,6 +31,7 @@ export function mapChangeRequestToDetails(
     comments: commentsForChangeRequest.map((comment) => ({
       url: comment.url,
       body: comment.body,
+      ...(comment.path ? { path: comment.path } : {}),
       change_request_review_id: comment.pull_request_review_id || 0,
       id: comment.id,
       createdAt: comment.created_at,

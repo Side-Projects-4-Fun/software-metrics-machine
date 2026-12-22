@@ -267,9 +267,9 @@ independent of `git_provider`.
 ## REST and MCP
 
 - `GET /api/metrics/issues` returns `{ provider, totalIssues, issues }`.
-- `GET /issues/detect?detector=bdd-style|author-proportion|commit-ticket-linkage` runs the issue detectors.
+- `GET /issues/detect?detector=bdd-style|author-proportion|spike-proportion|commit-ticket-linkage` runs the issue detectors.
 - MCP tool `smm_get_issue_metrics` uses the same configured provider.
-- MCP tool `smm_detect_issues` runs the BDD-style, author-proportion, and commit-ticket-linkage detectors.
+- MCP tool `smm_detect_issues` runs the BDD-style, author-proportion, spike-proportion, and commit-ticket-linkage detectors.
 - Comments are cached by the CLI but are not exposed by REST or MCP yet.
 
 ## Limitations

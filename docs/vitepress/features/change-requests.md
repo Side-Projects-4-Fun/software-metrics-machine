@@ -182,6 +182,7 @@ The Change Requests tab includes:
 - **Average Days Change Requests Remain Open**: trend of how long change requests stay open.
 - **Change Request Statistics**: totals, status counts, label distribution, and summary details.
 - **Change Request Description Quality**: description scores, grade distribution, and signal coverage across change requests.
+- **Test File Review Comments**: share of review comments made on test files, per-file counts, and the matching comments.
 
 Statistics and label values link to provider change request pages when the configured provider supports those URLs.
 Cards marked *dashboard only* are computed on the fly from comment data and do not have separate CLI commands; run
@@ -658,3 +659,98 @@ GET /change-requests/description-quality?start_date=2025-01-01&end_date=2025-01-
 3. Applies the shared filters: date range, authors, excluded authors, excluded commenters, and labels.
 4. Aggregates totals, average and median scores, grade distribution, signal coverage, author averages, and the lowest
    and highest scoring change requests.
+
+## Test file review comments
+
+Shows whether code reviews improve test cases as well as production code. The detector reads the review comments
+fetched for each pull or merge request, classifies the file path each comment is attached to, and reports the share
+of review comments made on test files alongside the matching comments and per-file counts.
+
+:::tabs key:cli
+== Dashboard
+
+The **Test File Review Comments** card in the Change Requests tab shows the share of review comments on test files,
+how many change requests received test-file comments, per-file comment counts, and the matching comments with links
+to the change request.
+
+== CLI
+
+```bash
+smm change-requests detect test-file-review-comments \
+  --start-date=2026-01-01 \
+  --end-date=2026-01-31
+```
+
+| Option            | Description                          | Example                  |
+|-------------------|--------------------------------------|--------------------------|
+| Start date        | Filters change requests created on or after this date. | `--start-date=2025-01-01` |
+| End date          | Filters change requests created on or before this date. | `--end-date=2026-01-31` |
+| Authors           | Comma-separated change request authors to include. | `--authors=alice,bob` |
+| Exclude authors   | Comma-separated change request authors to exclude. | `--exclude-authors=bot` |
+| Exclude commenters| Comma-separated change request commenters to exclude. | `--exclude-commenters=bot` |
+| Labels            | Filters change requests by attached labels. | `--labels=bug,enhancement` |
+| Status            | Change request state: open, closed, merged, or draft. | `--status=merged` |
+| Raw filters       | Comma-separated raw filter string. | `--raw-filters="state=merged"` |
+| Weekends          | Weekend handling for date filtering. | `--weekends=exclude` |
+| Outlier mode      | Outlier handling mode. | `--outlier-mode=include` |
+| Output            | Output format (text or json). Defaults to text. | `--output=json` |
+| Filter            | Applies a saved dashboard filter by name. | `--filter=sprint-42` |
+
+### Example - Test file review comments
+
+```bash
+smm change-requests detect test-file-review-comments \
+  --start-date=2026-01-01 \
+  --end-date=2026-01-31
+```
+
+Output:
+
+```text
+Test File Review Comments:
+
+Change requests analyzed: 2
+Change requests with test file comments: 1
+Review comments analyzed: 2
+Review comments on test files: 1
+Review comments on other files: 1
+Comments without file path: 0
+Test file share: 50.00%
+
+Test files with review comments:
+  - src/cart.test.ts: 1 comments
+
+Review comments on test files:
+  - #7 Add checkout flow | src/cart.test.ts | reviewer: Add a case for the empty cart.
+
+Review comments on other files:
+  - #7 Add checkout flow | src/cart.ts | reviewer: Please add a checkout regression test.
+```
+
+Pass `--output=json` to print the full detector report (`detectorId`, `matched`, `unmatched`, and `summary` with
+`totalChangeRequests`, `changeRequestsWithTestFileComments`, `totalComments`, `testFileComments`,
+`nonTestFileComments`, `missingPathComments`, `testFilePercent`, `testFiles`, and `testFileCommentCounts`).
+
+:::
+
+The REST API runs the same detector and returns the detector report directly, matching the other `/detect` routes:
+
+```text
+GET /change-requests/detect?detector=test-file-review-comments&start_date=2026-01-01&end_date=2026-01-31
+```
+
+It accepts the shared change request filters: `start_date`, `end_date`, `timezone`, `authors`, `exclude_authors`,
+`exclude_commenters`, `labels`, `status`, `raw_filters`, `weekends`, and `outlier_mode`. The MCP tool
+`smm_detect_change_requests` runs the same detector with the same filters.
+
+### How It Computes and Filters
+
+1. Reads cached change requests and their review comments from the data produced by `smm change-requests fetch` and
+   `smm change-requests fetch-comments`.
+2. Classifies each comment's file path using common test directory and test file naming conventions across languages
+   (for example `__tests__/`, `tests/`, `spec/`, `*.test.ts`, `*.spec.ts`, `*Test.java`, `test_*.py`, `*_test.go`,
+   `*_spec.rb`, `*_test.rs`, `*Tests.cs`, and `*.feature`).
+3. Reports `matchPercent` / `summary.testFilePercent` as the share of review comments attached to test files, along
+   with per-test-file counts and the matched and non-matched comments.
+4. Applies the shared change request filters before classifying comments. Comments without a file path stay in
+   `unmatched` and are counted in `summary.missingPathComments`.

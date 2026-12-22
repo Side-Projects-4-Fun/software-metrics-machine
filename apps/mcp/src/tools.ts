@@ -19,6 +19,7 @@ import {
   buildBigOAnalyzeInputSchema,
   buildBigOListInputSchema,
   buildChangeRequestMetricsInputSchema,
+  buildDetectChangeRequestsInputSchema,
   buildCodeEntityInputSchema,
   buildCodeHistoryInputSchema,
   buildCodeMetricsInputSchema,
@@ -40,6 +41,7 @@ import {
   parseBigOAnalyzeArguments,
   parseBigOFileArguments,
   parseChangeRequestMetricsArguments,
+  parseDetectChangeRequestsArguments,
   parseCodeEntityArguments,
   parseCodeHistoryArguments,
   parseCodeMetricsArguments,
@@ -328,6 +330,37 @@ export const tools: RegisteredTool[] = [
         default:
           throw new Error(
             `Detector "${requestedDetector}" is not an issue detector. Supported: bdd-style, author-proportion, spike-proportion, commit-ticket-linkage.`
+          );
+      }
+    },
+  },
+  {
+    name: 'smm_detect_change_requests',
+    description:
+      'Run read-only change request detectors over cached pull or merge requests: test-file-review-comments (review comments made on test files) and their share of all review comments.',
+    inputSchema: buildDetectChangeRequestsInputSchema('Change request detector filters.'),
+    async handler(argumentsValue: unknown): Promise<McpToolResult> {
+      const parsed = parseDetectChangeRequestsArguments(argumentsValue);
+      const requestedDetector = parsed.detector ?? 'test-file-review-comments';
+      const detectorId = resolveDetectorId(requestedDetector);
+
+      if (!detectorId) {
+        throw new Error(
+          `Unknown detector "${requestedDetector}". Supported: test-file-review-comments.`
+        );
+      }
+
+      const reader = createMcpMetricsReader({
+        project: parsed.project,
+        timezone: parsed.timezone,
+      });
+
+      switch (detectorId) {
+        case 'cr-test-file-review-comments':
+          return asToolResult(await reader.detectTestFileReviewComments(parsed));
+        default:
+          throw new Error(
+            `Detector "${requestedDetector}" is not a change request detector. Supported: test-file-review-comments.`
           );
       }
     },

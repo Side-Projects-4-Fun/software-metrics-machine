@@ -416,6 +416,7 @@ Detectors are standalone (§1). The planned inventory is:
 | `issue-author-proportion` | issues (`issue`) | rule-based | — |
 | `issue-spike-proportion` | issues (`issue`) | pattern matching | — |
 | `issue-commit-ticket-linkage` | issues (`issue`) | pattern matching | — |
+| `cr-test-file-review-comments` | change requests (`cr`) | pattern matching | — |
 | `pl-flaky-tests` | pipelines (`pl`) | history / correlation | `test_targets` |
 | `pl-test-failure-rate` | pipelines (`pl`) | history / correlation | `test_targets` |
 | `pl-test-suite-duration` | pipelines (`pl`) | history / correlation | `test_targets` |
@@ -462,6 +463,24 @@ The report's headline is `summary.smellCount` — every `(test, smell type)` occ
 `summary.smellCounts` gives the per-type breakdown, while `matched` lists the affected tests and
 `summary.testsWithSmells` / `summary.filesAnalyzed` describe the blast radius. Files that a provider cannot
 parse are recorded with an `error` and counted in `summary.failedFiles` instead of failing the whole run.
+
+`cr-test-file-review-comments` (namespace `cr`, shape `record`) answers whether reviews cover test files as well as
+production code. It classifies each review comment fetched from a pull or merge request by the repository file path
+it is attached to and reports the share of comments made on test files (`matchPercent` / `summary.testFilePercent`),
+the matched and non-matched comments, per-test-file comment counts, and how many change requests received test-file
+comments.
+
+Its input is the cached change request records and comments from `smm change-requests fetch` and
+`smm change-requests fetch-comments`. `ChangeRequestComment` now carries the optional `path`, mapped from GitHub
+pull request review comments and GitLab note positions, so the detector stays pure and provider-agnostic. Test-file
+classification lives in the shared `isTestFilePath` helper under `packages/core/src/detectors/` and applies common
+test directory and file naming conventions across languages; comments without a file path remain unmatched and are
+counted in `summary.missingPathComments`.
+
+Surfaces: CLI `change-requests detect test-file-review-comments`, REST `GET /change-requests/detect?detector=test-file-review-comments`,
+MCP `smm_detect_change_requests`, and the Test File Review Comments card in the Change Requests dashboard. The REST
+route returns the detector report directly, matching the other `/detect` endpoints. All surfaces are read-only and
+accept the shared change request filters.
 
 ## Rationale
 

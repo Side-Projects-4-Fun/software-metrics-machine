@@ -179,6 +179,7 @@ The MCP server exposes these tools:
 | `smm_evaluate_architecture`                 | Evaluates architecture health signals (container count, dependency concentration, orphan nodes, confidence) and produces severity-graded recommendations.     |
 | `smm_detect_pipelines`                     | Runs read-only pipeline detectors (flaky-tests, test-failure-rate, test-suite-duration) over the configured `test_targets`.                                  |
 | `smm_detect_issues`                        | Runs read-only issue detectors (bdd-style, author-proportion, spike-proportion, commit-ticket-linkage) over the configured issue tracker.                     |
+| `smm_detect_change_requests`               | Runs read-only change request detectors (test-file-review-comments) over cached pull or merge requests.                                                     |
 | `smm_detect_code`                          | Runs the read-only test-smells code detector over the persisted AromaDr analysis.                                                                             |
 | `smm_list_big_o_files`                      | Lists source files with their Big-O complexity classification (O(1), O(log n), O(n), O(n log n), O(n^2), O(n^3+)). Supports search and file pattern filters.  |
 | `smm_analyze_big_o_file`                    | Analyzes a specific source file for Big-O complexity, returning line-by-line classifications with reasons.                                                    |
@@ -409,12 +410,19 @@ are returned.
 `name` is required and can be either a saved filter name or id. Returns the full filter entry including section,
 filters, and repository, or `null` if not found.
 
+### Change request detector filters
+
+`smm_detect_change_requests` accepts `detector` (`test-file-review-comments`; defaults to it) plus optional change
+request filters: `startDate`, `endDate`, `timezone`, `authors`, `excludeAuthors`, `excludeCommenters`, `labels`,
+`status`, `rawFilters`, `filter`, `weekends`, and `outlierMode`. It returns the detector report with `matched`,
+`unmatched`, and `summary` (including the share of review comments on test files and per-test-file counts).
+
 ### Issue detector filters
 
-`smm_detect_issues` accepts `detector` (`bdd-style`, `author-proportion`, or `commit-ticket-linkage`; defaults to
-`bdd-style`) plus optional `startDate`, `endDate`, `status`, and `labels` filters. The date, status, and label
-filters apply to `bdd-style` and `author-proportion`; `commit-ticket-linkage` runs over all cached commits and
-issues.
+`smm_detect_issues` accepts `detector` (`bdd-style`, `author-proportion`, `spike-proportion`, or
+`commit-ticket-linkage`; defaults to `bdd-style`) plus optional `startDate`, `endDate`, `status`, and `labels`
+filters. The date, status, and label filters apply to `bdd-style`, `author-proportion`, and `spike-proportion`;
+`commit-ticket-linkage` runs over all cached commits and issues.
 
 ### Issue metrics filters
 

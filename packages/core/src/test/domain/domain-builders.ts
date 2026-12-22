@@ -159,6 +159,7 @@ export class ChangeRequestBuilder {
     this.changeRequest.comments = comments.map((comment, index) => ({
       url: comment.url ?? `https://example.test/comments/${index + 1}`,
       body: comment.body ?? '',
+      ...(comment.path ? { path: comment.path } : {}),
       change_request_review_id: comment.change_request_review_id ?? 0,
       id: comment.id ?? index + 1,
       createdAt: comment.createdAt ?? new Date().toISOString(),

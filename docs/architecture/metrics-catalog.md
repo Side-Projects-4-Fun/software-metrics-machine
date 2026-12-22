@@ -68,7 +68,7 @@ smm metrics list --visibility internal
 
 Equivalent surfaces: `GET /metrics?namespace=eh&visibility=public`, the MCP tool `smm_list_metrics`, and the
 webapp `/references` page (documented metrics, grouped by namespace). On
-every surface, omitting `visibility` means no filter (all 92 metrics); pass `public` or `internal` to narrow.
+every surface, omitting `visibility` means no filter (all 96 metrics); pass `public` or `internal` to narrow.
 
 ---
 
@@ -86,6 +86,7 @@ every surface, omitting `visibility` means no filter (all 92 metrics); pass `pub
 | `cr-comments-by-author` | Comments by reviewer     | Comment volume per reviewer                                                                                                                       | REST `comments-by-author` · MCP                                                                       |
 | `cr-first-comment-time` | Time to first comment    | Hours to first comment per author                                                                                                                 | REST `first-comment-time` · MCP                                                                       |
 | `cr-description-quality`| Description quality      | Weighted 0–100 score from length, structure, testing evidence, issue refs, links, code/screenshots; grade distribution, signal coverage, per-author averages, lowest/highest scoring CRs | CLI `description-quality` · REST `description-quality` · MCP `smm_get_change_request_description_quality` |
+| `cr-test-file-review-comments` | Test file review comments | Share of pull/merge request review comments attached to test files, with per-test-file counts and matched comments | CLI `change-requests detect test-file-review-comments` · REST `/change-requests/detect` · MCP `smm_detect_change_requests` |
 | `cr-metrics-by-week`    | Change requests by week  | Total/merged/closed/open, comments, openDays, leadTime per week                                                                                   | CLI `by-week` · MCP `smm_get_change_request_metrics_by_week`                                          |
 | `cr-metrics-by-month`   | Change requests by month | Total/merged/closed/open, comments, openDays, leadTime per month                                                                                  | CLI `by-month` · MCP `smm_get_change_request_metrics_by_month`                                        |
 | `cr-label-summary`      | Label distribution       | CR count per label                                                                                                                                | `getLabelSummaries` (inside summary)                                                                  |

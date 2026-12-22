@@ -1,4 +1,5 @@
 import type { ChangeRequestEvaluationService } from '../change-requests/services/change-request-evaluation-service';
+import type { ChangeRequestsDetectorService } from '../change-requests/detectors/change-requests-detector-service';
 import type { ChangeRequestsService } from '../change-requests/services/change-requests-service';
 import type { ArchitectureEvaluationService } from '../architecture/architecture-evaluation-service';
 import type { ArchitectureService } from '../architecture/architecture-service';
@@ -43,6 +44,7 @@ import type { CatalogMetricId } from './metric-catalog';
 
 export interface MetricServiceRegistry {
   ChangeRequestsService: ChangeRequestsService;
+  ChangeRequestsDetectorService: ChangeRequestsDetectorService;
   ChangeRequestEvaluationService: ChangeRequestEvaluationService;
   PipelineImplementation: PipelineImplementation;
   PipelinesService: PipelinesService;
@@ -98,6 +100,10 @@ export const METRIC_IMPLEMENTATIONS = {
   'cr-metrics-by-week': { service: 'ChangeRequestsService', method: 'getMetricsByWeek' },
   'cr-metrics-by-month': { service: 'ChangeRequestsService', method: 'getMetricsByMonth' },
   'cr-label-summary': { service: 'ChangeRequestsService', method: 'getLabelSummaries' },
+  'cr-test-file-review-comments': {
+    service: 'ChangeRequestsDetectorService',
+    method: 'detectTestFileReviewComments',
+  },
   'cr-evaluation': { service: 'ChangeRequestEvaluationService', method: 'evaluate' },
 
   'pl-summary': { service: 'PipelineImplementation', method: 'dashboard' },

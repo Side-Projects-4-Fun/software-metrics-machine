@@ -51,7 +51,7 @@ C4Component
   Container_Boundary(rest, "@smmachine/rest") {
     Component(main, "main.ts bootstrap", "NestJS", "Creates the Nest app, global validation pipe, exception filters, CORS and Swagger")
     Component(module, "MetricsModule", "NestJS DI", "Registers every controller and provider; resolves a request-scoped Configuration from the project query parameter")
-    Component(controllers, "Controllers", "NestJS", "Metrics, change requests, pipelines, code, sonarqube, architecture, engineering health, filters, configuration, projects, version, metric catalog plus their evaluation controllers")
+    Component(controllers, "Controllers", "NestJS", "Metrics, change requests, pipelines, code, sonarqube, architecture, engineering health, filters, configuration, projects, version, metric catalog plus their evaluation and detector controllers")
     Component(dtos, "DTOs", "class-validator", "Request contracts validated by the global ValidationPipe")
     Component(middleware, "Logging middleware", "NestJS", "Request/response logging through SmmNestLogger")
     Component(filters, "Exception filters", "NestJS", "HttpExceptionFilter and AllExceptionsFilter produce a consistent error shape")

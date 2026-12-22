@@ -55,6 +55,7 @@ Every area follows the same layout, so a new feature is added by copying the sha
 | `services/` | Pure business logic. Accept typed filters, return domain types, no I/O |
 | `repositories/` | Read repositories over the persisted data (SQLite), used by CLI, REST and MCP |
 | `factories/` | Wire configuration to repositories and services |
+| `detectors/` | Pure, stateless classifiers that partition cached domain records into matched and non-matched reports |
 | `infrastructure/` | Slice-specific adapters |
 | `__tests__/` | Vitest specs for the slice |
 

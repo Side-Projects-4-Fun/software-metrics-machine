@@ -268,6 +268,28 @@ export const METRIC_CATALOG = {
       mcp: ['smm_get_change_request_description_quality'],
     },
   },
+  'cr-test-file-review-comments': {
+    namespace: 'cr',
+    label: 'Test file review comments',
+    description: 'Share of pull-request review comments made on test files.',
+    unit: 'record',
+    direction: 'higher_is_better',
+    computation: {
+      evidence:
+        'Review comments fetched from pull or merge requests, including the repository file path each comment is attached to.',
+      formula:
+        'Classifies each review comment by whether its file path follows common test directory or test file naming conventions across languages, then reports the share of comments on test files along with the matched and non-matched comments and per-test-file counts.',
+      notation: 'test_file_share = |{comment: is_test_file(comment.path)}| ÷ |comments| × 100',
+    },
+    shape: 'record',
+    visibility: 'public',
+    status: 'active',
+    surfaces: {
+      cli: ['change-requests detect test-file-review-comments'],
+      rest: ['/change-requests/detect'],
+      mcp: ['smm_detect_change_requests'],
+    },
+  },
   'cr-metrics-by-week': {
     namespace: 'cr',
     label: 'Change requests by week',

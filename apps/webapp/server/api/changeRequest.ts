@@ -69,6 +69,47 @@ interface ChangeRequestDescriptionQuality {
   highestScoring: ChangeRequestDescriptionAssessment[];
 }
 
+export interface TestFileReviewComment {
+  changeRequestId: number;
+  changeRequestNumber: number;
+  changeRequestTitle: string;
+  changeRequestUrl: string;
+  commentId: number;
+  reviewId: number;
+  path?: string;
+  isTestFile: boolean;
+  body: string;
+  author: string;
+  createdAt: string;
+}
+
+export interface TestFileReviewCommentsDetectionReport {
+  detectorId: string;
+  namespace: string;
+  total: number;
+  matchedCount: number;
+  unmatchedCount: number;
+  matchRate: number;
+  matchPercent: number;
+  matched: Array<{
+    item: TestFileReviewComment;
+    evidence: { description: string; details?: Record<string, unknown> };
+  }>;
+  unmatched: TestFileReviewComment[];
+  summary?: {
+    totalChangeRequests: number;
+    changeRequestsWithTestFileComments: number;
+    changeRequestsWithoutTestFileComments: number;
+    totalComments: number;
+    testFileComments: number;
+    nonTestFileComments: number;
+    missingPathComments: number;
+    testFilePercent: number;
+    testFiles: string[];
+    testFileCommentCounts: Record<string, number>;
+  };
+}
+
 export const changeRequestAPI = {
   summary: (params?: ApiParams) =>
     fetchAPI<{
@@ -181,4 +222,10 @@ export const changeRequestAPI = {
         descriptionMissingPercentage?: number;
       };
     }>('/change-requests/evaluate', params),
+
+  detectTestFileReviewComments: (params?: ApiParams) =>
+    fetchAPI<TestFileReviewCommentsDetectionReport>('/change-requests/detect', {
+      ...params,
+      detector: 'test-file-review-comments',
+    }),
 };

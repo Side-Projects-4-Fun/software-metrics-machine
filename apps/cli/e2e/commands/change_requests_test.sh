@@ -40,6 +40,13 @@ function test_change_requests_help_renders_successfully() {
   assert_smm_output_contains "--top"
   assert_smm_output_contains "--output"
 
+  run_smm change-requests detect --help
+  assert_smm_output_contains "test-file-review-comments"
+
+  run_smm change-requests detect test-file-review-comments --help
+  assert_smm_output_contains "--status"
+  assert_smm_output_contains "--output"
+
   assert_smm_success
 }
 
@@ -102,7 +109,7 @@ function test_change_requests_summary_renders_statistics_from_cached_change_requ
   assert_smm_output_contains '"total_change_requests": 2'
   assert_smm_output_contains '"merged_change_requests": 1'
   assert_smm_output_contains '"unique_authors": 2'
-  assert_smm_output_contains '"comments_per_change_request": 0.5'
+  assert_smm_output_contains '"comments_per_change_request": 1'
   assert_smm_output_contains '"login": "reviewer"'
   assert_smm_success
 }
@@ -117,7 +124,7 @@ function test_change_requests_by_month_renders_cached_change_request_metrics() {
 
   assert_smm_output_contains '"period": "2026-01"'
   assert_smm_output_contains '"count": 2'
-  assert_smm_output_contains '"comments": 0.5'
+  assert_smm_output_contains '"comments": 1'
   assert_smm_success
 }
 
@@ -130,7 +137,7 @@ function test_change_requests_by_week_renders_cached_change_request_metrics() {
     --output json
 
   assert_smm_output_contains '"count": 1'
-  assert_smm_output_contains '"comments": 1'
+  assert_smm_output_contains '"comments": 2'
   assert_smm_success
 }
 
@@ -216,7 +223,7 @@ function test_change_requests_comments_renders_cached_change_request_average() {
     --method average \
     --output json
 
-  assert_smm_output_contains '"comments": 0.5'
+  assert_smm_output_contains '"comments": 1'
   assert_smm_output_contains '"method": "average"'
   assert_smm_success
 }
@@ -237,6 +244,35 @@ function test_change_requests_description_quality_renders_cached_change_request_
   assert_smm_output_contains '"gradeDistribution"'
   assert_smm_output_contains '"signalCoverage"'
   assert_smm_output_contains '"lowestScoring"'
+  assert_smm_success
+}
+
+function test_change_requests_detect_test_file_review_comments_reports_test_file_share() {
+  run_seeded_change_requests_command change-requests detect test-file-review-comments \
+    --start-date 2026-01-01 \
+    --end-date 2026-01-31 \
+    --output json
+
+  assert_smm_output_contains '"detectorId": "cr-test-file-review-comments"'
+  assert_smm_output_contains '"totalComments": 2'
+  assert_smm_output_contains '"testFileComments": 1'
+  assert_smm_output_contains '"testFilePercent": 50'
+  assert_smm_output_contains '"totalChangeRequests": 2'
+  assert_smm_output_contains '"changeRequestsWithTestFileComments": 1'
+  assert_smm_output_contains '"path": "src/cart.test.ts"'
+  assert_smm_success
+}
+
+function test_change_requests_detect_test_file_review_comments_renders_text() {
+  run_seeded_change_requests_command change-requests detect test-file-review-comments \
+    --start-date 2026-01-01 \
+    --end-date 2026-01-31
+
+  assert_smm_output_contains "Test File Review Comments:"
+  assert_smm_output_contains "Review comments analyzed: 2"
+  assert_smm_output_contains "Review comments on test files: 1"
+  assert_smm_output_contains "Test file share: 50.00%"
+  assert_smm_output_contains "src/cart.test.ts"
   assert_smm_success
 }
 

@@ -477,6 +477,26 @@ describe('ChangeRequestsRepository filters', () => {
     expect(changeRequests[0].url).toBe('');
   });
 
+  it('maps the review comment file path from the provider payload', async () => {
+    const changeRequest = new PullRequestJsonResponseBuilder().withId('1').withNumber('1').build();
+
+    const comment = new PullRequestCommentJsonResponseBuilder()
+      .withId(1)
+      .withPath('src/cart.test.ts')
+      .withPullRequestUrl(`https://api.github.com/repos/acme/app/pulls/${changeRequest.number}`)
+      .build();
+
+    const repository = new ChangeRequestsRepository(
+      { loadAll: vi.fn().mockResolvedValue([changeRequest]) } as any,
+      { loadAll: vi.fn().mockResolvedValue([comment]) } as any,
+      timeZoneProvider
+    );
+
+    const changeRequests = await repository.loadChangeRequestsWithFilters();
+
+    expect(changeRequests[0].comments[0].path).toBe('src/cart.test.ts');
+  });
+
   it('falls back to defaults when a comment has no pull_request_review_id, user or reactions', async () => {
     const changeRequest = new PullRequestJsonResponseBuilder().withId('1').withNumber('1').build();
 

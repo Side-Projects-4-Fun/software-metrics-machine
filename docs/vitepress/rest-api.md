@@ -51,6 +51,8 @@ values such as `2026-01-01T09:00:00+01:00` are treated as exact instants.
 - `GET /change-requests/first-comment-time`
 - `GET /change-requests/filter-options`
 - `GET /change-requests/evaluate`
+- `GET /change-requests/description-quality`
+- `GET /change-requests/detect`
 
 Common query params:
 
@@ -60,6 +62,12 @@ Common query params:
 - `status`
 - `aggregate_by`
 - `theme_words`
+
+`GET /change-requests/detect` runs a read-only change request detector. Pass `detector=test-file-review-comments` (the
+default) to classify cached pull or merge request review comments by whether their file path is a test file. It
+accepts `start_date`, `end_date`, `timezone`, `authors`, `exclude_authors`, `exclude_commenters`, `labels`, `status`,
+`raw_filters`, `weekends`, and `outlier_mode`, and returns the detector report directly (with `matched`, `unmatched`,
+and `summary`), matching the other `/detect` endpoints.
 
 ## Pipelines
 
@@ -133,9 +141,10 @@ Common query params:
 
 `GET /api/metrics/issues` accepts `status`, `startDate`, and `endDate`.
 
-`GET /issues/detect` accepts `detector` (`bdd-style`, `author-proportion`, or `commit-ticket-linkage`; defaults to
-`bdd-style`) plus `start_date`, `end_date`, `status`, and `labels`. The date, status, and label filters apply to
-`bdd-style` and `author-proportion`; `commit-ticket-linkage` runs over all cached commits and issues.
+`GET /issues/detect` accepts `detector` (`bdd-style`, `author-proportion`, `spike-proportion`, or
+`commit-ticket-linkage`; defaults to `bdd-style`) plus `start_date`, `end_date`, `status`, and `labels`. The date,
+status, and label filters apply to `bdd-style`, `author-proportion`, and `spike-proportion`; `commit-ticket-linkage`
+runs over all cached commits and issues.
 
 ## SonarQube
 

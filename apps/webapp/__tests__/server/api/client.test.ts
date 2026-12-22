@@ -87,6 +87,14 @@ describe('fetchAPI', () => {
       );
     });
 
+    it('allows the change requests detect endpoint', async () => {
+      await expect(fetchAPI('/change-requests/detect')).resolves.toBeDefined();
+      expect(global.fetch).toHaveBeenCalledWith(
+        expect.stringContaining('/change-requests/detect'),
+        expect.anything()
+      );
+    });
+
     it('rejects an absolute-path endpoint that is not allow-listed', async () => {
       await expect(fetchAPI('/users')).rejects.toThrow('Invalid API endpoint');
     });

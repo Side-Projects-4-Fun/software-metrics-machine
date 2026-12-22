@@ -289,6 +289,20 @@ describe('GitlabMrClient', () => {
     expect(comment.created_at).toBe('2026-01-05T13:00:00Z');
   });
 
+  it('should fetch MR comments and map position path to the comment file path', async () => {
+    const runner = createMockRunner({
+      [`projects/${encodedProjectId}/merge_requests/7/notes`]: notesResponse({
+        position: { new_path: 'src/cart.test.ts', old_path: 'src/cart.test.ts' },
+      }),
+    });
+    const client = new GitlabMrClient(token, projectId, logger, runner);
+
+    const comments = await client.fetchPRComments(7);
+
+    expect(comments).toHaveLength(1);
+    expect(comments[0].path).toBe('src/cart.test.ts');
+  });
+
   it('should set GITLAB_TOKEN and GLAB_TOKEN env vars when token is provided', async () => {
     const runner = vi.fn().mockResolvedValue('[]');
     const client = new GitlabMrClient(token, projectId, logger, runner);

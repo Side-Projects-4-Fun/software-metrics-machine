@@ -32,6 +32,7 @@ export interface ChangeRequestDetails {
 export interface ChangeRequestComment {
   url: string;
   body: string;
+  path?: string;
   change_request_review_id: number;
   id: number;
   createdAt: string;

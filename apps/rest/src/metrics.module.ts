@@ -7,6 +7,7 @@ import { PipelinesController } from './controllers/pipelines.controller';
 import { PipelineDetectorsController } from './controllers/pipeline-detectors.controller';
 import { IssuesDetectorController } from './controllers/issues-detectors.controller';
 import { ChangeRequestsController } from './controllers/change-requests.controller';
+import { ChangeRequestsDetectorController } from './controllers/change-requests-detectors.controller';
 import { ConfigurationController } from './controllers/configuration.controller';
 import { ProjectsController } from './controllers/projects.controller';
 import { SonarqubeController } from './controllers/sonarqube.controller';
@@ -30,6 +31,7 @@ import {
   PipelinesDetectorService,
   DefaultChangeRequestsService,
   ChangeRequestFactory,
+  ChangeRequestsDetectorService,
   SonarQubeService,
   SonarqubeRepository,
   SonarqubeFactory,
@@ -92,6 +94,7 @@ function createRequestTimeZoneProvider(
     PipelineDetectorsController,
     IssuesDetectorController,
     ChangeRequestsController,
+    ChangeRequestsDetectorController,
     ConfigurationController,
     ProjectsController,
     SonarqubeController,
@@ -210,6 +213,13 @@ function createRequestTimeZoneProvider(
         );
       },
       inject: [EnvironmentConfiguration, TimeZoneProvider],
+    },
+    {
+      provide: ChangeRequestsDetectorService,
+      useFactory: (
+        repository: ReturnType<typeof ChangeRequestFactory.create>
+      ): ChangeRequestsDetectorService => new ChangeRequestsDetectorService(repository),
+      inject: [ChangeRequestsRepository],
     },
     {
       provide: ChangeRequestFiltersRepository,

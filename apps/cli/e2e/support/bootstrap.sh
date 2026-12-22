@@ -476,37 +476,53 @@ function seedPrs() {
     );
   });
 
-  const comment = {
-    id: 9001,
-    url: 'https://api.github.com/repos/acme/widgets/pulls/comments/9001',
-    pull_request_url: 'https://api.github.com/repos/acme/widgets/pulls/7',
-    body: 'Please add a checkout regression test.',
-    user: { id: 601, login: 'reviewer' },
-    path: 'src/cart.ts',
-    created_at: '2026-01-05T13:00:00Z',
-    updated_at: '2026-01-05T13:05:00Z',
-    html_url: 'https://github.com/acme/widgets/pull/7#discussion_r9001',
-  };
+  const comments = [
+    {
+      id: 9001,
+      url: 'https://api.github.com/repos/acme/widgets/pulls/comments/9001',
+      pull_request_url: 'https://api.github.com/repos/acme/widgets/pulls/7',
+      body: 'Please add a checkout regression test.',
+      user: { id: 601, login: 'reviewer' },
+      path: 'src/cart.ts',
+      created_at: '2026-01-05T13:00:00Z',
+      updated_at: '2026-01-05T13:05:00Z',
+      html_url: 'https://github.com/acme/widgets/pull/7#discussion_r9001',
+    },
+    {
+      id: 9002,
+      url: 'https://api.github.com/repos/acme/widgets/pulls/comments/9002',
+      pull_request_url: 'https://api.github.com/repos/acme/widgets/pulls/7',
+      body: 'Add a case for the empty cart.',
+      user: { id: 601, login: 'reviewer' },
+      path: 'src/cart.test.ts',
+      created_at: '2026-01-05T13:10:00Z',
+      updated_at: '2026-01-05T13:15:00Z',
+      html_url: 'https://github.com/acme/widgets/pull/7#discussion_r9002',
+    },
+  ];
 
-  db.prepare(`
+  const insertComment = db.prepare(`
     INSERT INTO change_request_comments
     (namespace, id, change_request_number, change_request_url, author_login, author_id, path, created_at, updated_at, html_url, payload, position, stored_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(
-    namespaceComments,
-    String(comment.id),
-    7,
-    comment.pull_request_url,
-    comment.user.login,
-    String(comment.user.id),
-    comment.path,
-    comment.created_at,
-    comment.updated_at,
-    comment.html_url,
-    JSON.stringify(comment),
-    0,
-    storedAt
-  );
+  `);
+  comments.forEach((comment, index) => {
+    insertComment.run(
+      namespaceComments,
+      String(comment.id),
+      7,
+      comment.pull_request_url,
+      comment.user.login,
+      String(comment.user.id),
+      comment.path,
+      comment.created_at,
+      comment.updated_at,
+      comment.html_url,
+      JSON.stringify(comment),
+      index,
+      storedAt
+    );
+  });
 }
 
 function seedPipelines() {

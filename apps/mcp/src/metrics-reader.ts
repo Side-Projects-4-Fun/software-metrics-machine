@@ -21,6 +21,7 @@ import {
   PipelinesDetectorService,
   aggregateRunsByPeriod,
   ChangeRequestEvaluationService,
+  ChangeRequestsDetectorService,
   DefaultChangeRequestsService,
   ChangeRequestFactory,
   SavedFiltersStore,
@@ -1684,6 +1685,32 @@ export class McpMetricsReader {
           buildChangeRequestFiltersFromArgs(resolved),
           args.method ?? 'average'
         );
+      }
+    );
+  }
+
+  async detectTestFileReviewComments(
+    args: ChangeRequestMetricsArguments
+  ): Promise<Awaited<ReturnType<ChangeRequestsDetectorService['detectTestFileReviewComments']>>> {
+    return traceOperation(
+      'detectTestFileReviewComments',
+      {
+        project: this.configuration.githubRepository,
+        startDate: args.startDate,
+        endDate: args.endDate,
+        status: args.status,
+        filter: args.filter,
+      },
+      async () => {
+        const resolved = await this.resolveChangeRequestArgs(args);
+        const repository = ChangeRequestFactory.create(
+          this.configuration,
+          createLogger(this.configuration, 'ChangeRequestsRepository'),
+          this.timeZoneProvider
+        );
+        const service = new ChangeRequestsDetectorService(repository);
+
+        return service.detectTestFileReviewComments(buildChangeRequestFiltersFromArgs(resolved));
       }
     );
   }
