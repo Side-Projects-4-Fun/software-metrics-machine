@@ -162,6 +162,12 @@ export default withMermaid(
             {
               text: 'Assessing technical debt', link: '/investigations/technical-debt', items: [ ]
             },
+            {
+              text: 'Test smells analysis', link: '/investigations/test-smells', items: [ ]
+            },
+            {
+              text: 'Requirements tracing', link: '/investigations/requirements-tracing', items: [ ]
+            },
           ]
         }
       ],
