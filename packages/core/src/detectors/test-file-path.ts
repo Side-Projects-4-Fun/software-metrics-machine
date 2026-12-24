@@ -37,23 +37,27 @@ const TEST_FILE_PATTERNS: readonly RegExp[] = [
 ];
 
 export function isTestFilePath(filePath?: string): boolean {
-  const normalized = normalizeFilePath(filePath);
+  const normalized = normalizeRepositoryFilePath(filePath);
   if (!normalized) {
     return false;
   }
 
   const segments = normalized.split('/');
   const basename = segments[segments.length - 1];
-  const directorySegments = segments.slice(0, -1).map((segment) => segment.toLowerCase());
+  const directorySegments = segments.slice(0, -1);
 
-  if (directorySegments.some((segment) => TEST_DIRECTORY_SEGMENTS.has(segment))) {
+  if (directorySegments.some((segment) => isTestDirectorySegment(segment))) {
     return true;
   }
 
   return TEST_FILE_PATTERNS.some((pattern) => pattern.test(basename));
 }
 
-function normalizeFilePath(filePath?: string): string {
+export function isTestDirectorySegment(segment: string): boolean {
+  return TEST_DIRECTORY_SEGMENTS.has(segment.toLowerCase());
+}
+
+export function normalizeRepositoryFilePath(filePath?: string): string {
   if (!filePath) {
     return '';
   }

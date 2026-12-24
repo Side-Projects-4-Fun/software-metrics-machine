@@ -1181,6 +1181,31 @@ export const METRIC_CATALOG = {
     },
   },
 
+  'code-one-to-one-test-files': {
+    namespace: 'code',
+    label: '1:1 test file mapping',
+    description:
+      'Proportion of production files that map to exactly one test file (1:1), indicating tests coupled to production code.',
+    unit: 'record',
+    direction: 'lower_is_better',
+    computation: {
+      evidence:
+        'Repository file paths discovered from git_repository_location, excluding build and dependency directories.',
+      formula:
+        'Classifies files as production source or test files, pairs each test file to a production file by removing test directories and test naming affixes and resolving the matching production path, then reports the share of production files mapped to exactly one test file (1:1), along with files with no tests, multiple tests, and orphan test files.',
+      notation:
+        'one_to_one = |{production: |tests(production)| = 1}| ÷ |production| × 100; ratio = |test| ÷ |production|',
+    },
+    shape: 'record',
+    visibility: 'public',
+    status: 'active',
+    surfaces: {
+      cli: ['code detect one-to-one-test-files'],
+      rest: ['/code/detect'],
+      mcp: ['smm_detect_code'],
+    },
+  },
+
   'sq-coverage': {
     namespace: 'sq',
     label: 'Coverage',

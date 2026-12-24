@@ -13,6 +13,7 @@ import {
   IssuesFactory,
   IssuesDetectorService,
   CommitTicketLinkageFactory,
+  OneToOneTestFilesService,
   PairingFactory,
   PipelineEvaluationService,
   PipelineFactory,
@@ -1093,6 +1094,27 @@ export class McpMetricsReader {
         return service.getTestSmells({
           language: filters.language,
           framework: filters.framework,
+        });
+      }
+    );
+  }
+
+  async detectOneToOneTestFiles(
+    filters: { includePatterns?: string; ignorePatterns?: string } = {}
+  ): Promise<Awaited<ReturnType<OneToOneTestFilesService['detectOneToOneTestFiles']>>> {
+    return traceOperation(
+      'detectOneToOneTestFiles',
+      {
+        project: this.configuration.githubRepository,
+        includePatterns: filters.includePatterns,
+        ignorePatterns: filters.ignorePatterns,
+      },
+      async () => {
+        const service = new OneToOneTestFilesService(this.configuration);
+
+        return service.detectOneToOneTestFiles({
+          includePatterns: filters.includePatterns,
+          ignorePatterns: filters.ignorePatterns,
         });
       }
     );

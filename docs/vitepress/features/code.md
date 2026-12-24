@@ -22,6 +22,7 @@ The Source Code dashboard tab includes:
 - Ownership by author, file, and entity.
 - Code Coupling.
 - Test Smells.
+- 1:1 Test File Mapping.
 
 ## Fetching data
 
@@ -461,6 +462,80 @@ smm code test-smells run --language typescript
 The detector records files that AromaDr cannot parse as failed rather than stopping the run; the report's
 `failedFiles` summary surfaces them. The REST and MCP read the persisted analysis, so they never trigger a re-analysis.
 
+## 1:1 test file mapping
+
+Measures the proportion of production source files that map to exactly one test file (1:1). A 1:1 mapping indicates
+that a test file is coupled to a specific production file, which is a useful signal when planning refactoring:
+changing that production file usually requires updating its paired test. The detector reads the file tree under
+`git_repository_location` and skips build and dependency directories such as `node_modules`, `dist`, and `coverage`.
+
+:::tabs key:cli
+== Dashboard
+
+The **1:1 Test File Mapping** card in the Source Code tab shows the 1:1 proportion, production and test file counts,
+production files without tests, production files with multiple tests, orphan test files, and a table of production
+files that are not mapped 1:1.
+
+== CLI
+
+```bash
+smm code detect one-to-one-test-files
+```
+
+| Option  | Description                                                     | Example                    |
+|---------|-----------------------------------------------------------------|----------------------------|
+| Include | Comma-separated repository-relative include patterns.            | `--include=src/**`         |
+| Ignore  | Comma-separated repository-relative ignore patterns.             | `--ignore=**/legacy/**`    |
+| Output  | Output format (`text` or `json`).                                | `--output=json`            |
+
+### Example - 1:1 test file mapping
+
+```bash
+smm code detect one-to-one-test-files --include='src/**' --output=json
+```
+
+Output (`text`):
+
+```text
+1:1 Test File Mapping:
+
+Production files: 3
+Test files: 2
+1:1 production-to-test pairs: 2
+1:1 proportion: 66.67%
+Production files without tests: 1
+Production files with multiple tests: 0
+Orphan test files: 0
+Test files per production file: 0.67
+
+Production files with exactly one test file:
+  - src/cart.ts -> src/cart.test.ts
+  - src/inventory.ts -> src/inventory.spec.ts
+
+Production files without or with multiple tests:
+  - src/pricing.ts: no test files
+```
+
+Pass `--output=json` for the full detector report. Its `summary` includes `totalProductionFiles`, `totalTestFiles`,
+`oneToOnePairs`, `oneToOnePercent`, `productionFilesWithoutTests`, `productionFilesWithMultipleTests`,
+`orphanTestFileCount`, `orphanTestFiles`, and `testFilesPerProductionFile`.
+
+:::
+
+The REST API exposes the detector through `GET /code/detect?detector=one-to-one-test-files` and accepts `include_only`
+and `ignore_files` query parameters. The MCP tool `smm_detect_code` runs the same detector with `detector:
+"one-to-one-test-files"` plus optional `includePatterns` and `ignorePatterns`. Both are read-only.
+
+### How It Computes and Filters
+
+1. Discovers files under `git_repository_location`, excluding build and dependency directories.
+2. Classifies test files with the shared test-path rules and classifies production files by source-code extension.
+3. Pairs each test file to a production file by removing test directories and test naming affixes (for example
+   `*.test.ts`, `*.spec.ts`, `test_*.py`, `*_test.go`, `*Test.java`, `*_spec.rb`), checking `src/test` → `src/main`
+   layouts and common source roots, then falling back to a unique stem match. Ambiguous matches remain orphan test
+   files instead of being guessed.
+4. Reports production files with exactly one mapped test file as matched (1:1); production files with zero or multiple
+   test files are unmatched. `matchPercent` / `summary.oneToOnePercent` is the share of production files mapped 1:1.
 
 ## Dashboard coverage
 

@@ -25,9 +25,11 @@ import { LatestPairedCommitsCard } from '@/components/charts/source-code/LatestP
 import { TopPairingsCard } from '@/components/charts/source-code/TopPairingsCard';
 import { BigOAnalysisCard } from '@/components/charts/source-code/BigOAnalysisCard';
 import { TestSmellsCard } from '@/components/charts/source-code/TestSmellsCard';
+import { TestFileRatioCard } from '@/components/charts/source-code/TestFileRatioCard';
 import type {
   BigOFileSummary as BigOFileSummaryResponse,
   CodeEvaluation,
+  OneToOneTestFilesDetectionReport,
   TestSmellsDetectionReport,
 } from '@/server/api/sourceCode';
 import CodeEvaluationCard from '@/components/charts/source-code/CodeEvaluationCard';
@@ -114,6 +116,7 @@ export default async function SourceCodePage({
   }> = [];
   let evaluation: CodeEvaluation | null = null;
   let testSmells: TestSmellsDetectionReport | null = null;
+  let oneToOneTestFiles: OneToOneTestFilesDetectionReport | null = null;
 
   try {
     const apiParams = buildSourceCodeApiParams(filters);
@@ -134,6 +137,7 @@ export default async function SourceCodePage({
       bigO,
       sonarqubeTree,
       testSmellsReport,
+      oneToOneTestFilesReport,
     ] = await Promise.all([
       sourceCodeAPI.evaluate(apiParams),
       sourceCodeAPI.entityChurn(apiParams),
@@ -146,9 +150,11 @@ export default async function SourceCodePage({
       sourceCodeAPI.bigOFiles({ ...apiParams, search: bigOSearch, limit: 200 }),
       sonarqubeAPI.componentTree(sonarqubeParams),
       sourceCodeAPI.testSmells(apiParams),
+      sourceCodeAPI.oneToOneTestFiles(apiParams),
     ]);
     evaluation = sourceCodeEval;
     testSmells = testSmellsReport;
+    oneToOneTestFiles = oneToOneTestFilesReport;
 
     entityChurn = ensureArray<EntityChurnData>(
       unwrapResult(churn as EntityChurnData[] | ResultWrapper<EntityChurnData[]>)
@@ -203,6 +209,7 @@ export default async function SourceCodePage({
     latestPairedCommits = [];
     evaluation = null;
     testSmells = null;
+    oneToOneTestFiles = null;
   }
 
   return (
@@ -218,6 +225,10 @@ export default async function SourceCodePage({
 
       <div className="grid grid-cols-1 gap-6">
         <TestSmellsCard report={testSmells} />
+      </div>
+
+      <div className="grid grid-cols-1 gap-6">
+        <TestFileRatioCard report={oneToOneTestFiles} />
       </div>
 
       <div className="grid grid-cols-1 gap-6">

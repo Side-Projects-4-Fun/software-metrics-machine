@@ -7,11 +7,18 @@ import {
   CodemaatFactory,
   CodemaatService,
   GitFactory,
+  OneToOneTestFilesService,
   PairingFactory,
   TestSmellsFactory,
   stringifyCsv,
 } from '@smmachine/core';
-import type { TestSmellFramework, TestSmellLanguage, TestSmellsService } from '@smmachine/core';
+import type {
+  DetectionReport,
+  ProductionFileTestMapping,
+  TestSmellFramework,
+  TestSmellLanguage,
+  TestSmellsService,
+} from '@smmachine/core';
 import { TimeZoneProvider } from '@smmachine/core/infrastructure/timezone-provider';
 import type { CodeChurn } from '@smmachine/core/providers/codemaat/types';
 import type { Screen } from '../screen';
@@ -578,6 +585,33 @@ export function createCodeCommands(program: SmmCommand): void {
       }
     });
 
+  detectGroup
+    .subcommand('one-to-one-test-files')
+    .description('Show the proportion of production files with exactly one test file')
+    .option('--include <patterns>', 'Comma-separated repository-relative include patterns')
+    .option('--ignore <patterns>', 'Comma-separated repository-relative ignore patterns')
+    .option('--output <format>', 'Output format (text|json)', 'text')
+    .actionWithSmm(async (options, command) => {
+      const logger = command.getLogger('CodeCommand');
+      try {
+        const service = new OneToOneTestFilesService(command.getConfiguration());
+        const report = await service.detectOneToOneTestFiles({
+          includePatterns: options.include,
+          ignorePatterns: options.ignore,
+        });
+
+        if (options.output === 'json') {
+          screen.printLine(JSON.stringify(report, null, 2));
+          return;
+        }
+
+        screen.printLine(`\n${formatOneToOneTestFilesReport(report)}`);
+      } catch (error) {
+        logger.error('Failed to detect one-to-one test files', error);
+        process.exit(1);
+      }
+    });
+
   const testSmellsGroup = codeGroup
     .subcommand('test-smells')
     .description('Run the test-smell provider');
@@ -701,6 +735,74 @@ function parseAuthors(authors?: string): string[] | undefined {
 }
 
 type TestSmellsReport = Awaited<ReturnType<TestSmellsService['detectTestSmells']>>;
+
+function formatPercent(value: number): string {
+  return Number.isNaN(value) ? 'n/a' : `${value.toFixed(2)}%`;
+}
+
+export function formatOneToOneTestFilesReport(
+  report: DetectionReport<ProductionFileTestMapping>
+): string {
+  const summary = report.summary ?? {};
+  const totalProductionFiles = Number(summary.totalProductionFiles ?? report.total);
+  const totalTestFiles = Number(summary.totalTestFiles ?? 0);
+  const oneToOnePairs = Number(summary.oneToOnePairs ?? report.matchedCount);
+  const oneToOnePercent =
+    typeof summary.oneToOnePercent === 'number' ? summary.oneToOnePercent : report.matchPercent;
+  const productionFilesWithoutTests = Number(summary.productionFilesWithoutTests ?? 0);
+  const productionFilesWithMultipleTests = Number(summary.productionFilesWithMultipleTests ?? 0);
+  const orphanTestFileCount = Number(summary.orphanTestFileCount ?? 0);
+  const orphanTestFiles = Array.isArray(summary.orphanTestFiles)
+    ? summary.orphanTestFiles.filter((file): file is string => typeof file === 'string')
+    : [];
+  const testFilesPerProductionFile = Number(summary.testFilesPerProductionFile ?? 0);
+  const lines: string[] = [
+    '1:1 Test File Mapping:',
+    '',
+    `Production files: ${totalProductionFiles}`,
+    `Test files: ${totalTestFiles}`,
+    `1:1 production-to-test pairs: ${oneToOnePairs}`,
+    `1:1 proportion: ${formatPercent(oneToOnePercent)}`,
+    `Production files without tests: ${productionFilesWithoutTests}`,
+    `Production files with multiple tests: ${productionFilesWithMultipleTests}`,
+    `Orphan test files: ${orphanTestFileCount}`,
+    `Test files per production file: ${testFilesPerProductionFile.toFixed(2)}`,
+    '',
+    'Production files with exactly one test file:',
+  ];
+
+  if (report.matchedCount === 0) {
+    lines.push('  None');
+  } else {
+    for (const match of report.matched) {
+      lines.push(`  - ${match.item.productionFile} -> ${match.item.testFiles[0]}`);
+    }
+  }
+
+  lines.push('', 'Production files without or with multiple tests:');
+  if (report.unmatchedCount === 0) {
+    lines.push('  None');
+  } else {
+    for (const item of report.unmatched) {
+      if (item.testFileCount === 0) {
+        lines.push(`  - ${item.productionFile}: no test files`);
+      } else {
+        lines.push(
+          `  - ${item.productionFile}: ${item.testFileCount} test files (${item.testFiles.join(', ')})`
+        );
+      }
+    }
+  }
+
+  if (orphanTestFiles.length > 0) {
+    lines.push('', 'Orphan test files:');
+    for (const file of orphanTestFiles) {
+      lines.push(`  - ${file}`);
+    }
+  }
+
+  return lines.join('\n');
+}
 
 function renderTestSmellsReport(screen: Screen, report: TestSmellsReport, output: string): void {
   if (output === 'json') {

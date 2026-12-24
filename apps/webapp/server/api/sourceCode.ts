@@ -73,6 +73,39 @@ export type TestSmellsDetectionReport = {
   };
 };
 
+export type ProductionFileTestMapping = {
+  productionFile: string;
+  testFiles: string[];
+  testFileCount: number;
+  isOneToOne: boolean;
+};
+
+export type OneToOneTestFilesDetectionReport = {
+  detectorId: string;
+  namespace: string;
+  total: number;
+  matchedCount: number;
+  unmatchedCount: number;
+  matchRate: number;
+  matchPercent: number;
+  matched: Array<{
+    item: ProductionFileTestMapping;
+    evidence: { description: string; details?: Record<string, unknown> };
+  }>;
+  unmatched: ProductionFileTestMapping[];
+  summary?: {
+    totalProductionFiles: number;
+    totalTestFiles: number;
+    oneToOnePairs: number;
+    oneToOnePercent: number;
+    productionFilesWithoutTests: number;
+    productionFilesWithMultipleTests: number;
+    orphanTestFileCount: number;
+    orphanTestFiles: string[];
+    testFilesPerProductionFile: number;
+  };
+};
+
 export type CodeEvaluation = {
   generatedAt: string;
   signals: CodeEvaluationSignal[];
@@ -104,23 +137,17 @@ export const sourceCodeAPI = {
         timestamp: string;
         subject: string;
       }>;
-    } | null>(
-      '/code/pairing-index',
-      params
-    ),
-  
+    } | null>('/code/pairing-index', params),
+
   entityChurn: (params?: ApiParams) =>
     fetchAPI<Array<{ entity: string; added: number; deleted: number; commits: number }>>(
       '/code/entity-churn',
       params
     ),
-  
+
   codeChurn: (params?: ApiParams) =>
-    fetchAPI<Array<{ date: string; type: string; value: number }>>(
-      '/code/code-churn',
-      params
-    ),
-  
+    fetchAPI<Array<{ date: string; type: string; value: number }>>('/code/code-churn', params),
+
   coupling: (params?: ApiParams) =>
     fetchAPI<Array<{ entity: string; coupled: string; degree: number; averageRevs: number }>>(
       '/code/coupling',
@@ -132,28 +159,27 @@ export const sourceCodeAPI = {
       '/code/layered-coupling',
       params
     ),
-  
+
   entityEffort: (params?: ApiParams) =>
-    fetchAPI<Array<{ entity: string; 'total-revs': number }>>(
-      '/code/entity-effort',
-      params
-    ),
-  
+    fetchAPI<Array<{ entity: string; 'total-revs': number }>>('/code/entity-effort', params),
+
   entityOwnership: (params?: ApiParams) =>
     fetchAPI<Array<{ entity: string; author: string; added: number; deleted: number }>>(
       '/code/entity-ownership',
       params
     ),
-  
-  getAuthors: () =>
-    fetchAPI<string[]>('/code/authors'),
 
-  bigOFiles: (params?: ApiParams) =>
-    fetchAPI<BigOFileSummary[]>('/code/big-o', params),
+  getAuthors: () => fetchAPI<string[]>('/code/authors'),
 
-  evaluate: (params?: ApiParams) =>
-    fetchAPI<CodeEvaluation | null>('/code/evaluate', params),
+  bigOFiles: (params?: ApiParams) => fetchAPI<BigOFileSummary[]>('/code/big-o', params),
 
-  testSmells: (params?: ApiParams) =>
-    fetchAPI<TestSmellsDetectionReport>('/code/detect', params),
+  evaluate: (params?: ApiParams) => fetchAPI<CodeEvaluation | null>('/code/evaluate', params),
+
+  testSmells: (params?: ApiParams) => fetchAPI<TestSmellsDetectionReport>('/code/detect', params),
+
+  oneToOneTestFiles: (params?: ApiParams) =>
+    fetchAPI<OneToOneTestFilesDetectionReport>('/code/detect', {
+      ...params,
+      detector: 'one-to-one-test-files',
+    }),
 };

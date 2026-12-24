@@ -4,6 +4,7 @@ import { sourceCodeAPI, sonarqubeAPI } from '@/server/api';
 import { DashboardConfigurationBuilder } from '../builders/builders';
 import { CodeEvaluationBuilder } from '../builders/api-response/code-evaluation.builder';
 import { PairingIndexBuilder } from '../builders/api-response/pairing-index.builder';
+import { TestFileRatioBuilder } from '../builders/api-response/test-file-ratio.builder';
 import { renderWithProviders } from '../utils/test-providers';
 
 jest.mock('@/server/api', () => ({
@@ -18,6 +19,7 @@ jest.mock('@/server/api', () => ({
     pairingIndex: jest.fn(),
     bigOFiles: jest.fn(),
     testSmells: jest.fn(),
+    oneToOneTestFiles: jest.fn(),
   },
   sonarqubeAPI: {
     componentTree: jest.fn(),
@@ -44,15 +46,21 @@ function setupMockApiResponse() {
       ])
       .build()
   );
-  mockSourceCode.entityChurn.mockResolvedValue([{ entity: 'src/app.ts', added: 100, deleted: 50, commits: 10 }]);
-  mockSourceCode.coupling.mockResolvedValue([{ entity: 'src/app.ts', coupled: 'src/utils.ts', degree: 5, averageRevs: 3 }]);
-  mockSourceCode.layeredCoupling.mockResolvedValue([{ entity: 'src/app.ts', coupled: 'src/utils.ts', degree: 5, averageRevs: 3 }]);
+  mockSourceCode.entityChurn.mockResolvedValue([
+    { entity: 'src/app.ts', added: 100, deleted: 50, commits: 10 },
+  ]);
+  mockSourceCode.coupling.mockResolvedValue([
+    { entity: 'src/app.ts', coupled: 'src/utils.ts', degree: 5, averageRevs: 3 },
+  ]);
+  mockSourceCode.layeredCoupling.mockResolvedValue([
+    { entity: 'src/app.ts', coupled: 'src/utils.ts', degree: 5, averageRevs: 3 },
+  ]);
   mockSourceCode.entityEffort.mockResolvedValue([{ entity: 'src/app.ts', 'total-revs': 50 }]);
   mockSourceCode.codeChurn.mockResolvedValue([{ date: '2026-01-01', type: 'added', value: 100 }]);
-  mockSourceCode.entityOwnership.mockResolvedValue([{ entity: 'src/app.ts', author: 'alice', added: 80, deleted: 20 }]);
-  mockSourceCode.pairingIndex.mockResolvedValue(
-    new PairingIndexBuilder().build()
-  );
+  mockSourceCode.entityOwnership.mockResolvedValue([
+    { entity: 'src/app.ts', author: 'alice', added: 80, deleted: 20 },
+  ]);
+  mockSourceCode.pairingIndex.mockResolvedValue(new PairingIndexBuilder().build());
   mockSourceCode.bigOFiles.mockResolvedValue([]);
   mockSourceCode.testSmells.mockResolvedValue({
     detectorId: 'code-test-smells',
@@ -74,6 +82,7 @@ function setupMockApiResponse() {
       smellCounts: {},
     },
   });
+  mockSourceCode.oneToOneTestFiles.mockResolvedValue(new TestFileRatioBuilder().build());
   mockSonarqube.componentTree.mockResolvedValue([]);
 }
 
@@ -105,6 +114,7 @@ describe('Source Code Dashboard - User Journey', () => {
 
     expect(screen.getByText('Layered Coupling')).toBeInTheDocument();
     expect(screen.getByText('Test Smells')).toBeInTheDocument();
+    expect(screen.getByText('1:1 Test File Mapping')).toBeInTheDocument();
   });
 
   it('handles empty/null data gracefully', async () => {
@@ -117,6 +127,9 @@ describe('Source Code Dashboard - User Journey', () => {
     mockSourceCode.entityOwnership.mockResolvedValue([]);
     mockSourceCode.pairingIndex.mockResolvedValue(null);
     mockSourceCode.bigOFiles.mockResolvedValue([]);
+    mockSourceCode.oneToOneTestFiles.mockResolvedValue(
+      new TestFileRatioBuilder().withEmpty().build()
+    );
     mockSonarqube.componentTree.mockResolvedValue([]);
 
     const ui = await SourceCodePage({ searchParams: Promise.resolve({}) });

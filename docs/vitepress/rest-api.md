@@ -134,6 +134,10 @@ Common query params:
 - `top`
 - `type_churn`
 
+`GET /code/detect` accepts `detector` (`test-smells` by default, or `one-to-one-test-files`). `test-smells` accepts
+`language` and `framework`; `one-to-one-test-files` scans the configured local repository and accepts `include_only`
+and `ignore_files`. Both return the detector report directly with `matched`, `unmatched`, and `summary`.
+
 ## Issue tracking
 
 - `GET /api/metrics/issues`

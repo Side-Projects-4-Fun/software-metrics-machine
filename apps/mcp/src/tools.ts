@@ -534,7 +534,7 @@ export const tools: RegisteredTool[] = [
   {
     name: 'smm_detect_code',
     description:
-      'Run read-only code detectors. Currently supports test-smells, which counts test smells across the supported languages in the persisted analysis.',
+      'Run read-only code detectors: test-smells (test smells across supported languages in the persisted analysis) and one-to-one-test-files (share of production files mapped to exactly one test file).',
     inputSchema: buildDetectCodeInputSchema('Code detector filters.'),
     async handler(argumentsValue: unknown): Promise<McpToolResult> {
       const parsed = parseDetectCodeArguments(argumentsValue);
@@ -546,7 +546,9 @@ export const tools: RegisteredTool[] = [
       const detectorId = resolveDetectorId(requestedDetector);
 
       if (!detectorId) {
-        throw new Error(`Unknown detector "${requestedDetector}". Supported: test-smells.`);
+        throw new Error(
+          `Unknown detector "${requestedDetector}". Supported: test-smells, one-to-one-test-files.`
+        );
       }
 
       switch (detectorId) {
@@ -557,9 +559,16 @@ export const tools: RegisteredTool[] = [
               framework: parsed.framework,
             })
           );
+        case 'code-one-to-one-test-files':
+          return asToolResult(
+            await reader.detectOneToOneTestFiles({
+              includePatterns: parsed.includePatterns,
+              ignorePatterns: parsed.ignorePatterns,
+            })
+          );
         default:
           throw new Error(
-            `Detector "${requestedDetector}" is not a code detector. Supported: test-smells.`
+            `Detector "${requestedDetector}" is not a code detector. Supported: test-smells, one-to-one-test-files.`
           );
       }
     },

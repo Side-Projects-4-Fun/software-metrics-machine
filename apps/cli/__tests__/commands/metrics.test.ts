@@ -37,7 +37,7 @@ describe('cli: Metrics Commands', () => {
 
     expect(output).toContain('cr-summary (cr) - Change request summary');
     expect(output).toContain('cr-label-summary (cr) - Change request labels');
-    expect(output).toContain('Total: 96');
+    expect(output).toContain('Total: 97');
   });
 
   it('filters by public visibility', async () => {
@@ -45,7 +45,7 @@ describe('cli: Metrics Commands', () => {
 
     const output = getOutput();
 
-    expect(output).toContain('Total: 88');
+    expect(output).toContain('Total: 89');
     expect(output).not.toContain('cr-label-summary');
   });
 

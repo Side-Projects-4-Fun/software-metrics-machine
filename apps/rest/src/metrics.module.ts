@@ -37,6 +37,7 @@ import {
   SonarqubeFactory,
   PairingFactory,
   BigOService,
+  OneToOneTestFilesService,
   TestSmellsFactory,
   TestSmellsService,
   ArchitectureService,
@@ -369,6 +370,13 @@ function createRequestTimeZoneProvider(
       provide: TestSmellsService,
       useFactory: (config: EnvironmentConfiguration): TestSmellsService => {
         return TestSmellsFactory.createService(config, createLogger(config, 'TestSmellsService'));
+      },
+      inject: [EnvironmentConfiguration],
+    },
+    {
+      provide: OneToOneTestFilesService,
+      useFactory: (config: EnvironmentConfiguration): OneToOneTestFilesService => {
+        return new OneToOneTestFilesService(config);
       },
       inject: [EnvironmentConfiguration],
     },

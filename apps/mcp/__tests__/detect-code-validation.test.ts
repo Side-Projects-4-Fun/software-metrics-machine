@@ -24,6 +24,18 @@ describe('parseDetectCodeArguments', () => {
     expect(parseDetectCodeArguments(undefined)).toEqual({});
   });
 
+  it('parses detector pattern filters', () => {
+    const parsed = parseDetectCodeArguments({
+      detector: 'one-to-one-test-files',
+      includePatterns: 'src/**',
+      ignorePatterns: '**/legacy/**',
+    });
+
+    expect(parsed.detector).toBe('one-to-one-test-files');
+    expect(parsed.includePatterns).toBe('src/**');
+    expect(parsed.ignorePatterns).toBe('**/legacy/**');
+  });
+
   it('rejects an unsupported language', () => {
     expect(() => parseDetectCodeArguments({ language: 'ruby' })).toThrow(
       'language must be one of: csharp, java, javascript, typescript, python'
@@ -42,7 +54,15 @@ describe('buildDetectCodeInputSchema', () => {
     const schema = buildDetectCodeInputSchema('Code detector filters.');
     const properties = schema.properties as Record<string, Record<string, unknown>>;
 
-    expect(properties.detector.enum).toEqual(['test-smells']);
+    expect(properties.detector.enum).toEqual(['test-smells', 'one-to-one-test-files']);
+    expect(properties.includePatterns).toEqual({
+      type: 'string',
+      description: 'Optional comma or newline separated file patterns to include.',
+    });
+    expect(properties.ignorePatterns).toEqual({
+      type: 'string',
+      description: 'Optional comma or newline separated file patterns to ignore.',
+    });
     expect(properties.language.enum).toEqual([
       'csharp',
       'java',

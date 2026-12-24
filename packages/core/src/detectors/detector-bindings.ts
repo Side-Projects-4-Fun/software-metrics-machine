@@ -1,5 +1,6 @@
 export const DETECTOR_IDS = [
   'cr-test-file-review-comments',
+  'code-one-to-one-test-files',
   'issue-commit-ticket-linkage',
   'issue-author-proportion',
   'issue-bdd-style',
@@ -17,6 +18,7 @@ export const DETECTOR_ALIASES = {
   'bdd-style': 'issue-bdd-style',
   'commit-ticket-linkage': 'issue-commit-ticket-linkage',
   'flaky-tests': 'pl-flaky-tests',
+  'one-to-one-test-files': 'code-one-to-one-test-files',
   'spike-proportion': 'issue-spike-proportion',
   'test-failure-rate': 'pl-test-failure-rate',
   'test-file-review-comments': 'cr-test-file-review-comments',

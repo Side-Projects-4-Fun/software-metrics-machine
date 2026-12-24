@@ -1,6 +1,12 @@
 import { BadRequestException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
-import { buildDetectionReport, TestSmellsService, type AnalyzedTest } from '@smmachine/core';
+import {
+  buildDetectionReport,
+  OneToOneTestFilesService,
+  TestSmellsService,
+  type AnalyzedTest,
+  type ProductionFileTestMapping,
+} from '@smmachine/core';
 import { CodeDetectorsController } from '../src/controllers/code-detectors.controller';
 
 const report = buildDetectionReport<AnalyzedTest>({
@@ -43,15 +49,63 @@ const report = buildDetectionReport<AnalyzedTest>({
   },
 });
 
+const ratioReport = buildDetectionReport<ProductionFileTestMapping>({
+  detectorId: 'code-one-to-one-test-files',
+  namespace: 'code',
+  total: 2,
+  matched: [
+    {
+      item: {
+        productionFile: 'src/cart.ts',
+        testFiles: ['src/cart.test.ts'],
+        testFileCount: 1,
+        isOneToOne: true,
+      },
+      evidence: {
+        description: 'src/cart.ts is tested by exactly one test file: src/cart.test.ts',
+      },
+    },
+  ],
+  unmatched: [
+    {
+      productionFile: 'src/pricing.ts',
+      testFiles: [],
+      testFileCount: 0,
+      isOneToOne: false,
+    },
+  ],
+  summary: {
+    totalProductionFiles: 2,
+    totalTestFiles: 1,
+    oneToOnePairs: 1,
+    oneToOnePercent: 50,
+    productionFilesWithoutTests: 1,
+    productionFilesWithMultipleTests: 0,
+    orphanTestFileCount: 0,
+    orphanTestFiles: [],
+    testFilesPerProductionFile: 0.5,
+  },
+});
+
 function createController(): {
   controller: CodeDetectorsController;
   getTestSmells: ReturnType<typeof vi.fn>;
+  detectOneToOneTestFiles: ReturnType<typeof vi.fn>;
 } {
   const getTestSmells = vi.fn().mockResolvedValue(report);
-  const service = Object.create(TestSmellsService.prototype) as TestSmellsService;
-  service.getTestSmells = getTestSmells;
+  const detectOneToOneTestFiles = vi.fn().mockResolvedValue(ratioReport);
+  const testSmellsService = Object.create(TestSmellsService.prototype) as TestSmellsService;
+  testSmellsService.getTestSmells = getTestSmells;
+  const ratioService = Object.create(
+    OneToOneTestFilesService.prototype
+  ) as OneToOneTestFilesService;
+  ratioService.detectOneToOneTestFiles = detectOneToOneTestFiles;
 
-  return { controller: new CodeDetectorsController(service), getTestSmells };
+  return {
+    controller: new CodeDetectorsController(testSmellsService, ratioService),
+    getTestSmells,
+    detectOneToOneTestFiles,
+  };
 }
 
 describe('CodeDetectorsController', () => {
@@ -98,5 +152,31 @@ describe('CodeDetectorsController', () => {
     await expect(controller.detect('test-smells', undefined, 'mocha')).rejects.toBeInstanceOf(
       BadRequestException
     );
+  });
+
+  it('runs the one-to-one test files detector and forwards pattern filters', async () => {
+    const { controller, detectOneToOneTestFiles } = createController();
+
+    const result = await controller.detect(
+      'one-to-one-test-files',
+      undefined,
+      undefined,
+      'src/**',
+      '**/legacy/**'
+    );
+
+    expect(detectOneToOneTestFiles).toHaveBeenCalledWith({
+      includePatterns: 'src/**',
+      ignorePatterns: '**/legacy/**',
+    });
+    expect(result.detectorId).toBe('code-one-to-one-test-files');
+  });
+
+  it('accepts the code-one-to-one-test-files catalog id', async () => {
+    const { controller, detectOneToOneTestFiles } = createController();
+
+    await controller.detect('code-one-to-one-test-files');
+
+    expect(detectOneToOneTestFiles).toHaveBeenCalledTimes(1);
   });
 });

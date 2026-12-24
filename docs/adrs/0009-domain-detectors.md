@@ -421,6 +421,7 @@ Detectors are standalone (§1). The planned inventory is:
 | `pl-test-failure-rate` | pipelines (`pl`) | history / correlation | `test_targets` |
 | `pl-test-suite-duration` | pipelines (`pl`) | history / correlation | `test_targets` |
 | `code-test-smells` | code (`code`) | external analysis (AromaDr) | `aromadr_url` |
+| `code-one-to-one-test-files` | code (`code`) | rule-based (file organization) | — |
 | `pl-mutation-test` | pipelines (`pl`) | capability / presence | `mutation_test_targets` |
 | `pl-deploy-job` | pipelines (`pl`) | capability / presence | `deployment_frequency_targets` |
 
@@ -482,6 +483,25 @@ MCP `smm_detect_change_requests`, and the Test File Review Comments card in the 
 route returns the detector report directly, matching the other `/detect` endpoints. All surfaces are read-only and
 accept the shared change request filters.
 
+`code-one-to-one-test-files` (namespace `code`, shape `record`) measures whether tests are organized one-to-one with
+production files. It reads the repository file tree under `git_repository_location` through the read-only
+`RepositoryFileDiscovery` (skipping build and dependency directories) and passes the file paths to the pure
+`OneToOneTestFilesDetector`. The detector classifies test files with the shared `isTestFilePath` rules and production
+files by source-code extension, then pairs each test file to a production file by stripping test directories and
+naming affixes (`*.test.ts`, `*.spec.ts`, `test_*.py`, `*_test.go`, `*Test.java`, `*_spec.rb`, and similar), checking
+`src/test` → `src/main` layouts and common source roots, and finally falling back to a unique stem match. Ambiguous
+test files remain orphan test files instead of being guessed.
+
+The report marks a production file as matched when it maps to exactly one test file (1:1) and unmatched when it maps
+to zero or multiple test files. Its summary adds `totalProductionFiles`, `totalTestFiles`, `oneToOnePairs`,
+`oneToOnePercent`, `productionFilesWithoutTests`, `productionFilesWithMultipleTests`, `orphanTestFileCount`,
+`orphanTestFiles`, and `testFilesPerProductionFile`.
+
+Surfaces: CLI `code detect one-to-one-test-files`, REST `GET /code/detect?detector=one-to-one-test-files` (with
+`include_only`/`ignore_files`), MCP `smm_detect_code` (with optional `includePatterns`/`ignorePatterns`), and the
+1:1 Test File Mapping card in the Source Code dashboard. All surfaces are read-only and never persist snapshots or
+caches.
+
 ## Rationale
 
 - **Classification is a first-class axis, not a script.** A generic `Detector<TItem, TInput>` with a
@@ -503,8 +523,8 @@ accept the shared change request filters.
 - **Catalogued by default.** Reusing the metric catalog means detectors get stable ids, the references
   page, generated docs and the surface-coverage tests for free, and a detector that is not bound or not
   surfaced fails the build instead of silently disappearing.
-- **Read-only by construction.** Detectors are pure functions over cached data, so REST, MCP and the webapp
-  can run them without any write path, preserving the data-mutability boundary.
+- **Read-only by construction.** Detectors are pure functions over cached data or read-only repository file listings,
+  so REST, MCP and the webapp can run them without any write path, preserving the data-mutability boundary.
 - **Enumeration, not just a ratio.** The report carries both item lists, satisfying the "list the tickets
   that follow and the ones that do not" requirement directly.
 

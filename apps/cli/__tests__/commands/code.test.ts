@@ -7,6 +7,7 @@ import {
   CodemaatFactory,
   CodemaatService,
   GitFactory,
+  OneToOneTestFilesService,
   PairingFactory,
   TestSmellsService,
   buildDetectionReport,
@@ -25,7 +26,15 @@ describe('cli: Code Commands', () => {
   let getEntityEffortSpy: ReturnType<typeof vi.spyOn>;
   let getEntityOwnershipSpy: ReturnType<typeof vi.spyOn>;
   let detectTestSmellsSpy: ReturnType<typeof vi.spyOn>;
+  let detectOneToOneTestFilesSpy: ReturnType<typeof vi.spyOn>;
   let aromaDrRunSpy: ReturnType<typeof vi.spyOn>;
+  let consoleSpy: ReturnType<typeof vi.spyOn>;
+
+  const getOutput = () =>
+    consoleSpy.mock.calls
+      .flat()
+      .filter((value: unknown): value is string => typeof value === 'string')
+      .join('\n');
 
   beforeEach(() => {
     vi.stubEnv('SMM_STORE_DATA_AT', '/tmp');
@@ -172,9 +181,53 @@ describe('cli: Code Commands', () => {
         })
       );
 
+    detectOneToOneTestFilesSpy = vi
+      .spyOn(OneToOneTestFilesService.prototype, 'detectOneToOneTestFiles')
+      .mockResolvedValue(
+        buildDetectionReport({
+          detectorId: 'code-one-to-one-test-files',
+          namespace: 'code',
+          total: 2,
+          matched: [
+            {
+              item: {
+                productionFile: 'src/cart.ts',
+                testFiles: ['src/cart.test.ts'],
+                testFileCount: 1,
+                isOneToOne: true,
+              },
+              evidence: {
+                description: 'src/cart.ts is tested by exactly one test file: src/cart.test.ts',
+              },
+            },
+          ],
+          unmatched: [
+            {
+              productionFile: 'src/pricing.ts',
+              testFiles: [],
+              testFileCount: 0,
+              isOneToOne: false,
+            },
+          ],
+          summary: {
+            totalProductionFiles: 2,
+            totalTestFiles: 1,
+            oneToOnePairs: 1,
+            oneToOnePercent: 50,
+            productionFilesWithoutTests: 1,
+            productionFilesWithMultipleTests: 0,
+            orphanTestFileCount: 0,
+            orphanTestFiles: [],
+            testFilesPerProductionFile: 0.5,
+          },
+        })
+      );
+
     aromaDrRunSpy = vi
       .spyOn(AromaDrLocalAnalysis.prototype, 'run')
       .mockResolvedValue({ hostUrl: 'http://localhost:3999' });
+
+    consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
 
     program = commands();
   });
@@ -226,6 +279,44 @@ describe('cli: Code Commands', () => {
           from: 'user',
         })
       ).rejects.toThrow('process.exit(1)');
+    });
+  });
+
+  describe('code detect one-to-one-test-files', () => {
+    it('passes include and ignore filters to the service and prints JSON', async () => {
+      await program.parseAsync(
+        [
+          'code',
+          'detect',
+          'one-to-one-test-files',
+          '--include',
+          'src/**',
+          '--ignore',
+          '**/legacy/**',
+          '--output',
+          'json',
+        ],
+        { from: 'user' }
+      );
+
+      expect(detectOneToOneTestFilesSpy).toHaveBeenCalledWith({
+        includePatterns: 'src/**',
+        ignorePatterns: '**/legacy/**',
+      });
+      expect(getOutput()).toContain('"detectorId": "code-one-to-one-test-files"');
+      expect(getOutput()).toContain('"matchPercent": 50');
+      expect(getOutput()).toContain('"productionFile": "src/cart.ts"');
+    });
+
+    it('prints a readable text report', async () => {
+      await program.parseAsync(['code', 'detect', 'one-to-one-test-files'], { from: 'user' });
+
+      const output = getOutput();
+      expect(output).toContain('1:1 Test File Mapping:');
+      expect(output).toContain('Production files: 2');
+      expect(output).toContain('1:1 proportion: 50.00%');
+      expect(output).toContain('src/cart.ts -> src/cart.test.ts');
+      expect(output).toContain('src/pricing.ts: no test files');
     });
   });
 

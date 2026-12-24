@@ -180,7 +180,7 @@ The MCP server exposes these tools:
 | `smm_detect_pipelines`                     | Runs read-only pipeline detectors (flaky-tests, test-failure-rate, test-suite-duration) over the configured `test_targets`.                                  |
 | `smm_detect_issues`                        | Runs read-only issue detectors (bdd-style, author-proportion, spike-proportion, commit-ticket-linkage) over the configured issue tracker.                     |
 | `smm_detect_change_requests`               | Runs read-only change request detectors (test-file-review-comments) over cached pull or merge requests.                                                     |
-| `smm_detect_code`                          | Runs the read-only test-smells code detector over the persisted AromaDr analysis.                                                                             |
+| `smm_detect_code`                          | Runs read-only code detectors: test-smells over the persisted AromaDr analysis, and one-to-one-test-files over the local repository file layout.              |
 | `smm_list_big_o_files`                      | Lists source files with their Big-O complexity classification (O(1), O(log n), O(n), O(n log n), O(n^2), O(n^3+)). Supports search and file pattern filters.  |
 | `smm_analyze_big_o_file`                    | Analyzes a specific source file for Big-O complexity, returning line-by-line classifications with reasons.                                                    |
 | `smm_health_check`                          | Generates a health report on dataset freshness, gaps, missing fields, and item counts across all data providers.                                              |
@@ -409,6 +409,13 @@ are returned.
 
 `name` is required and can be either a saved filter name or id. Returns the full filter entry including section,
 filters, and repository, or `null` if not found.
+
+### Code detector filters
+
+`smm_detect_code` accepts `detector` (`test-smells` by default, or `one-to-one-test-files`). `test-smells` accepts
+optional `language` and `framework` filters over the persisted AromaDr analysis. `one-to-one-test-files` accepts
+optional `includePatterns` and `ignorePatterns` and scans the local repository configured for the project. Both return
+the detector report with `matched`, `unmatched`, and `summary`.
 
 ### Change request detector filters
 

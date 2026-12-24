@@ -59,6 +59,8 @@ export type DetectCodeArguments = MetricsToolArguments & {
   detector?: string;
   language?: TestSmellLanguage;
   framework?: TestSmellFramework;
+  includePatterns?: string;
+  ignorePatterns?: string;
 };
 
 export type CodeEntityArguments = MetricsToolArguments & {
@@ -467,6 +469,8 @@ export function parseDetectCodeArguments(argumentsValue: unknown): DetectCodeArg
     detector: readString(args.detector, 'detector'),
     language: readEnum(args.language, 'language', TEST_SMELL_LANGUAGES),
     framework: readEnum(args.framework, 'framework', TEST_SMELL_FRAMEWORKS),
+    includePatterns: readString(args.includePatterns, 'includePatterns'),
+    ignorePatterns: readString(args.ignorePatterns, 'ignorePatterns'),
   };
 }
 
@@ -1271,7 +1275,7 @@ export function buildDetectCodeInputSchema(description: string): JsonObject {
       ...baseMetricsProperties(),
       detector: {
         type: 'string',
-        enum: ['test-smells'],
+        enum: ['test-smells', 'one-to-one-test-files'],
         description: 'Read-only code detector to run.',
       },
       language: {
@@ -1283,6 +1287,14 @@ export function buildDetectCodeInputSchema(description: string): JsonObject {
         type: 'string',
         enum: [...TEST_SMELL_FRAMEWORKS],
         description: 'Optional test framework filter.',
+      },
+      includePatterns: {
+        type: 'string',
+        description: 'Optional comma or newline separated file patterns to include.',
+      },
+      ignorePatterns: {
+        type: 'string',
+        description: 'Optional comma or newline separated file patterns to ignore.',
       },
     } as JsonObject,
   };

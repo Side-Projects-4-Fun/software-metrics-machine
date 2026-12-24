@@ -409,6 +409,38 @@ function test_code_test_smells_help_renders_successfully() {
   assert_smm_success
 }
 
+function test_code_detect_one_to_one_test_files_help_renders_successfully() {
+  run_smm code detect --help
+  assert_smm_output_contains "one-to-one-test-files"
+
+  run_smm code detect one-to-one-test-files --help
+  assert_smm_output_contains "--include"
+  assert_smm_output_contains "--ignore"
+  assert_smm_output_contains "--output"
+  assert_smm_success
+}
+
+function test_code_detect_one_to_one_test_files_reports_mapping() {
+  local workspace
+
+  workspace="$(create_smm_e2e_workspace)"
+  mkdir -p "${workspace}/repo/src"
+  printf 'export const cart = 1;\n' >"${workspace}/repo/src/cart.ts"
+  printf 'test("cart", () => {});\n' >"${workspace}/repo/src/cart.test.ts"
+  printf 'export const pricing = 1;\n' >"${workspace}/repo/src/pricing.ts"
+  export SMM_STORE_DATA_AT="${workspace}"
+
+  run_smm code detect one-to-one-test-files --output json
+
+  unset SMM_STORE_DATA_AT
+
+  assert_smm_output_contains '"detectorId": "code-one-to-one-test-files"'
+  assert_smm_output_contains '"matchPercent": 50'
+  assert_smm_output_contains '"productionFile": "src/cart.ts"'
+  assert_smm_output_contains '"productionFilesWithoutTests": 1'
+  assert_smm_success
+}
+
 function test_code_detect_test_smells_reports_persisted_analysis() {
   local workspace
 

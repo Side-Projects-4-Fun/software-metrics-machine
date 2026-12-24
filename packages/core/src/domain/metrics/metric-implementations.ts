@@ -9,6 +9,7 @@ import type { TestSmellsService } from '../code/detectors/test-smells-service';
 import type { CommitTicketLinkageService } from '../issues/detectors/commit-ticket-linkage-service';
 import type { CodemaatService } from '../code/codemaat/codemaat-service';
 import type { CodeMetricsRepository } from '../code/codemaat/repositories/codemaat-metrics-repository';
+import type { OneToOneTestFilesService } from '../code/detectors/one-to-one-test-files-service';
 import type { PairingService } from '../code/pairing/pairing-service';
 import type { SonarqubeEvaluationService } from '../code/sonarqube/sonarqube-evaluation-service';
 import type { IssuesRepository } from '../issues/issues-repository';
@@ -56,6 +57,7 @@ export interface MetricServiceRegistry {
   BigOService: BigOService;
   CodeEvaluationService: CodeEvaluationService;
   TestSmellsService: TestSmellsService;
+  OneToOneTestFilesService: OneToOneTestFilesService;
   CommitTicketLinkageService: CommitTicketLinkageService;
   SonarqubeRepository: SonarqubeRepository;
   SonarqubeEvaluationService: SonarqubeEvaluationService;
@@ -168,6 +170,10 @@ export const METRIC_IMPLEMENTATIONS = {
   },
   'code-evaluation': { service: 'CodeEvaluationService', method: 'evaluate' },
   'code-test-smells': { service: 'TestSmellsService', method: 'detectTestSmells' },
+  'code-one-to-one-test-files': {
+    service: 'OneToOneTestFilesService',
+    method: 'detectOneToOneTestFiles',
+  },
   'issue-commit-ticket-linkage': {
     service: 'CommitTicketLinkageService',
     method: 'detectCommitTicketLinkage',
