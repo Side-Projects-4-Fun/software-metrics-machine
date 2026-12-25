@@ -50,6 +50,7 @@ export type DetectPipelinesArguments = MetricsToolArguments & {
   event?: string;
   minRuns?: number;
   minFailureRate?: number;
+  minCoverage?: number;
 };
 
 export type DetectChangeRequestsArguments = ChangeRequestMetricsArguments & {
@@ -457,6 +458,7 @@ export function parseDetectPipelinesArguments(argumentsValue: unknown): DetectPi
     event: readString(args.event, 'event'),
     minRuns: readNumber(args.minRuns, 'minRuns'),
     minFailureRate: readNumber(args.minFailureRate, 'minFailureRate'),
+    minCoverage: readNumber(args.minCoverage, 'minCoverage'),
   };
 }
 
@@ -1244,7 +1246,7 @@ export function buildDetectPipelinesInputSchema(description: string): JsonObject
       },
       detector: {
         type: 'string',
-        enum: ['flaky-tests', 'test-failure-rate', 'test-suite-duration'],
+        enum: ['flaky-tests', 'test-failure-rate', 'test-suite-duration', 'test-suite-continuity'],
         description: 'Read-only pipeline detector to run.',
       },
       startDate: {
@@ -1268,6 +1270,11 @@ export function buildDetectPipelinesInputSchema(description: string): JsonObject
         type: 'number',
         description:
           'Minimum failure rate (0 to 1) for the test-failure-rate detector. Defaults to 0 (any failure).',
+      },
+      minCoverage: {
+        type: 'number',
+        description:
+          'Minimum run coverage (0 to 1) for the test-suite-continuity detector. Defaults to 1.',
       },
     },
   };

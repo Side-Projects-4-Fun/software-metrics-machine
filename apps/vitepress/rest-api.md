@@ -104,6 +104,11 @@ Common query params:
 - `job_name`, `branch`, `event`
 - `aggregate_by`, `top`
 
+`GET /pipelines/detect` runs a read-only pipeline detector. Pass `detector` (`flaky-tests` by default,
+`test-failure-rate`, `test-suite-duration`, or `test-suite-continuity`) plus optional `start_date`, `end_date`,
+`timezone`, and `event`; the detectors also accept `min_runs`, `min_failure_rate`, and `min_coverage` where
+applicable. It returns the detector report directly with `matched`, `unmatched`, and `summary`.
+
 ## Source Code
 
 - `GET /code/pairing-index`

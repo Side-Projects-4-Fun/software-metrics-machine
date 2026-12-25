@@ -6,6 +6,7 @@ export * from './test-steps';
 export * from './flaky-test-detector';
 export * from './test-failure-rate-detector';
 export * from './test-suite-duration-detector';
+export * from './test-suite-continuity-detector';
 export * from './pipelines-detector-service';
 
 export function createPipelinesDetectors(

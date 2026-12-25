@@ -7,6 +7,7 @@ import { DashboardConfigurationBuilder } from '../builders/builders';
 import { ChangeRequestSummaryBuilder } from '../builders/api-response/change-request-summary.builder';
 import { ChangeRequestDescriptionQualityBuilder } from '../builders/api-response/change-request-description-quality.builder';
 import { TestFileReviewCommentsBuilder } from '../builders/api-response/test-file-review-comments.builder';
+import { TestSuiteContinuityBuilder } from '../builders/api-response/test-suite-continuity.builder';
 import { PipelineDashboardBuilder } from '../builders/api-response/pipeline-dashboard.builder';
 import { renderWithProviders } from '../utils/test-providers';
 
@@ -29,6 +30,7 @@ jest.mock('@/server/api', () => ({
     detectFlakyTests: jest.fn(),
     detectTestFailureRate: jest.fn(),
     detectTestSuiteDuration: jest.fn(),
+    detectTestSuiteContinuity: jest.fn(),
   },
   changeRequestAPI: {
     byAuthor: jest.fn(),
@@ -150,6 +152,9 @@ describe('Dashboard Navigation with Filters Flow', () => {
       unmatched: [],
       summary: { measuredSuites: 0, missingSuites: 0, totalSuites: 0, totalRuns: 0 },
     });
+    mockPipeline.detectTestSuiteContinuity.mockResolvedValue(
+      new TestSuiteContinuityBuilder().build()
+    );
 
     mockPRAPI.byAuthor.mockResolvedValue([{ author: 'alice', count: 12 }]);
     mockPRAPI.reviewTime.mockResolvedValue([

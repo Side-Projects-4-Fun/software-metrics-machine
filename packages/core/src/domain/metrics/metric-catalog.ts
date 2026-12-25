@@ -768,6 +768,31 @@ export const METRIC_CATALOG = {
     },
   },
 
+  'pl-test-suite-continuity': {
+    namespace: 'pl',
+    label: 'Test suite continuity',
+    description:
+      'Proportion of configured test targets whose job runs in every matching pipeline run in the selected window.',
+    unit: 'record',
+    direction: 'higher_is_better',
+    computation: {
+      evidence:
+        'Pipeline run history filtered to the configured test_targets workflow paths, including the jobs present in each run.',
+      formula:
+        'For each configured test target, counts matching workflow runs in the window and how many include the target job, computes coverage as runs-with-job divided by matching runs, and marks the target continuous when it has at least one matching run and coverage meets minCoverage (default 1); matchPercent is the share of continuous targets.',
+      notation:
+        'coverage(target) = runs_with_job(target) ÷ matching_runs(target); continuous(target) = matching_runs > 0 ∧ coverage ≥ min_coverage; match = |{target: continuous(target)}| ÷ |targets| × 100',
+    },
+    shape: 'record',
+    visibility: 'public',
+    status: 'active',
+    surfaces: {
+      cli: ['pipelines detect test-suite-continuity'],
+      rest: ['/pipelines/detect'],
+      mcp: ['smm_detect_pipelines'],
+    },
+  },
+
   'code-big-o': {
     namespace: 'code',
     label: 'Big O complexity',

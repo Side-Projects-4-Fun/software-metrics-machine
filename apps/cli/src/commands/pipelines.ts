@@ -894,4 +894,77 @@ export function createPipelinesCommands(program: SmmCommand): void {
         process.exit(1);
       }
     });
+
+  detectGroup
+    .subcommand('test-suite-continuity')
+    .description('Show whether configured test suites run in every matching pipeline run')
+    .option('--start-date <date>', 'Start date (YYYY-MM-DD)')
+    .option('--end-date <date>', 'End date (YYYY-MM-DD)')
+    .option('--event <events>', 'Filter runs by event (comma separated, e.g. push,pull_request)')
+    .option(
+      '--min-coverage <ratio>',
+      'Minimum run coverage (0 to 1) for a target to be continuous',
+      '1'
+    )
+    .option('--output <format>', 'Output format (text|json)', 'text')
+    .actionWithSmm(async (options, command) => {
+      const logger = command.getLogger('PipelinesCommand');
+      try {
+        const { config, pipelineRepository } = createPipelineDependencies(command);
+        const detector = new PipelinesDetectorService(pipelineRepository, config);
+        const minCoverage = Number.parseFloat(options.minCoverage);
+
+        const report = await detector.detectTestSuiteContinuity({
+          startDate: options.startDate,
+          endDate: options.endDate,
+          event: options.event,
+          minCoverage: Number.isNaN(minCoverage) ? undefined : minCoverage,
+        });
+
+        if (options.output === 'json') {
+          screen.printLine(JSON.stringify(report, null, 2));
+          return;
+        }
+
+        const summary = report.summary ?? {};
+        const configuredMinCoverage = Number(summary.minCoverage ?? 1);
+
+        screen.heading('Test Suite Continuity');
+        screen.keyValue('Configured targets', report.total);
+        screen.keyValue('Continuous targets', report.matchedCount);
+        screen.keyValue('Non-continuous targets', report.unmatchedCount);
+        screen.keyValue(
+          'Continuity share',
+          Number.isNaN(report.matchPercent) ? 'n/a' : `${report.matchPercent.toFixed(2)}%`
+        );
+        screen.keyValue('Targets without runs', Number(summary.targetsWithoutRuns ?? 0));
+        screen.keyValue('Matching workflow runs', Number(summary.totalWorkflowRuns ?? 0));
+        screen.keyValue('Minimum coverage', `${(configuredMinCoverage * 100).toFixed(0)}%`);
+
+        if (report.matchedCount > 0) {
+          screen.printLine('\nContinuous targets:');
+          report.matched.forEach((match) => {
+            const item = match.item;
+            screen.printLine(
+              `- ${formatTargetLabel(item.kind, item.jobName)} (${item.workflowPath}): ${item.runsWithJob} of ${item.runs} runs contain the job`
+            );
+          });
+        }
+
+        if (report.unmatchedCount > 0) {
+          screen.printLine('\nNon-continuous targets:');
+          report.unmatched.forEach((item) => {
+            const detail = item.hasRuns
+              ? `${item.runsWithJob} of ${item.runs} runs contain the job`
+              : 'no matching workflow runs in the window';
+            screen.printLine(
+              `- ${formatTargetLabel(item.kind, item.jobName)} (${item.workflowPath}): ${detail}`
+            );
+          });
+        }
+      } catch (error) {
+        logger.error('Failed to calculate test suite continuity', error);
+        process.exit(1);
+      }
+    });
 }

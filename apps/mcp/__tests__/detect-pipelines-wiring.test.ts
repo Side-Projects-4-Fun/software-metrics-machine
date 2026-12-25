@@ -4,6 +4,7 @@ const mocks = {
   detectFlakyTests: vi.fn(async () => ({ detectorId: 'pl-flaky-tests' })),
   detectTestFailureRate: vi.fn(async () => ({ detectorId: 'pl-test-failure-rate' })),
   detectTestSuiteDuration: vi.fn(async () => ({ detectorId: 'pl-test-suite-duration' })),
+  detectTestSuiteContinuity: vi.fn(async () => ({ detectorId: 'pl-test-suite-continuity' })),
 };
 
 vi.mock('../src/metrics-reader', () => ({
@@ -90,5 +91,37 @@ describe('smm_detect_pipelines wiring', () => {
       minRuns: 2,
     });
     expect(mocks.detectFlakyTests).not.toHaveBeenCalled();
+  });
+
+  it('dispatches test-suite-continuity to the continuity reader', async () => {
+    const tool = findTool('smm_detect_pipelines');
+
+    await tool!.handler({
+      project: 'owner/repo',
+      detector: 'test-suite-continuity',
+      event: 'pull_request',
+      minCoverage: 0.8,
+    });
+
+    expect(mocks.detectTestSuiteContinuity).toHaveBeenCalledWith({
+      startDate: undefined,
+      endDate: undefined,
+      event: 'pull_request',
+      minCoverage: 0.8,
+    });
+    expect(mocks.detectFlakyTests).not.toHaveBeenCalled();
+  });
+
+  it('accepts the canonical pl-test-suite-continuity id', async () => {
+    const tool = findTool('smm_detect_pipelines');
+
+    await tool!.handler({ detector: 'pl-test-suite-continuity' });
+
+    expect(mocks.detectTestSuiteContinuity).toHaveBeenCalledWith({
+      startDate: undefined,
+      endDate: undefined,
+      event: undefined,
+      minCoverage: undefined,
+    });
   });
 });

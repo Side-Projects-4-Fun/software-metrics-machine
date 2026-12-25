@@ -700,7 +700,64 @@ describe('cli: Pipelines Commands', () => {
     });
   });
 
-  it.each(['flaky-tests', 'test-failure-rate', 'test-suite-duration'])(
+  describe('pipelines detect test-suite-continuity', () => {
+    it('runs the continuity detector and prints JSON with the configured threshold', async () => {
+      const loadPipelines = vi.fn().mockResolvedValue([]);
+      vi.spyOn(PipelineFactory, 'create').mockReturnValue({
+        pipelineRepository: { loadPipelines } as never,
+        pipelineFiltersRepository: {} as never,
+        workflowRepository: { fetchPipelines: fetchPipelinesMock } as never,
+        workflowJobRepository: { fetchJobs: fetchJobsMock } as never,
+      });
+
+      await program.parseAsync(
+        [
+          'pipelines',
+          'detect',
+          'test-suite-continuity',
+          '--min-coverage',
+          '0.5',
+          '--event',
+          'push',
+          '--output',
+          'json',
+        ],
+        { from: 'user' }
+      );
+
+      expect(loadPipelines).toHaveBeenCalledWith({
+        includeJobs: true,
+        startDate: undefined,
+        endDate: undefined,
+        event: 'push',
+      });
+
+      const output = getOutput();
+      expect(output).toContain('"detectorId": "pl-test-suite-continuity"');
+      expect(output).toContain('"minCoverage": 0.5');
+    });
+
+    it('prints the continuity report in text output', async () => {
+      const loadPipelines = vi.fn().mockResolvedValue([]);
+      vi.spyOn(PipelineFactory, 'create').mockReturnValue({
+        pipelineRepository: { loadPipelines } as never,
+        pipelineFiltersRepository: {} as never,
+        workflowRepository: { fetchPipelines: fetchPipelinesMock } as never,
+        workflowJobRepository: { fetchJobs: fetchJobsMock } as never,
+      });
+
+      await program.parseAsync(['pipelines', 'detect', 'test-suite-continuity'], {
+        from: 'user',
+      });
+
+      const output = getOutput();
+      expect(output).toContain('Test Suite Continuity');
+      expect(output).toContain('Configured targets');
+      expect(output).toContain('Minimum coverage');
+    });
+  });
+
+  it.each(['flaky-tests', 'test-failure-rate', 'test-suite-duration', 'test-suite-continuity'])(
     'pipelines detect %s forwards --event to the pipeline repository',
     async (detector) => {
       const loadPipelines = vi.fn().mockResolvedValue([]);

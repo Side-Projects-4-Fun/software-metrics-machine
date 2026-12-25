@@ -159,6 +159,50 @@ describe('PipelineDetectorsController', () => {
     expect(report.matchedCount).toBe(0);
   });
 
+  it('runs the test-suite-continuity detector and forwards min_coverage', async () => {
+    const { controller } = createController([successRun, failureRun]);
+
+    const report = await controller.detect(
+      'test-suite-continuity',
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      '0.5'
+    );
+
+    expect(report).toMatchObject({
+      detectorId: 'pl-test-suite-continuity',
+      total: 1,
+      matchedCount: 1,
+      matchPercent: 100,
+      summary: { minCoverage: 0.5, targetsWithoutRuns: 0 },
+    });
+  });
+
+  it('marks continuity unmatched when the target job is absent from a matching run', async () => {
+    const { controller } = createController([
+      successRun,
+      {
+        ...failureRun,
+        jobs: [],
+      },
+    ]);
+
+    const report = await controller.detect('test-suite-continuity');
+
+    expect(report.matchedCount).toBe(0);
+    expect(report.unmatchedCount).toBe(1);
+    expect(report.unmatched[0]).toMatchObject({
+      runs: 2,
+      runsWithJob: 1,
+      runCoverage: 0.5,
+      missingRuns: 1,
+      isContinuous: false,
+    });
+  });
+
   it('forwards the date window to the pipeline repository', async () => {
     const { controller, pipelineRepository } = createController([successRun, failureRun]);
 

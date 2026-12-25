@@ -5,10 +5,12 @@ import {
   resolveDetectorId,
   type DetectionReport,
   type TestStepStats,
+  type TestSuiteContinuityTarget,
   type TestSuiteDuration,
 } from '@smmachine/core';
 
-const SUPPORTED_DETECTORS = 'flaky-tests, test-failure-rate, test-suite-duration';
+const SUPPORTED_DETECTORS =
+  'flaky-tests, test-failure-rate, test-suite-duration, test-suite-continuity';
 
 @ApiTags('Pipeline Detectors')
 @Controller()
@@ -22,8 +24,13 @@ export class PipelineDetectorsController {
     @Query('end_date') endDate?: string,
     @Query('min_runs') minRuns?: string,
     @Query('min_failure_rate') minFailureRate?: string,
-    @Query('event') event?: string
-  ): Promise<DetectionReport<TestStepStats> | DetectionReport<TestSuiteDuration>> {
+    @Query('event') event?: string,
+    @Query('min_coverage') minCoverage?: string
+  ): Promise<
+    | DetectionReport<TestStepStats>
+    | DetectionReport<TestSuiteDuration>
+    | DetectionReport<TestSuiteContinuityTarget>
+  > {
     const requestedDetector = detector ?? 'flaky-tests';
     const detectorId = resolveDetectorId(requestedDetector);
 
@@ -57,6 +64,13 @@ export class PipelineDetectorsController {
           endDate,
           event,
           minRuns: minRunsValue,
+        });
+      case 'pl-test-suite-continuity':
+        return this.detectorService.detectTestSuiteContinuity({
+          startDate,
+          endDate,
+          event,
+          minCoverage: this.parseNumber(minCoverage),
         });
       default:
         throw new BadRequestException(

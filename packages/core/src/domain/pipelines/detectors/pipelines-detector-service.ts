@@ -8,6 +8,11 @@ import { TestFailureRateDetector } from './test-failure-rate-detector';
 import type { TestFailureRateInput, TestFailureRateStep } from './test-failure-rate-detector';
 import { TestSuiteDurationDetector } from './test-suite-duration-detector';
 import type { TestSuiteDuration, TestSuiteDurationInput } from './test-suite-duration-detector';
+import { TestSuiteContinuityDetector } from './test-suite-continuity-detector';
+import type {
+  TestSuiteContinuityInput,
+  TestSuiteContinuityTarget,
+} from './test-suite-continuity-detector';
 import type { TestTarget } from './test-steps';
 
 export interface FlakyTestDetectionOptions {
@@ -21,10 +26,15 @@ export interface TestFailureRateDetectionOptions extends FlakyTestDetectionOptio
   minFailureRate?: number;
 }
 
+export interface TestSuiteContinuityDetectionOptions extends FlakyTestDetectionOptions {
+  minCoverage?: number;
+}
+
 export class PipelinesDetectorService {
   private readonly flakyTestDetector = new FlakyTestDetector();
   private readonly testFailureRateDetector = new TestFailureRateDetector();
   private readonly testSuiteDurationDetector = new TestSuiteDurationDetector();
+  private readonly testSuiteContinuityDetector = new TestSuiteContinuityDetector();
 
   constructor(
     private readonly pipelineRepository: PipelinesRepository,
@@ -72,6 +82,20 @@ export class PipelinesDetectorService {
     };
 
     return this.testSuiteDurationDetector.detect(input);
+  }
+
+  async detectTestSuiteContinuity(
+    options: TestSuiteContinuityDetectionOptions = {}
+  ): Promise<DetectionReport<TestSuiteContinuityTarget>> {
+    const input: TestSuiteContinuityInput = {
+      targets: this.resolveTargets(),
+      runs: await this.loadRuns(options),
+      minCoverage: options.minCoverage,
+      startDate: options.startDate,
+      endDate: options.endDate,
+    };
+
+    return this.testSuiteContinuityDetector.detect(input);
   }
 
   private async loadRuns(options: FlakyTestDetectionOptions): Promise<PipelineRun[]> {

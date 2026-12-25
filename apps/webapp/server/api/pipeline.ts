@@ -2,6 +2,7 @@ import { ApiParams, fetchAPI } from './client';
 import type {
   FlakyTestDetectionReport,
   TestFailureRateDetectionReport,
+  TestSuiteContinuityDetectionReport,
   TestSuiteDurationDetectionReport,
 } from '@/lib/metrics/test-detectors';
 
@@ -281,6 +282,12 @@ export const pipelineAPI = {
   detectTestSuiteDuration: (params?: ApiParams) =>
     fetchAPI<TestSuiteDurationDetectionReport>('/pipelines/detect', {
       detector: 'test-suite-duration',
+      ...params,
+    }),
+
+  detectTestSuiteContinuity: (params?: ApiParams) =>
+    fetchAPI<TestSuiteContinuityDetectionReport>('/pipelines/detect', {
+      detector: 'test-suite-continuity',
       ...params,
     }),
 

@@ -9,6 +9,7 @@ export const DETECTOR_IDS = [
   'pl-flaky-tests',
   'pl-test-failure-rate',
   'pl-test-suite-duration',
+  'pl-test-suite-continuity',
 ] as const;
 
 export type DetectorId = (typeof DETECTOR_IDS)[number];
@@ -23,6 +24,7 @@ export const DETECTOR_ALIASES = {
   'test-failure-rate': 'pl-test-failure-rate',
   'test-file-review-comments': 'cr-test-file-review-comments',
   'test-smells': 'code-test-smells',
+  'test-suite-continuity': 'pl-test-suite-continuity',
   'test-suite-duration': 'pl-test-suite-duration',
 } as const satisfies Record<string, DetectorId>;
 

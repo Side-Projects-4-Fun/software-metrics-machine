@@ -424,6 +424,7 @@ Detectors are standalone (§1). The planned inventory is:
 | `pl-flaky-tests` | pipelines (`pl`) | history / correlation | `test_targets` |
 | `pl-test-failure-rate` | pipelines (`pl`) | history / correlation | `test_targets` |
 | `pl-test-suite-duration` | pipelines (`pl`) | history / correlation | `test_targets` |
+| `pl-test-suite-continuity` | pipelines (`pl`) | history / correlation | `test_targets` |
 | `code-test-smells` | code (`code`) | external analysis (AromaDr) | `aromadr_url` |
 | `code-one-to-one-test-files` | code (`code`) | rule-based (file organization) | — |
 | `pl-mutation-test` | pipelines (`pl`) | capability / presence | `mutation_test_targets` |
@@ -468,6 +469,26 @@ The report's headline is `summary.smellCount` — every `(test, smell type)` occ
 `summary.smellCounts` gives the per-type breakdown, while `matched` lists the affected tests and
 `summary.testsWithSmells` / `summary.filesAnalyzed` describe the blast radius. Files that a provider cannot
 parse are recorded with an `error` and counted in `summary.failedFiles` instead of failing the whole run.
+
+### 12. Test-suite continuity detector
+
+`pl-test-suite-continuity` (namespace `pl`, shape `record`) is a proxy detector for the goal "the test suite is run
+continuously as part of the CI/CD pipeline". It reuses `test_targets` from `smm_config.json` and the cached pipeline
+run history (including jobs). For each configured target, it selects workflow runs matching the target `pipeline` in
+the requested window and measures the share of those runs that contain a job matching the target `job`:
+
+`runCoverage = runsWithTargetJob / matchingWorkflowRuns`.
+
+A target is continuous when at least one matching workflow run exists and `runCoverage >= minCoverage` (default
+`1`, configurable through `--min-coverage`, `min_coverage`, or `minCoverage`). Matched items are continuous targets;
+unmatched items have partial coverage or no matching runs. The summary reports `totalTargets`, `continuousTargets`,
+`nonContinuousTargets`, `targetsWithoutRuns`, `totalWorkflowRuns`, and `minCoverage`, and each item carries the
+matching run count, runs with the job, coverage, missing runs, and the `TestTargetKind` label. Continuity measures
+presence/execution, not success; failure rates and flakiness remain separate detectors.
+
+Surfaces: CLI `pipelines detect test-suite-continuity`, REST `GET /pipelines/detect?detector=test-suite-continuity`,
+MCP `smm_detect_pipelines`, and the Test Suite Continuity card in the Pipelines dashboard. All surfaces are read-only
+and reuse the existing cached pipeline history and event/date filters.
 
 `cr-test-file-review-comments` (namespace `cr`, shape `record`) answers whether reviews cover test files as well as
 production code. It classifies each review comment fetched from a pull or merge request by the repository file path

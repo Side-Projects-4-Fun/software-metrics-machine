@@ -1081,6 +1081,39 @@ export class McpMetricsReader {
     );
   }
 
+  async detectTestSuiteContinuity(
+    filters: MetricFilters & { event?: string; minCoverage?: number } = {}
+  ): Promise<Awaited<ReturnType<PipelinesDetectorService['detectTestSuiteContinuity']>>> {
+    return traceOperation(
+      'detectTestSuiteContinuity',
+      {
+        project: this.configuration.githubRepository,
+        startDate: filters.startDate,
+        endDate: filters.endDate,
+        event: filters.event,
+        minCoverage: filters.minCoverage,
+      },
+      async () => {
+        const repositories = PipelineFactory.create(
+          this.configuration,
+          createLogger(this.configuration, 'PipelinesDetectorRepository'),
+          this.timeZoneProvider
+        );
+        const service = new PipelinesDetectorService(
+          repositories.pipelineRepository,
+          this.configuration
+        );
+
+        return service.detectTestSuiteContinuity({
+          startDate: filters.startDate,
+          endDate: filters.endDate,
+          event: filters.event,
+          minCoverage: filters.minCoverage,
+        });
+      }
+    );
+  }
+
   async getTestSmells(
     filters: { language?: TestSmellLanguage; framework?: TestSmellFramework } = {}
   ): Promise<Awaited<ReturnType<TestSmellsService['getTestSmells']>>> {

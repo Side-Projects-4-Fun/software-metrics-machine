@@ -73,9 +73,15 @@ function test_pipelines_detect_help_renders_successfully() {
   assert_smm_output_contains "flaky-tests"
   assert_smm_output_contains "test-failure-rate"
   assert_smm_output_contains "test-suite-duration"
+  assert_smm_output_contains "test-suite-continuity"
 
   run_smm pipelines detect flaky-tests --help
   assert_smm_output_contains "--min-runs"
+  assert_smm_output_contains "--event"
+  assert_smm_output_contains "--output"
+
+  run_smm pipelines detect test-suite-continuity --help
+  assert_smm_output_contains "--min-coverage"
   assert_smm_output_contains "--event"
   assert_smm_output_contains "--output"
   assert_smm_success
@@ -126,6 +132,19 @@ function test_pipelines_detect_flaky_tests_labels_steps_with_target_kind() {
   unset SMM_STORE_DATA_AT
 
   assert_smm_output_contains "unit (build) / Test: 1 of 2 runs failed"
+  assert_smm_success
+}
+
+function test_pipelines_detect_test_suite_continuity_reports_continuous_target() {
+  run_seeded_pipelines_command pipelines detect test-suite-continuity --output json
+
+  assert_smm_output_contains '"detectorId": "pl-test-suite-continuity"'
+  assert_smm_output_contains '"matchedCount": 1'
+  assert_smm_output_contains '"matchPercent": 100'
+  assert_smm_output_contains '"kind": "unit"'
+  assert_smm_output_contains '"runsWithJob": 2'
+  assert_smm_output_contains '"isContinuous": true'
+  assert_smm_output_contains '"continuousTargets": 1'
   assert_smm_success
 }
 

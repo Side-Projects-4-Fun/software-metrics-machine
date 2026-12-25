@@ -129,6 +129,44 @@ export interface TestSuiteDuration {
   latestCompletedAt?: string;
 }
 
+export interface TestSuiteContinuityTarget {
+  workflowPath: string;
+  jobName: string;
+  kind?: TestTargetKind;
+  runs: number;
+  runsWithJob: number;
+  runCoverage: number;
+  missingRuns: number;
+  hasRuns: boolean;
+  isContinuous: boolean;
+}
+
+export interface TestSuiteContinuityDetectionReport {
+  detectorId: string;
+  namespace: string;
+  total: number;
+  matchedCount: number;
+  unmatchedCount: number;
+  matchRate: number;
+  matchPercent: number;
+  matched: Array<{
+    item: TestSuiteContinuityTarget;
+    evidence: {
+      description: string;
+      details?: Record<string, unknown>;
+    };
+  }>;
+  unmatched: TestSuiteContinuityTarget[];
+  summary?: {
+    totalTargets: number;
+    continuousTargets: number;
+    nonContinuousTargets: number;
+    targetsWithoutRuns: number;
+    totalWorkflowRuns: number;
+    minCoverage: number;
+  };
+}
+
 export interface TestSuiteDurationDetectionReport {
   detectorId: string;
   namespace: string;

@@ -517,6 +517,39 @@ smm pipelines detect test-suite-duration --start-date 2026-01-01 --end-date 2026
 
 :::
 
+### Test suite continuity
+
+Shows whether the configured `test_targets` jobs actually run in every matching CI/CD pipeline run, using `test_targets`
+from `smm_config.json` as a proxy for continuous test execution. A target is continuous when its job appears in at
+least `min-coverage` of the matching workflow runs in the selected window (default `1` means every run). Targets with
+no matching workflow runs in the window are reported as non-continuous and counted separately.
+
+:::tabs key:cli
+== Dashboard
+
+The **Test Suite Continuity** card in the Pipelines tab shows configured targets, continuous targets, continuity share,
+targets without runs, the minimum coverage threshold, and per-target run coverage.
+
+== CLI
+
+```bash
+smm pipelines detect test-suite-continuity --start-date 2026-01-01 --end-date 2026-01-31
+```
+
+| Option       | Description                                                   | Example                 |
+|--------------|---------------------------------------------------------------|-------------------------|
+| Start date   | Only runs created after this date.                            | `--start-date=2026-01-01` |
+| End date     | Only runs created before this date.                           | `--end-date=2026-01-31`   |
+| Event        | Only runs triggered by these comma-separated events.          | `--event=push,pull_request` |
+| Min coverage | Minimum run coverage (0 to 1) for a target to be continuous (default: 1). | `--min-coverage=0.8` |
+| Output       | Output format (`text` or `json`).                             | `--output=json`           |
+
+:::
+
+The REST API uses `GET /pipelines/detect?detector=test-suite-continuity` with `start_date`, `end_date`, `timezone`,
+`event`, and `min_coverage`; MCP uses `smm_detect_pipelines` with `detector: "test-suite-continuity"` and the same
+filters. Use the event filter to scope continuity to the relevant CI triggers (for example `push,pull_request`).
+
 ## Deployment Frequency
 
 Calculates deployment frequency, a key DORA metric that measures how often code is successfully deployed to production.

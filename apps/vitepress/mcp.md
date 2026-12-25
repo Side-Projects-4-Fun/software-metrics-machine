@@ -177,7 +177,7 @@ The MCP server exposes these tools:
 | `smm_evaluate_code`                         | Evaluates code health signals (churn, coupling, ownership, complexity, collaboration) and produces severity-graded recommendations.                           |
 | `smm_evaluate_quality`                      | Evaluates SonarQube quality signals (ratings, complexity, coverage, duplication) and produces severity-graded recommendations.                                |
 | `smm_evaluate_architecture`                 | Evaluates architecture health signals (container count, dependency concentration, orphan nodes, confidence) and produces severity-graded recommendations.     |
-| `smm_detect_pipelines`                     | Runs read-only pipeline detectors (flaky-tests, test-failure-rate, test-suite-duration) over the configured `test_targets`.                                  |
+| `smm_detect_pipelines`                     | Runs read-only pipeline detectors (flaky-tests, test-failure-rate, test-suite-duration, test-suite-continuity) over the configured `test_targets`.            |
 | `smm_detect_issues`                        | Runs read-only issue detectors (bdd-style, author-proportion, spike-proportion, commit-ticket-linkage) over the configured issue tracker.                     |
 | `smm_detect_change_requests`               | Runs read-only change request detectors (test-file-review-comments) over cached pull or merge requests.                                                     |
 | `smm_detect_code`                          | Runs read-only code detectors: test-smells over the persisted AromaDr analysis, and one-to-one-test-files over the local repository file layout.              |
@@ -409,6 +409,14 @@ are returned.
 
 `name` is required and can be either a saved filter name or id. Returns the full filter entry including section,
 filters, and repository, or `null` if not found.
+
+### Pipeline detector filters
+
+`smm_detect_pipelines` accepts `detector` (`flaky-tests` by default, `test-failure-rate`, `test-suite-duration`, or
+`test-suite-continuity`) plus optional `startDate`, `endDate`, `timezone`, `event`, `minRuns`, `minFailureRate`, and
+`minCoverage` filters. `test-suite-continuity` checks whether each configured `test_targets` job appears in matching
+workflow runs and marks it continuous when coverage meets `minCoverage` (default `1`). It returns the detector report
+with `matched`, `unmatched`, and `summary`.
 
 ### Code detector filters
 

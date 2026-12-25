@@ -23,9 +23,11 @@ import PipelineEvaluationCard from '@/components/charts/pipeline/PipelineEvaluat
 import FlakyTestsCard from '@/components/charts/pipeline/FlakyTestsCard';
 import TestFailureRateCard from '@/components/charts/pipeline/TestFailureRateCard';
 import TestSuiteDurationCard from '@/components/charts/pipeline/TestSuiteDurationCard';
+import TestSuiteContinuityCard from '@/components/charts/pipeline/TestSuiteContinuityCard';
 import type {
   FlakyTestDetectionReport,
   TestFailureRateDetectionReport,
+  TestSuiteContinuityDetectionReport,
   TestSuiteDurationDetectionReport,
 } from '@/lib/metrics/test-detectors';
 import { toOutlierRows } from '@/components/charts/outliers-utils';
@@ -80,6 +82,7 @@ export default async function PipelinesPage({
   let flakyDetection: FlakyTestDetectionReport | null = null;
   let testFailureRate: TestFailureRateDetectionReport | null = null;
   let testSuiteDuration: TestSuiteDurationDetectionReport | null = null;
+  let testSuiteContinuity: TestSuiteContinuityDetectionReport | null = null;
   let detailViewError: string | null = null;
 
   const isSingleJobSelected = filters.jobSelector && filters.jobSelector.length === 1;
@@ -87,19 +90,27 @@ export default async function PipelinesPage({
   const apiParams = buildPipelineApiParams(filters);
 
   try {
-    const [dashboardData, evalData, flakyData, failureRateData, suiteDurationData] =
-      await Promise.all([
-        pipelineAPI.dashboard(apiParams),
-        pipelineAPI.evaluate(apiParams),
-        pipelineAPI.detectFlakyTests(apiParams).catch(() => null),
-        pipelineAPI.detectTestFailureRate(apiParams).catch(() => null),
-        pipelineAPI.detectTestSuiteDuration(apiParams).catch(() => null),
-      ]);
+    const [
+      dashboardData,
+      evalData,
+      flakyData,
+      failureRateData,
+      suiteDurationData,
+      suiteContinuityData,
+    ] = await Promise.all([
+      pipelineAPI.dashboard(apiParams),
+      pipelineAPI.evaluate(apiParams),
+      pipelineAPI.detectFlakyTests(apiParams).catch(() => null),
+      pipelineAPI.detectTestFailureRate(apiParams).catch(() => null),
+      pipelineAPI.detectTestSuiteDuration(apiParams).catch(() => null),
+      pipelineAPI.detectTestSuiteContinuity(apiParams).catch(() => null),
+    ]);
 
     evaluation = evalData;
     flakyDetection = flakyData;
     testFailureRate = failureRateData;
     testSuiteDuration = suiteDurationData;
+    testSuiteContinuity = suiteContinuityData;
 
     const data = dashboardData;
 
@@ -128,7 +139,9 @@ export default async function PipelinesPage({
     const runsByDayMap: Map<string, number> = Array.isArray(data.runs_by)
       ? data.runs_by.reduce((acc, item) => {
           const day = item.period || '';
-          if (!day) {return acc;}
+          if (!day) {
+            return acc;
+          }
           acc.set(day, (acc.get(day) || 0) + Number(item.runs || 0));
           return acc;
         }, new Map<string, number>())
@@ -224,18 +237,14 @@ export default async function PipelinesPage({
       ...durationData.flatMap((item) =>
         toOutlierRows(`Run duration: ${item.workflow}`, item.outliers)
       ),
-      ...avgTimeData.flatMap((item) =>
-        toOutlierRows(`Job time: ${item.job_name}`, item.outliers)
-      ),
+      ...avgTimeData.flatMap((item) => toOutlierRows(`Job time: ${item.job_name}`, item.outliers)),
       ...avgTimeByDayData.flatMap((item) =>
         toOutlierRows(`Job time by day: ${item.day}`, item.outliers)
       ),
       ...jobsSummaryData.flatMap((item) =>
         toOutlierRows(`Job summary duration: ${item.job_name}`, item.outliers)
       ),
-      ...jobStepsTime.flatMap((item) =>
-        toOutlierRows(`Step time: ${item.name}`, item.outliers)
-      ),
+      ...jobStepsTime.flatMap((item) => toOutlierRows(`Step time: ${item.name}`, item.outliers)),
       ...(Array.isArray(jobStepsByDayRaw)
         ? jobStepsByDayRaw.flatMap((item) =>
             item.steps.flatMap((step) =>
@@ -256,20 +265,21 @@ export default async function PipelinesPage({
     jobsRerunsByDay = [];
     jobStepsTime = [];
     jobStepsTimeByDay = [];
+    testSuiteContinuity = null;
     detailViewError = 'Failed to load pipeline detail data.';
   }
 
   return (
     <div className="space-y-6">
-      {evaluation ? (
-        <PipelineEvaluationCard data={evaluation} method={filters.method} />
-      ) : null}
+      {evaluation ? <PipelineEvaluationCard data={evaluation} method={filters.method} /> : null}
 
       {flakyDetection ? <FlakyTestsCard data={flakyDetection} /> : null}
 
       {testFailureRate ? <TestFailureRateCard data={testFailureRate} /> : null}
 
       {testSuiteDuration ? <TestSuiteDurationCard data={testSuiteDuration} /> : null}
+
+      {testSuiteContinuity ? <TestSuiteContinuityCard data={testSuiteContinuity} /> : null}
 
       <OutliersCard rows={outliers} />
 
@@ -287,11 +297,7 @@ export default async function PipelinesPage({
               runsByDay={runsByDay}
               jobsDurationByWorkflow={jobsDurationByWorkflow}
             />
-            <JobsTimeCard
-              data={jobsAvgTime}
-              dataByDay={jobsAvgTimeByDay}
-              apiParams={apiParams}
-            />
+            <JobsTimeCard data={jobsAvgTime} dataByDay={jobsAvgTimeByDay} apiParams={apiParams} />
           </div>
 
           <JobsRerunCard data={jobsSummary} dataByDay={jobsRerunsByDay} />

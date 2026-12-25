@@ -54,4 +54,16 @@ describe('pipelineAPI.detectFlakyTests', () => {
       min_runs: 1,
     });
   });
+
+  it('calls the detect endpoint with the test-suite-continuity detector', async () => {
+    mockFetchAPI.mockResolvedValue({ total: 0 });
+
+    await pipelineAPI.detectTestSuiteContinuity({ min_coverage: 0.5, event: 'push' });
+
+    expect(mockFetchAPI).toHaveBeenCalledWith('/pipelines/detect', {
+      detector: 'test-suite-continuity',
+      min_coverage: 0.5,
+      event: 'push',
+    });
+  });
 });

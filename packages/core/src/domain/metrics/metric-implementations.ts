@@ -135,6 +135,10 @@ export const METRIC_IMPLEMENTATIONS = {
     service: 'PipelinesDetectorService',
     method: 'detectTestSuiteDuration',
   },
+  'pl-test-suite-continuity': {
+    service: 'PipelinesDetectorService',
+    method: 'detectTestSuiteContinuity',
+  },
 
   'code-big-o': { service: 'BigOService', method: 'listFiles' },
   'code-summary': { service: 'PairingService', method: 'getPairingIndex' },

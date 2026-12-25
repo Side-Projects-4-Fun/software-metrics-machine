@@ -12,6 +12,7 @@ describe('parseDetectPipelinesArguments', () => {
       event: 'push,pull_request',
       minRuns: 3,
       minFailureRate: 0.25,
+      minCoverage: 0.75,
     });
 
     expect(parsed.project).toBe('owner/repo');
@@ -22,6 +23,7 @@ describe('parseDetectPipelinesArguments', () => {
     expect(parsed.event).toBe('push,pull_request');
     expect(parsed.minRuns).toBe(3);
     expect(parsed.minFailureRate).toBe(0.25);
+    expect(parsed.minCoverage).toBe(0.75);
   });
 
   it('ignores a non-numeric minRuns', () => {
@@ -47,13 +49,19 @@ describe('buildDetectPipelinesInputSchema', () => {
         timezone: { type: 'string' },
         detector: {
           type: 'string',
-          enum: ['flaky-tests', 'test-failure-rate', 'test-suite-duration'],
+          enum: [
+            'flaky-tests',
+            'test-failure-rate',
+            'test-suite-duration',
+            'test-suite-continuity',
+          ],
         },
         startDate: { type: 'string' },
         endDate: { type: 'string' },
         event: { type: 'string' },
         minRuns: { type: 'number' },
         minFailureRate: { type: 'number' },
+        minCoverage: { type: 'number' },
       },
     });
   });

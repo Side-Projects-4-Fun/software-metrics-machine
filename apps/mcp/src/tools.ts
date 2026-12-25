@@ -481,7 +481,7 @@ export const tools: RegisteredTool[] = [
   {
     name: 'smm_detect_pipelines',
     description:
-      'Run read-only pipeline detectors over the configured test_targets jobs: flaky-tests (oscillating steps), test-failure-rate (failing steps with their failure rate), and test-suite-duration (job execution time per suite).',
+      'Run read-only pipeline detectors over the configured test_targets jobs: flaky-tests (oscillating steps), test-failure-rate (failing steps with their failure rate), test-suite-duration (job execution time per suite), and test-suite-continuity (whether test jobs run in every matching pipeline run).',
     inputSchema: buildDetectPipelinesInputSchema('Pipeline detector filters.'),
     async handler(argumentsValue: unknown): Promise<McpToolResult> {
       const parsed = parseDetectPipelinesArguments(argumentsValue);
@@ -494,7 +494,7 @@ export const tools: RegisteredTool[] = [
 
       if (!detectorId) {
         throw new Error(
-          `Unknown detector "${requestedDetector}". Supported: flaky-tests, test-failure-rate, test-suite-duration.`
+          `Unknown detector "${requestedDetector}". Supported: flaky-tests, test-failure-rate, test-suite-duration, test-suite-continuity.`
         );
       }
 
@@ -527,9 +527,18 @@ export const tools: RegisteredTool[] = [
               minRuns: parsed.minRuns,
             })
           );
+        case 'pl-test-suite-continuity':
+          return asToolResult(
+            await reader.detectTestSuiteContinuity({
+              startDate: parsed.startDate,
+              endDate: parsed.endDate,
+              event: parsed.event,
+              minCoverage: parsed.minCoverage,
+            })
+          );
         default:
           throw new Error(
-            `Detector "${requestedDetector}" is not a pipeline detector. Supported: flaky-tests, test-failure-rate, test-suite-duration.`
+            `Detector "${requestedDetector}" is not a pipeline detector. Supported: flaky-tests, test-failure-rate, test-suite-duration, test-suite-continuity.`
           );
       }
     },
