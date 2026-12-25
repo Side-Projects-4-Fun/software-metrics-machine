@@ -73,7 +73,7 @@ export class ComplexityMetric extends SonarMetricBase {
     return {
       operator: 'lt',
       value: 1000,
-      description: 'Keep total complexity below an agreed threshold.',
+      description: 'SMM convention: keep total complexity below an agreed threshold.',
     };
   }
 }
@@ -100,7 +100,7 @@ export class DuplicationMetric extends SonarMetricBase {
     return {
       operator: 'lt',
       value: 5,
-      description: 'Duplicated lines density below five percent.',
+      description: 'SMM convention: duplicated lines density below five percent.',
     };
   }
 }
@@ -127,7 +127,7 @@ export class CoverageMetric extends SonarMetricBase {
     return {
       operator: 'gte',
       value: 80,
-      description: 'Coverage at or above eighty percent.',
+      description: 'SMM convention adapted from Sonar way: coverage at or above eighty percent.',
     };
   }
 }

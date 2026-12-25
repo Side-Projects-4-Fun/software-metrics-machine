@@ -65,7 +65,7 @@ export class ReviewTimeMetric extends BaseMetric {
     return {
       operator: 'lt',
       value: 1,
-      description: 'Average review time below one day.',
+      description: 'SMM convention: average review time below one day.',
     };
   }
 }
@@ -101,7 +101,7 @@ export class ReviewParticipationMetric extends BaseMetric {
     return {
       operator: 'gte',
       value: 3,
-      description: 'At least three active reviewers in the selected window.',
+      description: 'SMM convention: at least three active reviewers in the selected window.',
     };
   }
 }
@@ -135,7 +135,7 @@ export class PairProgrammingMetric extends BaseMetric {
     return {
       operator: 'gte',
       value: 30,
-      description: 'Pairing index at or above thirty percent.',
+      description: 'SMM convention: pairing index at or above thirty percent.',
     };
   }
 }
@@ -188,7 +188,7 @@ export class KnowledgeDistributionMetric extends BaseMetric {
     return {
       operator: 'gte',
       value: 60,
-      description: 'Knowledge distribution score at or above sixty percent.',
+      description: 'SMM convention: knowledge distribution score at or above sixty percent.',
     };
   }
 }

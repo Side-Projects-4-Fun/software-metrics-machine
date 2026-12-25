@@ -140,8 +140,9 @@ catalogued metric that carries a documented target and groups it by catalog name
 Source Code, SonarQube, Architecture, Issues, and Engineering Health.
 
 Each card shows the stable metric id, the target, the description, how the metric is computed (the evidence it
-reads, the formula applied, and the math notation), and the academic papers, industry reports, and books behind
-it. Sources are collapsed by default and expanded on demand; printing expands them automatically.
+reads, the formula applied, and the math notation), and the definitions, papers, industry reports, and books that
+inform the metric or target. Targets labelled **SMM convention** are project defaults rather than published
+benchmarks. Sources are collapsed by default and expanded on demand; printing expands them automatically.
 
 Dashboard cards use the same catalog entries for their info popover, so targets, computation details, and
 references stay aligned with the CLI, the MCP server, and the REST API. See

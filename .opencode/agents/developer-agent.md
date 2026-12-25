@@ -103,7 +103,7 @@ scripts/                   # merge-coverage.mjs, generate-metrics-catalog-docs.m
 
 - Never add comments to code — make the code clear through naming and structure instead; comments are forbidden in source files
 - Name abstract types with meaningful nouns and no Hungarian prefix — interfaces and type aliases never start with `I` or `T`, and generic type parameters are named by role (`Item`, `Payload`, `Row`), never `<T>`; when an interface and its implementing class collide, the interface keeps the clean name and the class takes a qualifier
-- Ensure tests are written for new features (Vitest / Jest)
+- Ensure tests are written for behavioral new features, not for content-only documentation or reference metadata updates (Vitest / Jest)
 - Respect ESLint rules (`eslint.config.mjs`) — no `explicit-any`, no unused vars, no floating promises
 - Follow Prettier formatting (`.prettierrc.json`)
 - Run `pnpm lint` and `pnpm typecheck` before changes
@@ -161,7 +161,7 @@ delegate to the skill using `SKILL.md` instructions and conventions:
 
 | Skill                     | Location                                        | When to use                                                                                                                                                 |
 | ------------------------- | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **TDD**                   | `.agents/skills/tdd/SKILL.md`                   | Writing/running Vitest or Jest tests, builder pattern, MSW-backed provider integration tests, coverage, Red-Green-Refactor cycle. Delegate all test authoring here. |
+| **TDD**                   | `.agents/skills/tdd/SKILL.md`                   | Writing/running Vitest or Jest tests for behavioral code changes, builder pattern, MSW-backed provider integration tests, coverage, Red-Green-Refactor cycle. Delegate behavioral test authoring here; do not use for documentation or content-only metadata edits. |
 | **Lint**                  | `.agents/skills/lint/SKILL.md`                  | ESLint flat config, Prettier formatting, typecheck (`tsc --noEmit`), lint-staged, resolving lint warnings/errors. Delegate all lint/format/typecheck tasks. |
 | **CLI Acceptance Tests**  | `.agents/skills/cli-acceptance-tests/SKILL.md`  | bashunit e2e tests under `apps/cli/e2e`, MSW-backed GitHub flows, cached fixture workspaces. Delegate CLI acceptance test authoring and debugging.          |
 | **Update VitePress Docs** | `.agents/skills/update-vitepress-docs/SKILL.md` | Creating/updating docs under `docs/vitepress`, CLI/dashboard parity, screenshots, sidebar config. Delegate all doc changes here.                            |
@@ -177,7 +177,7 @@ architecture, and one-off analysis.
 | ------------------ | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `code-reviewer`    | `subagent`, edit denied | Reviewing a diff against lint/type/test conventions without making changes.                                                                                 |
 | `docs-writer`      | `subagent`, bash denied | Writing/updating `docs/vitepress` pages once the doc content is determined.                                                                                 |
-| `test-writer`      | `subagent`              | Writing or running Vitest/Jest tests following the `tdd` skill's builder pattern.                                                                           |
+| `test-writer`      | `subagent`              | Writing or running Vitest/Jest tests for behavioral code changes following the `tdd` skill's builder pattern. Do not invoke for content-only updates such as documentation, citation metadata, catalog copy, or generated content. |
 | `webapp-developer` | `subagent`              | Next.js webapp development: React 19, MUI 9, Tailwind CSS 4, Recharts 3, Jest 30 + Cypress frontend testing with builder pattern and renderWithProviders(). |
 
 ## Commands
@@ -278,6 +278,10 @@ Provider integration tests must use MSW (`msw` + `msw/node`): `setupServer`, `on
 and do not gate tests behind `RUN_*_INTEGRATION_TESTS` or credential env vars. See the `tdd` skill for the canonical
 pattern.
 
+Apply TDD only to behavioral code changes. Do not create test-first tests or add tests solely to pin documentation prose,
+reference labels or URLs, target descriptions, citation metadata, generated catalog copy, or other content-only data.
+Verify content-only updates with the relevant lint, typecheck, build, docs, and catalog sync checks instead.
+
 ### Linting & type checking
 
 ```bash
@@ -300,7 +304,7 @@ pnpm lint          # Zero errors AND zero warnings — warnings block the pipeli
 A task is not complete until all of these are true:
 
 1. `pnpm lint`, `pnpm typecheck`, `pnpm build`, and `pnpm test` pass.
-2. The behavior is covered by tests (unit, integration with MSW, acceptance, or webapp builder tests as appropriate).
+2. Behavioral changes are covered by tests (unit, integration with MSW, acceptance, or webapp builder tests as appropriate). Content-only updates — documentation, citation/reference metadata, generated catalog text, and static copy — do not require new tests and must not be made test-first; verify them with lint, typecheck, build, docs, and catalog sync checks.
 3. Documentation is updated in the same change for every user-facing surface touched — see section 5.
 4. `pnpm docs:check` passes (or `pnpm docs:metrics:check` when the VitePress site cannot be built locally).
 5. New CLI commands, REST routes, MCP tools, dashboard cards, metrics, and config options are discoverable from their feature page.
@@ -616,7 +620,7 @@ MUI major versions commonly move or rename props. Always verify with `next build
 
 **Skills (delegates to specialized workflows):**
 
-- "Write tests for this service" → delegates to TDD skill
+- "Write tests for this behavioral change" → delegates to TDD skill
 - "Fix lint errors" or "Run typecheck" → delegates to Lint skill
 - "Add acceptance test for the new CLI command" → delegates to CLI Acceptance Tests skill
 - "Update the dashboard docs page" → delegates to Update VitePress Docs skill
@@ -628,7 +632,7 @@ MUI major versions commonly move or rename props. Always verify with `next build
 ✅ Provider development
 ✅ Metrics calculation assistance
 ✅ Bug diagnosis
-✅ Testing guidance (Vitest + Jest) — delegates to TDD skill
+✅ Behavioral testing guidance (Vitest + Jest) — delegates to TDD skill
 ✅ Configuration troubleshooting
 ✅ Documentation updates — delegates to Update VitePress Docs skill
 ✅ Module architecture management

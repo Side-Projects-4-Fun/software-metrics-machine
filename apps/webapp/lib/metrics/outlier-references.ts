@@ -16,12 +16,12 @@ export const OUTLIER_REFERENCE: {
     },
     {
       label: 'Rahman & Devanbu (2013) — How, and Why, Process Metrics Are Better (ICSE)',
-      url: 'https://scholar.google.com/scholar?q=How+and+Why+Process+Metrics+Are+Better+Rahman+Devanbu+ICSE+2013',
+      url: 'https://doi.org/10.1109/ICSE.2013.6606589',
     },
     {
       label:
         'Nagappan & Ball (2005) — Use of Relative Code Churn Measures to Predict System Defect Density (ICSE)',
-      url: 'https://doi.org/10.1145/1062455.1062570',
+      url: 'https://doi.org/10.1145/1062455.1062514',
     },
   ],
 };

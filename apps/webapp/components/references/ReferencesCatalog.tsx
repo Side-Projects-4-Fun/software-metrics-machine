@@ -598,9 +598,10 @@ export default function ReferencesCatalog({
           References &amp; Sources
         </Typography>
         <Typography variant="body1" color="text.secondary" sx={{ lineHeight: 1.6 }}>
-          Academic papers, industry reports and books behind every catalogued metric target. Each
-          metric id is owned by the core metric catalog; this page reads that catalog from the REST
-          API, so it stays in sync with the CLI, the MCP server and the dashboard.
+          Metric definitions, concept sources, and target evidence. Targets labelled SMM convention
+          are project defaults, not published benchmarks; each metric id is owned by the core metric
+          catalog and read from the REST API so the CLI, MCP server, dashboard, and references
+          remain aligned.
         </Typography>
         {error ? (
           <Typography variant="body2" color="error" sx={{ mt: 2 }}>
@@ -643,7 +644,7 @@ export default function ReferencesCatalog({
               id="references-documented-panel"
               testId="references-documented-panel"
               title="Documented metrics"
-              description={`${documented.length} metric${documented.length === 1 ? '' : 's'} with at least one published source or target. Select one to jump to its card.`}
+              description={`${documented.length} metric${documented.length === 1 ? '' : 's'} with at least one documented source or target. Select one to jump to its card.`}
             >
               <MetricIndexList groups={groups} showStatus={false} />
             </SummaryPanelBox>
@@ -685,7 +686,7 @@ export default function ReferencesCatalog({
               id="references-catalogued-panel"
               testId="references-catalogued-panel"
               title="Catalogued metrics"
-              description={`All ${entries.length} metrics known to the core catalog. Metrics marked "no source" do not have a published reference yet.`}
+              description={`All ${entries.length} metrics known to the core catalog. Metrics marked "no source" do not have a documented reference yet.`}
             >
               <MetricIndexList groups={allGroups} showStatus />
             </SummaryPanelBox>
@@ -701,7 +702,7 @@ export default function ReferencesCatalog({
 
       {documented.length === 0 && !error ? (
         <Typography variant="body2" color="text.secondary">
-          No catalogued metric carries a published reference yet.
+          No catalogued metric carries a documented reference yet.
         </Typography>
       ) : null}
     </div>

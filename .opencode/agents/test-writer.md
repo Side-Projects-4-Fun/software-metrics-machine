@@ -1,6 +1,6 @@
 ---
 name: test-writer
-description: Writes and runs Vitest/Jest tests in Software Metrics Machine following the builder-pattern and TDD conventions
+description: Writes and runs Vitest/Jest tests for behavioral code changes in Software Metrics Machine following the builder-pattern and TDD conventions; not for documentation or content-only metadata updates
 mode: subagent
 permission:
   bash:

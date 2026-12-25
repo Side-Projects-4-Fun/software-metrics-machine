@@ -14,6 +14,8 @@ Use this skill for documentation changes under `docs/vitepress`. The docs should
 
 Keep pages practical and user-facing. Prefer concrete workflows, exact commands, stable screenshots, and short explanations over broad marketing copy.
 
+Documentation edits are content-only changes. Do not use TDD or add Vitest/Jest tests to pin prose, screenshots, citation metadata, or page copy. Update the content directly and validate it with source inspection plus the docs build/checks.
+
 ## Documentation Map
 
 - `docs/vitepress/features/*.md`: dashboard feature pages and metric pages. These usually need CLI/dashboard parity.

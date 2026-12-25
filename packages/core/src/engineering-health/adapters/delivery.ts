@@ -112,7 +112,7 @@ export class DeploymentFrequencyMetric extends TargetScopedDeliveryMetric {
     return {
       operator: 'gte',
       value: 1,
-      description: 'At least one successful deployment per selected period.',
+      description: 'SMM convention: at least one successful deployment per selected period.',
     };
   }
 }
@@ -163,7 +163,7 @@ export class LeadTimeMetric extends TargetScopedDeliveryMetric {
     return {
       operator: 'lt',
       value: 1440,
-      description: 'Lead time below one day.',
+      description: 'DORA 2023 elite: lead time below one day.',
     };
   }
 }
@@ -199,7 +199,7 @@ export class PipelineDurationMetric extends TargetScopedDeliveryMetric {
     return {
       operator: 'lt',
       value: 10,
-      description: 'Average pipeline duration below ten minutes.',
+      description: 'SMM convention: average pipeline duration below ten minutes.',
     };
   }
 }
@@ -236,7 +236,7 @@ export class FailureRateMetric extends TargetScopedDeliveryMetric {
     return {
       operator: 'lt',
       value: 15,
-      description: 'Change failure rate below 15 percent.',
+      description: 'SMM convention: pipeline failure rate below 15 percent.',
     };
   }
 }

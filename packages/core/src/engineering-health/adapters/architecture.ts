@@ -68,7 +68,7 @@ export class CouplingMetric extends BaseMetric {
     return {
       operator: 'lt',
       value: 10,
-      description: 'Average coupling degree below ten.',
+      description: 'SMM convention: average coupling degree below ten.',
     };
   }
 }
@@ -118,7 +118,7 @@ export class OwnershipMetric extends BaseMetric {
     return {
       operator: 'lt',
       value: 40,
-      description: 'No single contributor should dominate architectural ownership.',
+      description: 'SMM convention: no single contributor should dominate architectural ownership.',
     };
   }
 }
@@ -152,7 +152,8 @@ export class ComponentsMetric extends BaseMetric {
     return {
       operator: 'custom',
       value: 'context-dependent',
-      description: 'Track component count trend over time instead of a fixed threshold.',
+      description:
+        'SMM convention: track component count trend over time instead of a fixed threshold.',
     };
   }
 }

@@ -13,7 +13,7 @@ Check the diff against these rules:
 - Tests use builders (never inline mock objects), avoid loops/conditionals inside test bodies, and use `renderWithProviders()` / `userEvent` for webapp tests.
 - Provider integration tests use MSW (`msw/node`) with `onUnhandledRequest: 'error'`; no real external calls, network access, or `RUN_*_INTEGRATION_TESTS` gates.
 - Renames are atomic across layers (no deprecated aliases or compatibility shims).
-- Regressions have a test that reproduces the failure before the fix.
+- Behavioral regressions have a test that reproduces the failure before the fix; content-only documentation, citation, and catalog copy updates do not require new tests
 - Documentation is part of the definition of done: every new or changed user-facing surface (CLI command, REST route, MCP tool, dashboard card, metric, configuration option) updates its `docs/vitepress/features/` page in the same diff, structural changes update `docs/architecture/`, and `pnpm docs:check` passes. Flag missing documentation as a blocking finding.
 
 Run `pnpm lint` and `pnpm typecheck` to confirm the gate is clean, then summarize findings as a short list of pass/fail items with file references. Do not attempt to fix issues yourself — report them back for the primary agent or user to address.

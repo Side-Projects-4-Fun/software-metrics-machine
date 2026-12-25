@@ -141,7 +141,8 @@ The root `tsup.config.ts` bundles the published launcher: `dist/index.cjs` (CLI)
 - Use `pnpm --filter <name>` for targeted commands, and the pnpm catalog (`pnpm-workspace.yaml`) for dependency versions
 - Keep package families on one major in the catalog — `vitest` and `@vitest/coverage-v8` must both be `^5.1.0`; a mismatch pulls a duplicate Vitest toolchain into the lockfile
 - Prefix unused vars with `_`; if `eslint-config-next` ignores `argsIgnorePattern`, use `void paramName;` instead
-- Write tests first for new features and bug fixes (TDD); a regression fix always starts with a failing test that reproduces it
+- Write tests first for behavioral changes — new features and bug fixes that alter executable behavior; a behavioral regression fix starts with a failing test that reproduces it
+- Do not use test-first/TDD for content-only updates such as documentation, metric-reference labels, URLs or target descriptions, catalog copy, generated artifacts, or static configuration values; verify them with the existing lint, typecheck, build, docs, and catalog checks instead of adding tests that pin content
 - Integration tests that exercise a provider HTTP API MUST use MSW (`msw` + `msw/node`) with `server.listen({ onUnhandledRequest: 'error' })`; declare the exact JSON response per test with `server.use(http.get(...))`
 - Run the mandatory build verification after any change: `pnpm lint && pnpm typecheck && pnpm build && pnpm test`
 - All functions require explicit return types — derive from the called service (`Awaited<ReturnType<PipelinesService['getMetrics']>>`) rather than `unknown`, `any`, or `void`
@@ -162,6 +163,7 @@ The root `tsup.config.ts` bundles the published launcher: `dist/index.cjs` (CLI)
 - Add runtime dependencies without using the pnpm catalog
 - Add or restore a `MetricsOrchestrator` abstraction
 - Add write paths in REST controllers, webapp code, or MCP tools without an explicit architecture discussion
+- Write test-first tests or add tests solely to lock documentation prose, citation metadata, links, static catalog copy, generated content, or other content-only data — test behavior, not content snapshots
 - Disable or weaken ESLint rules (`eslint-disable`, config changes) — fix the underlying issue instead
 - Use `unknown` as a return type when the real type is knowable; use `as unknown`/`as never` casts to bypass TypeScript
 - Use loops, conditionals, filters, or maps inside test bodies — tests must be explicit and self-contained

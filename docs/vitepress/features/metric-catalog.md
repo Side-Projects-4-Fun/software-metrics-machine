@@ -70,14 +70,16 @@ MCP tool:     smm_list_metrics
 ## Where to see it in the dashboard
 
 Open **References & Sources** (`/references`, via the **References** button on the home page). The page reads
-`GET /metrics` and shows every catalogued metric that carries a documented target, grouped by namespace. Each card
-shows the stable id, the target, the description, and the external papers, reports, and books behind it.
+`GET /metrics` and shows every catalogued metric that carries a documented target or source, grouped by namespace.
+Each card shows the stable id, the target, the description, and the definitions, papers, reports, and books that inform
+the metric or target. Targets labelled **SMM convention** are project defaults rather than published benchmarks;
+Sonar way and DORA labels identify adapted or published thresholds and their scope.
 
 The summary chips at the top of the page are clickable and reveal what they count:
 
-- **Documented metrics** — every metric that has a published target or source, linked to its card.
+- **Documented metrics** — every metric that has a documented target or source, linked to its card.
 - **Sources** — the consolidated source index with the metrics that cite each work.
-- **Catalogued metrics** — the full catalog, flagging entries that have no published reference yet.
+- **Catalogued metrics** — the full catalog, flagging entries that have no documented reference yet.
 
 Dashboard cards use the same catalog entries for their info popover, so a target or source is defined once in
 `packages/core/src/domain/metrics/`.
@@ -86,8 +88,9 @@ Dashboard cards use the same catalog entries for their info popover, so a target
 
 - Ids are public API. Renaming one is a breaking change; mark the entry `deprecated` and point `replacedBy` at its
   successor instead.
-- Published targets and sources live in `metric-references.ts`, keyed by `CatalogMetricId`, so evidence cannot
-  reference an unknown metric id.
+- Targets and sources live in `metric-references.ts`, keyed by `CatalogMetricId`, so evidence cannot
+  reference an unknown metric id. A target ending in **SMM convention** or **SMM heuristic** is a project default, not a
+  published benchmark; adapted and published targets name their source and scope.
 - Every entry defines `computation.evidence` (the records and fields identified as input),
   `computation.formula` (how that input becomes the reported value), and `computation.notation` (the compact
   mathematical form). All three are exposed by the CLI, REST API, MCP server, dashboard cards, and the

@@ -1,6 +1,6 @@
 ---
 name: test-writer
-description: Writes and runs SMM Vitest and Jest tests using the builder-pattern and TDD conventions
+description: Writes and runs SMM Vitest and Jest tests for behavioral code changes using the builder-pattern and TDD conventions; not for documentation or content-only metadata updates
 tools: ['search', 'read', 'edit', 'execute']
 ---
 

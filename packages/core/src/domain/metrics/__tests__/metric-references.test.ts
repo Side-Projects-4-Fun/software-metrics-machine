@@ -18,7 +18,7 @@ describe('metric references', () => {
     expect(entry?.target).toEqual({
       operator: 'lt',
       value: 1,
-      description: '< 1 day',
+      description: '< 1 day (SMM convention)',
     });
     expect(entry?.sources).toHaveLength(2);
     expect(entry?.sources?.[0].label).toContain('Accelerate');
@@ -28,7 +28,7 @@ describe('metric references', () => {
     const entry = findEntry('cr-summary');
     const urls = entry?.sources?.map((source) => source.url) ?? [];
 
-    expect(entry?.target?.description).toBe('High merge rate');
+    expect(entry?.target?.description).toBe('High merge rate (SMM convention)');
     expect(urls).toHaveLength(4);
     expect(new Set(urls).size).toBe(urls.length);
   });
@@ -41,7 +41,9 @@ describe('metric references', () => {
 
   it('only references metric families that exist', () => {
     expect(Object.keys(METRIC_REFERENCES)).toHaveLength(44);
-    expect(getMetricReference('cr-review-time')?.target.description).toBe('< 1 day');
+    expect(getMetricReference('cr-review-time')?.target.description).toBe(
+      '< 1 day (SMM convention)'
+    );
     expect(getMetricReference('eh' as never)).toBeUndefined();
   });
 

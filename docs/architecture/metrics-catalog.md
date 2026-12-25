@@ -230,8 +230,9 @@ every surface, omitting `visibility` means no filter (all 97 metrics); pass `pub
    catalog/implementation key equality.
 5. Implemented: `smm metrics list`, `GET /metrics`, MCP `smm_list_metrics`, and CLI/REST/MCP surface-coverage
    tests. The webapp reads the catalog from `GET /metrics`; the references page and card tooltips share it.
-6. Published targets and sources live in `metric-references.ts`, keyed by `CatalogMetricId`, so sources cannot
-   reference an unknown metric id. Computation evidence/formula live in the catalog entry itself.
+6. Targets and sources live in `metric-references.ts`, keyed by `CatalogMetricId`, so sources cannot
+   reference an unknown metric id. Targets labelled SMM convention or SMM heuristic are project defaults rather than
+   published benchmarks. Computation evidence/formula live in the catalog entry itself.
 
 ## Resolved decisions
 

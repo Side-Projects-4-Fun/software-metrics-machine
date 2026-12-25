@@ -76,7 +76,9 @@ describe('ReferencesPage', () => {
     await renderPage();
 
     expect(screen.getByText('References & Sources')).toBeInTheDocument();
-    expect(screen.getByText(/Academic papers, industry reports and books/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Targets labelled SMM convention are project defaults/)
+    ).toBeInTheDocument();
     expect(screen.getByText('How Outliers Work In SMM')).toBeInTheDocument();
   });
 

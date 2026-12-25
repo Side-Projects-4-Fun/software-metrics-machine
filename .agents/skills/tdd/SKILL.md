@@ -1,6 +1,6 @@
 ---
 name: tdd
-description: "Test-Driven Development workflow for Software Metrics Machine. Covers test frameworks (Vitest 5.x for CLI/MCP/REST/core/utils, Jest 30.x for webapp, bashunit + Cypress for e2e), MSW-backed provider integration tests, test patterns (describe/it, builder pattern, mocks via vi.fn), test commands, coverage requirements, and the Red-Green-Refactor cycle. USE FOR: write tests, run tests, test this, add tests, integration tests, MSW, msw, mock provider API, testing, coverage, TDD, test-driven development, vitest, jest, test pattern, test convention. DO NOT USE FOR: linting (use lint skill), building (use build commands directly), debugging production issues."
+description: "Test-Driven Development workflow for Software Metrics Machine behavioral code changes. Covers test frameworks (Vitest 5.x for CLI/MCP/REST/core/utils, Jest 30.x for webapp, bashunit + Cypress for e2e), MSW-backed provider integration tests, test patterns (describe/it, builder pattern, mocks via vi.fn), test commands, coverage requirements, and the Red-Green-Refactor cycle. USE FOR: writing tests for behavioral code changes, write tests, run tests, test this, add behavior tests, integration tests, MSW, msw, mock provider API, testing, coverage, behavioral TDD, test-driven development, vitest, jest, test pattern, test convention. DO NOT USE FOR: content-only updates such as documentation pages, README or VitePress prose, metric-reference URLs, labels, targets, citation metadata, static catalog copy, generated content, or configuration values; linting (use lint skill), building (use build commands directly), debugging production issues."
 ---
 
 # TDD Skill — Software Metrics Machine
@@ -358,15 +358,29 @@ Coverage config is inherited from `vitest.base.config.ts`:
 
 Run with: `pnpm --filter <workspace> exec vitest run --coverage`
 
+## When Not to Use TDD
+
+Apply TDD only when a change alters executable behavior: feature logic, bug behavior, API contracts, validation, or data transformations.
+
+Do not use Red-Green-Refactor — and do not add tests solely to pin content — for content-only changes such as:
+
+- documentation pages, README text, or VitePress prose
+- metric-reference labels, citation URLs, target descriptions, or catalog copy
+- generated documentation or CSV content
+- configuration values or static fixtures with no behavioral logic change
+
+Make these edits directly and verify them with the relevant schema/content checks plus `pnpm lint`, `pnpm typecheck`, `pnpm build`, and the relevant docs/catalog checks (`pnpm docs:check` or `pnpm docs:metrics:check`).
+
 ## Red-Green-Refactor Workflow
 
-1. **Red** — Write a failing test first (assert the expected behavior before implementing)
+1. **Red** — Write a failing test first for a behavioral change (assert the expected behavior before implementing)
 2. **Green** — Write minimal code to make the test pass
 3. **Refactor** — Clean up the implementation while keeping tests green
 
 ## Guidelines
 
-- Write tests for all new features and bug fixes
+- Write tests for all new features and behavioral bug fixes
+- Do not add tests that merely snapshot documentation text, URLs, labels, or other content-only data
 - Use `describe`/`it` blocks (not `test`)
 - Tests must be deterministic (no reliance on external APIs or network)
 - Provider integration tests MUST mock HTTP with MSW (`msw/node`), not real endpoints or env-gated suites — see
