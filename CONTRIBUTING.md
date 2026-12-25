@@ -45,7 +45,7 @@ Both packages come from the pnpm catalog in `pnpm-workspace.yaml`:
 | `@typescript/native` | `npm:typescript@^7`           | `tsc`  |
 
 Never point `typescript` straight at 7.x — the API consumers above will break. See
-[ADR 0009](docs/adrs/0009-typescript-7-native-compiler.md).
+[ADR 0009](internal-docs/adrs/0009-typescript-7-native-compiler.md).
 
 Optional:
 
@@ -84,7 +84,7 @@ nvm use          # if using nvm, reads .nvmrc
 │   ├── core/             # Domain logic, providers, repositories (@smmachine/core)
 │   │   └── src/          # domain/, providers/, engineering-health/, infrastructure/, test/
 │   └── utils/            # Shared utilities — logging, JSON, date helpers (@smmachine/utils)
-├── docs/
+├── internal-docs/
 │   ├── adrs/             # Architecture Decision Records
 │   ├── architecture/     # Architecture documentation (C4 diagrams in Mermaid)
 │   └── vitepress/        # VitePress documentation site
@@ -160,7 +160,7 @@ Configuration is stored in `smm_config.json` inside the resolved data directory.
 handled by the `Configuration` class in `packages/core/src/infrastructure/configuration.ts` together with the resolution
 in `user-settings.ts`. Run `smm project configure` once to save a default data directory.
 
-Most configuration lives in `smm_config.json`; see `docs/vitepress/features/configuration.md` for the full schema and the
+Most configuration lives in `smm_config.json`; see `internal-docs/vitepress/features/configuration.md` for the full schema and the
 project-specific `<REPO>_` environment variable overrides. The only global environment variable for configuration loading
 is `SMM_STORE_DATA_AT`. Generic variables such as `GITHUB_TOKEN`, `JIRA_TOKEN`, `SMM_TIMEZONE`, or
 `GIT_REPOSITORY_PATH` are not used.
@@ -293,7 +293,7 @@ pnpm docs
 ```
 
 Docs are served at `http://localhost:5173` by default. The full metric catalog on
-`docs/vitepress/features/metric-catalog.md` is generated from `packages/core/src/domain/metrics/`; rerun
+`internal-docs/vitepress/features/metric-catalog.md` is generated from `packages/core/src/domain/metrics/`; rerun
 `pnpm docs:metrics` whenever the catalog changes and commit the regenerated files.
 
 ### Building a released documentation version locally
@@ -399,7 +399,7 @@ pnpm --filter @smmachine/webapp build
 3. Register it in `apps/cli/src/index.ts`
 4. Add REST endpoint to `apps/rest/src/controllers/` (if needed)
 5. Register the metric in `packages/core/src/domain/metrics/` when the command exposes a metric surface, then run `pnpm docs:metrics`
-6. Update VitePress docs in `docs/vitepress/features/`
+6. Update VitePress docs in `internal-docs/vitepress/features/`
 7. Build and test: `pnpm build && pnpm test`
 
 **Adding a new provider (e.g., a new git platform):**
@@ -420,17 +420,17 @@ pnpm --filter @smmachine/webapp build
 
 ### Architecture diagrams (start here)
 
-`docs/architecture/` holds the C4 diagrams as Mermaid sources. They render directly on GitHub, so read them in place.
+`internal-docs/architecture/` holds the C4 diagrams as Mermaid sources. They render directly on GitHub, so read them in place.
 They are contributor documentation and are intentionally not part of the VitePress site, which documents product usage.
 
 | Level                      | Answers                                                   | File                                                                       |
 | -------------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------- |
-| 1 — System context         | Who uses SMM and which external systems it talks to       | [level-1-system-context.md](docs/architecture/level-1-system-context.md)   |
-| 2 — Containers             | Which apps and libraries exist, and which one may write   | [level-2-containers.md](docs/architecture/level-2-containers.md)           |
-| 3 — Core components        | Domain slices, providers, Engineering Health, persistence | [level-3-components-core.md](docs/architecture/level-3-components-core.md) |
-| 3 — Application components | CLI, REST, webapp and MCP internals                       | [level-3-components-apps.md](docs/architecture/level-3-components-apps.md) |
-| Dynamic views              | Order of calls for the three main flows                   | [dynamic-views.md](docs/architecture/dynamic-views.md)                     |
-| Deployment                 | Published CLI stack vs local development                  | [deployment.md](docs/architecture/deployment.md)                           |
+| 1 — System context         | Who uses SMM and which external systems it talks to       | [level-1-system-context.md](internal-docs/architecture/level-1-system-context.md)   |
+| 2 — Containers             | Which apps and libraries exist, and which one may write   | [level-2-containers.md](internal-docs/architecture/level-2-containers.md)           |
+| 3 — Core components        | Domain slices, providers, Engineering Health, persistence | [level-3-components-core.md](internal-docs/architecture/level-3-components-core.md) |
+| 3 — Application components | CLI, REST, webapp and MCP internals                       | [level-3-components-apps.md](internal-docs/architecture/level-3-components-apps.md) |
+| Dynamic views              | Order of calls for the three main flows                   | [dynamic-views.md](internal-docs/architecture/dynamic-views.md)                     |
+| Deployment                 | Published CLI stack vs local development                  | [deployment.md](internal-docs/architecture/deployment.md)                           |
 
 Read them in that order on your first pass. Update the affected diagram in the same pull request that changes the
 architecture.
@@ -605,8 +605,8 @@ smm sonarqube analysis run
 3. Run `pnpm lint` and `pnpm typecheck` — zero errors and zero warnings.
 4. Run `pnpm build` — builds successfully.
 5. Run `pnpm docs:check` — the metric catalog artifacts are current and the VitePress site builds.
-6. Relevant documentation is updated (`docs/vitepress/`, and `docs/architecture/` for structural changes).
-7. New CLI commands, REST routes, MCP tools, dashboard cards, metrics, and configuration options are documented in `docs/vitepress/features/`, and the architecture diagrams still match.
+6. Relevant documentation is updated (`internal-docs/vitepress/`, and `internal-docs/architecture/` for structural changes).
+7. New CLI commands, REST routes, MCP tools, dashboard cards, metrics, and configuration options are documented in `internal-docs/vitepress/features/`, and the architecture diagrams still match.
 
 ### Pre-submission sanity check
 

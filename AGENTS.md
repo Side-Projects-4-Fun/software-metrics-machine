@@ -61,7 +61,7 @@ and `.github/agents/` for GitHub Copilot. Shared role prompts live under `.agent
 │   │       ├── infrastructure/   # Configuration, SQLite repository + migrations, timezone, user settings
 │   │       └── test/             # Shared in-memory repositories and builders
 │   └── utils/            # @smmachine/utils — logger, JSON, date/duration helpers
-├── docs/
+├── internal-docs/
 │   ├── vitepress/         # VitePress documentation site
 │   ├── architecture/      # C4 architecture docs (Mermaid, contributor-facing): levels 1-3, dynamic views, deployment, metrics catalog
 │   └── adrs/               # Architecture Decision Records
@@ -150,7 +150,7 @@ The root `tsup.config.ts` bundles the published launcher: `dist/index.cjs` (CLI)
 - Keep MCP tools read-only, redact token/credential-like fields from MCP resources
 - Renaming is a feature, not a blocker — rename atomically across all layers in one change, no deprecated aliases or compatibility shims; record it as an ADR addendum
 - Keep the metric catalog generated artifacts in sync: run `pnpm docs:metrics` after changing `packages/core/src/domain/metrics/`; `pnpm docs:metrics:check` must pass
-- Treat documentation as part of the definition of done — every new or changed user-facing surface (CLI command, REST route, MCP tool, dashboard card, metric, configuration option) updates `docs/vitepress/features/` in the same change; structural changes also update `docs/architecture/`; run `pnpm docs:check` before finishing
+- Treat documentation as part of the definition of done — every new or changed user-facing surface (CLI command, REST route, MCP tool, dashboard card, metric, configuration option) updates `internal-docs/vitepress/features/` in the same change; structural changes also update `internal-docs/architecture/`; run `pnpm docs:check` before finishing
 - Use the repo's `tmp/` folder for temporary files, never `/tmp`
 - Webapp tests: use builders (`apps/webapp/__tests__/builders/`), `renderWithProviders()`, and `userEvent`
 

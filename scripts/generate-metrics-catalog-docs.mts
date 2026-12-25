@@ -8,7 +8,7 @@ import {
 } from '../packages/core/src/domain/metrics/metric-catalog-export.ts';
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const csvPath = join(repositoryRoot, 'docs/vitepress/public/metrics-catalog.csv');
+const csvPath = join(repositoryRoot, 'internal-docs/vitepress/public/metrics-catalog.csv');
 
 const rows = toMetricCatalogExportRows(listMetricCatalogEntries());
 const outputs = [{ path: csvPath, content: toMetricCatalogCsv(rows) }];

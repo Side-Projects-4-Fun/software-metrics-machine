@@ -72,7 +72,7 @@ instance/
 .scrapy
 
 # Sphinx documentation
-docs/_build/
+internal-docs/_build/
 
 # PyBuilder
 .pybuilder/
@@ -279,7 +279,7 @@ tmp/**
 sonarqube_data/
 /.data/
 
-./docs/plans/
+./internal-docs/plans/
 .pnpm-store/
 
 apps/cli/lib

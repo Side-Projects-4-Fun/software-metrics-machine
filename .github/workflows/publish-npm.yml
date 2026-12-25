@@ -40,7 +40,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: react/react
-          path: docs/project-example/react
+          path: internal-docs/project-example/react
           token: ${{ secrets.GITHUB_TOKEN }}
           fetch-depth: 1
           persist-credentials: false
@@ -52,6 +52,6 @@ jobs:
 
       - name: Publish to npm
         env:
-          SMM_STORE_DATA_AT: /home/runner/work/software-metrics-machine/software-metrics-machine/docs/project-example
+          SMM_STORE_DATA_AT: /home/runner/work/software-metrics-machine/software-metrics-machine/internal-docs/project-example
         run: |
           pnpm publish --access public --no-git-checks
