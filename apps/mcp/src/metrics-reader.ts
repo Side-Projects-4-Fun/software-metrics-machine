@@ -529,6 +529,36 @@ export class McpMetricsReader {
     );
   }
 
+  async detectBugRatio(
+    filters: IssueMetricFilters & { labels?: string } = {}
+  ): Promise<Awaited<ReturnType<IssuesDetectorService['detectBugRatio']>>> {
+    return traceOperation(
+      'detectBugRatio',
+      {
+        project: this.configuration.githubRepository,
+        startDate: filters.startDate,
+        endDate: filters.endDate,
+        status: filters.status,
+        labels: filters.labels,
+      },
+      async () => {
+        const { issuesRepository } = IssuesFactory.create(
+          this.configuration,
+          createLogger(this.configuration, 'IssuesDetectorRepository'),
+          this.timeZoneProvider
+        );
+        const service = new IssuesDetectorService(issuesRepository);
+
+        return service.detectBugRatio({
+          startDate: filters.startDate,
+          endDate: filters.endDate,
+          status: filters.status,
+          labels: filters.labels ? parseCsvList(filters.labels, 'labels') : undefined,
+        });
+      }
+    );
+  }
+
   async detectSpikeProportion(
     filters: IssueMetricFilters & { labels?: string } = {}
   ): Promise<Awaited<ReturnType<IssuesDetectorService['detectSpikeProportion']>>> {

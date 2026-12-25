@@ -233,6 +233,37 @@ smm issues detect spike-proportion --start-date 2026-01-01 --end-date 2026-03-31
 
 The same `--start-date`, `--end-date`, `--status`, `--label`, and `--output` options apply.
 
+### Bug ratio
+
+Shows the proportion of tickets classified as bugs. An issue counts as a bug when its title contains the word
+`bug` (case-insensitive, word boundary, singular or plural — so `debug` does not match) or when one of its labels
+is `bug` (case-insensitive exact match). The description is not inspected.
+
+```bash
+smm issues detect bug-ratio --start-date 2026-01-01 --end-date 2026-03-31 --output json
+```
+
+The same `--start-date`, `--end-date`, `--status`, `--label`, and `--output` options apply. The text output prints
+the ticket totals and matched bug tickets:
+
+```text
+Bug Ticket Ratio
+
+Tickets: 12
+Bug tickets: 3
+Non-bug tickets: 9
+Bug ratio: 25.00%
+
+Bug tickets:
+- PROJ-4: Fix bug in checkout
+- PROJ-7: Checkout crashes
+- PROJ-9: Login fails
+```
+
+`matchPercent` is the bug ratio percentage (`bugTickets / totalTickets × 100`), `summary` carries `bugTickets`,
+`nonBugTickets`, and `totalTickets`, and each matched item's evidence records whether it matched on `title` and/or
+`label`. Use `--output json` for the full report with `matched`, `unmatched`, and `summary`.
+
 ### Commit ticket linkage
 
 Shows how many cached commits reference a ticket in the configured issue tracker. The detector matches commit
@@ -267,9 +298,9 @@ independent of `git_provider`.
 ## REST and MCP
 
 - `GET /api/metrics/issues` returns `{ provider, totalIssues, issues }`.
-- `GET /issues/detect?detector=bdd-style|author-proportion|spike-proportion|commit-ticket-linkage` runs the issue detectors.
+- `GET /issues/detect?detector=bdd-style|author-proportion|spike-proportion|bug-ratio|commit-ticket-linkage` runs the issue detectors.
 - MCP tool `smm_get_issue_metrics` uses the same configured provider.
-- MCP tool `smm_detect_issues` runs the BDD-style, author-proportion, spike-proportion, and commit-ticket-linkage detectors.
+- MCP tool `smm_detect_issues` runs the BDD-style, author-proportion, spike-proportion, bug-ratio, and commit-ticket-linkage detectors.
 - Comments are cached by the CLI but are not exposed by REST or MCP yet.
 
 ## Limitations

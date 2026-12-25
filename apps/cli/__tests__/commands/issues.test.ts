@@ -443,4 +443,107 @@ describe('cli: Issues Commands', () => {
       expect(getOutput()).toContain('"spikeTickets": 1');
     });
   });
+
+  describe('issues detect bug-ratio', () => {
+    it('prints the bug share and matched bug tickets', async () => {
+      mocks.getIssues.mockResolvedValueOnce([
+        {
+          id: '1',
+          key: 'PROJ-1',
+          title: 'Fix bug in checkout',
+          status: 'open',
+          createdAt: '2026-01-01T00:00:00Z',
+        },
+        {
+          id: '2',
+          key: 'PROJ-2',
+          title: 'Refine cart logic',
+          labels: ['bug'],
+          status: 'open',
+          createdAt: '2026-01-02T00:00:00Z',
+        },
+        {
+          id: '3',
+          key: 'PROJ-3',
+          title: 'Add search',
+          status: 'open',
+          createdAt: '2026-01-03T00:00:00Z',
+        },
+      ]);
+
+      await program.parseAsync(['issues', 'detect', 'bug-ratio'], { from: 'user' });
+
+      const output = getOutput();
+      expect(output).toContain('Bug Ticket Ratio');
+      expect(output).toContain('Tickets: 3');
+      expect(output).toContain('Bug tickets: 2');
+      expect(output).toContain('Non-bug tickets: 1');
+      expect(output).toContain('Bug ratio: 66.67%');
+      expect(output).toContain('- PROJ-1: Fix bug in checkout');
+      expect(output).toContain('- PROJ-2: Refine cart logic');
+    });
+
+    it('prints the report as JSON when --output json is provided', async () => {
+      mocks.getIssues.mockResolvedValueOnce([
+        {
+          id: '1',
+          key: 'PROJ-1',
+          title: 'Fix bug in checkout',
+          status: 'open',
+          createdAt: '2026-01-01T00:00:00Z',
+        },
+        {
+          id: '2',
+          key: 'PROJ-2',
+          title: 'Add search',
+          status: 'open',
+          createdAt: '2026-01-02T00:00:00Z',
+        },
+        {
+          id: '3',
+          key: 'PROJ-3',
+          title: 'Update dependencies',
+          status: 'open',
+          createdAt: '2026-01-03T00:00:00Z',
+        },
+      ]);
+
+      await program.parseAsync(['issues', 'detect', 'bug-ratio', '--output', 'json'], {
+        from: 'user',
+      });
+
+      const output = getOutput();
+      expect(output).toContain('"detectorId": "issue-bug-ratio"');
+      expect(output).toContain('"matchPercent": 33.33');
+      expect(output).toContain('"bugTickets": 1');
+    });
+
+    it('forwards issue filters to the repository', async () => {
+      mocks.getIssues.mockResolvedValueOnce([]);
+
+      await program.parseAsync(
+        [
+          'issues',
+          'detect',
+          'bug-ratio',
+          '--start-date',
+          '2026-01-01',
+          '--end-date',
+          '2026-01-31',
+          '--status',
+          'open',
+          '--label',
+          'bug,backend',
+        ],
+        { from: 'user' }
+      );
+
+      expect(mocks.getIssues).toHaveBeenCalledWith({
+        startDate: '2026-01-01',
+        endDate: '2026-01-31',
+        status: 'open',
+        labels: ['bug', 'backend'],
+      });
+    });
+  });
 });

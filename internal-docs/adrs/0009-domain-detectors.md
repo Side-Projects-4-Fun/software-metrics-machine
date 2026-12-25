@@ -419,6 +419,7 @@ Detectors are standalone (§1). The planned inventory is:
 | `issue-bdd-style` | issues (`issue`) | pattern matching | — |
 | `issue-author-proportion` | issues (`issue`) | rule-based | — |
 | `issue-spike-proportion` | issues (`issue`) | pattern matching | — |
+| `issue-bug-ratio` | issues (`issue`) | pattern matching / rule-based | — |
 | `issue-commit-ticket-linkage` | issues (`issue`) | pattern matching | — |
 | `cr-test-file-review-comments` | change requests (`cr`) | pattern matching | — |
 | `pl-flaky-tests` | pipelines (`pl`) | history / correlation | `test_targets` |
@@ -526,6 +527,21 @@ Surfaces: CLI `code detect one-to-one-test-files`, REST `GET /code/detect?detect
 `include_only`/`ignore_files`), MCP `smm_detect_code` (with optional `includePatterns`/`ignorePatterns`), and the
 1:1 Test File Mapping card in the Source Code dashboard. All surfaces are read-only and never persist snapshots or
 caches.
+
+### 13. Bug-ratio detector
+
+`issue-bug-ratio` (namespace `issue`, shape `record`) answers what share of the tracked tickets are bugs. It takes
+the cached issue records and classifies an issue as a bug when its title contains the word `bug` (case-insensitive,
+word boundary, singular or plural) or when any label is `bug` (case-insensitive exact match). Description text is not
+inspected.
+
+The report's headline is `matchPercent` — the percentage of assessed tickets classified as bugs — together with
+`matchedCount`; `matched` lists bug tickets with evidence recording whether the title and/or label matched, and
+`summary` carries `bugTickets`, `nonBugTickets`, and `totalTickets`. The date, status, and label filters from the
+shared issue repository apply.
+
+Surfaces: CLI `issues detect bug-ratio`, REST `GET /issues/detect?detector=bug-ratio`, and MCP `smm_detect_issues`.
+All surfaces are read-only.
 
 ## Rationale
 

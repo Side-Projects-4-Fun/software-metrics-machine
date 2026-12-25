@@ -1785,6 +1785,28 @@ export const METRIC_CATALOG = {
       mcp: ['smm_detect_issues'],
     },
   },
+  'issue-bug-ratio': {
+    namespace: 'issue',
+    label: 'Bug ratio',
+    description: 'Proportion of tickets classified as bugs by title or label.',
+    unit: 'record',
+    direction: 'neutral',
+    computation: {
+      evidence: 'Issue records from the configured issue tracker with their titles and labels.',
+      formula:
+        'Classifies an issue as a bug when its title contains the word "bug" (case-insensitive, word boundary, singular or plural) or when one of its labels is "bug" (case-insensitive exact match); matchPercent is the share of tickets classified as bugs.',
+      notation:
+        'bug(issue) = bug ∈ title(issue) ∨ "bug" ∈ lower(labels(issue)); bug_ratio = |{issue: bug(issue)}| ÷ |issues| × 100',
+    },
+    shape: 'record',
+    visibility: 'public',
+    status: 'active',
+    surfaces: {
+      cli: ['issues detect bug-ratio'],
+      rest: ['/issues/detect'],
+      mcp: ['smm_detect_issues'],
+    },
+  },
   'issue-spike-proportion': {
     namespace: 'issue',
     label: 'Spike proportion',

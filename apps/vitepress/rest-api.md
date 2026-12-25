@@ -150,10 +150,10 @@ and `ignore_files`. Both return the detector report directly with `matched`, `un
 
 `GET /api/metrics/issues` accepts `status`, `startDate`, and `endDate`.
 
-`GET /issues/detect` accepts `detector` (`bdd-style`, `author-proportion`, `spike-proportion`, or
-`commit-ticket-linkage`; defaults to `bdd-style`) plus `start_date`, `end_date`, `status`, and `labels`. The date,
-status, and label filters apply to `bdd-style`, `author-proportion`, and `spike-proportion`; `commit-ticket-linkage`
-runs over all cached commits and issues.
+`GET /issues/detect` accepts `detector` (`bdd-style`, `author-proportion`, `spike-proportion`,
+`bug-ratio`, or `commit-ticket-linkage`; defaults to `bdd-style`) plus `start_date`, `end_date`, `status`, and
+`labels`. The date, status, and label filters apply to `bdd-style`, `author-proportion`, `spike-proportion`, and
+`bug-ratio`; `commit-ticket-linkage` runs over all cached commits and issues.
 
 ## SonarQube
 

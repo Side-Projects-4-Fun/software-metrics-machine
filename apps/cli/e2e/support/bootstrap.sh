@@ -671,7 +671,7 @@ function seedJira() {
   const updatedAt = new Date().toISOString();
   const issues = [
     { id: 'KAN-123', key: 'KAN-123', status: 'In Progress', title: 'Add checkout metrics', description: 'Given a user When they add an item Then the cart updates', author: 'alice', createdAt: '2026-01-09T12:00:00Z' },
-    { id: 'KAN-456', key: 'KAN-456', status: 'Done', title: 'Refine cart logic', description: 'Plain bug report', author: 'bob', createdAt: '2026-01-10T09:00:00Z' },
+    { id: 'KAN-456', key: 'KAN-456', status: 'Done', title: 'Refine cart logic', description: 'Plain bug report', author: 'bob', labels: ['bug'], createdAt: '2026-01-10T09:00:00Z' },
     { id: 'KAN-789', key: 'KAN-789', status: 'To Do', title: 'Spike: implement payment gateway', author: 'alice', createdAt: '2026-01-11T14:00:00Z' },
   ];
   const comments = [

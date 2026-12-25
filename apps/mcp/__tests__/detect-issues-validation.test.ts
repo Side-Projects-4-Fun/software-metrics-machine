@@ -45,6 +45,18 @@ describe('parseDetectIssuesArguments', () => {
     expect(parsed.project).toBe('owner/repo');
     expect(parsed.detector).toBe('spike-proportion');
   });
+
+  it('parses the bug-ratio detector', () => {
+    const parsed = parseDetectIssuesArguments({
+      project: 'owner/repo',
+      detector: 'bug-ratio',
+      labels: 'bug',
+    });
+
+    expect(parsed.project).toBe('owner/repo');
+    expect(parsed.detector).toBe('bug-ratio');
+    expect(parsed.labels).toBe('bug');
+  });
 });
 
 describe('buildDetectIssuesInputSchema', () => {
@@ -59,7 +71,13 @@ describe('buildDetectIssuesInputSchema', () => {
         timezone: { type: 'string' },
         detector: {
           type: 'string',
-          enum: ['bdd-style', 'author-proportion', 'spike-proportion', 'commit-ticket-linkage'],
+          enum: [
+            'bdd-style',
+            'author-proportion',
+            'spike-proportion',
+            'bug-ratio',
+            'commit-ticket-linkage',
+          ],
         },
         startDate: { type: 'string' },
         endDate: { type: 'string' },

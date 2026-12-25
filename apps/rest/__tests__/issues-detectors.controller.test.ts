@@ -111,6 +111,29 @@ describe('IssuesDetectorController', () => {
     expect(report.matchPercent).toBe(50);
   });
 
+  it('runs the bug-ratio detector', async () => {
+    const { controller } = createController([bddIssue, plainIssue]);
+
+    const report = await controller.detect('bug-ratio');
+
+    expect(report.detectorId).toBe('issue-bug-ratio');
+    expect(report.matchedCount).toBe(1);
+    expect(report.matchPercent).toBe(50);
+  });
+
+  it('classifies issues with the bug label as bugs', async () => {
+    const { controller } = createController([
+      { ...bddIssue, title: 'Refine cart logic', labels: ['Bug'] },
+      { ...plainIssue, title: 'Add checkout flow' },
+    ]);
+
+    const report = await controller.detect('issue-bug-ratio');
+
+    expect(report.detectorId).toBe('issue-bug-ratio');
+    expect(report.matchedCount).toBe(1);
+    expect(report.matchPercent).toBe(50);
+  });
+
   it('runs the commit-ticket-linkage detector', async () => {
     const { controller, detectCommitTicketLinkage } = createController([bddIssue]);
 

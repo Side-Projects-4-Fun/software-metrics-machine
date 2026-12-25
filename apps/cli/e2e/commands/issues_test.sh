@@ -164,6 +164,7 @@ function test_issues_detect_help_renders_successfully() {
   assert_smm_output_contains "bdd-style"
   assert_smm_output_contains "author-proportion"
   assert_smm_output_contains "spike-proportion"
+  assert_smm_output_contains "bug-ratio"
   assert_smm_output_contains "commit-ticket-linkage"
   assert_smm_success
 }
@@ -234,5 +235,24 @@ function test_issues_detect_spike_proportion_reports_spike_share() {
   assert_smm_output_contains '"matchPercent": 33.33'
   assert_smm_output_contains '"spikeTickets": 1'
   assert_smm_output_contains '"key": "KAN-789"'
+  assert_smm_success
+}
+
+function test_issues_detect_bug_ratio_reports_bug_share() {
+  local workspace
+
+  workspace="$(create_smm_e2e_workspace)"
+  seed_issues_workspace "${workspace}"
+  export SMM_STORE_DATA_AT="${workspace}"
+
+  run_smm issues detect bug-ratio --output json
+
+  unset SMM_STORE_DATA_AT
+
+  assert_smm_output_contains '"detectorId": "issue-bug-ratio"'
+  assert_smm_output_contains '"matchedCount": 1'
+  assert_smm_output_contains '"matchPercent": 33.33'
+  assert_smm_output_contains '"bugTickets": 1'
+  assert_smm_output_contains '"key": "KAN-456"'
   assert_smm_success
 }

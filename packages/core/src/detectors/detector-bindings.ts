@@ -4,6 +4,7 @@ export const DETECTOR_IDS = [
   'issue-commit-ticket-linkage',
   'issue-author-proportion',
   'issue-bdd-style',
+  'issue-bug-ratio',
   'issue-spike-proportion',
   'code-test-smells',
   'pl-flaky-tests',
@@ -17,6 +18,7 @@ export type DetectorId = (typeof DETECTOR_IDS)[number];
 export const DETECTOR_ALIASES = {
   'author-proportion': 'issue-author-proportion',
   'bdd-style': 'issue-bdd-style',
+  'bug-ratio': 'issue-bug-ratio',
   'commit-ticket-linkage': 'issue-commit-ticket-linkage',
   'flaky-tests': 'pl-flaky-tests',
   'one-to-one-test-files': 'code-one-to-one-test-files',

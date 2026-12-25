@@ -4,7 +4,7 @@ outline: deep
 
 # Requirements tracing
 
-SMM ships four read-only issue detectors. Each one inspects the issues and commits you have already fetched and
+SMM ships five read-only issue detectors. Each one inspects the issues and commits you have already fetched and
 returns a standardised detection report. This investigation walks through collecting the data the issue detectors
 need and running all of them over a single window, so you can triage issue hygiene, backlog composition, and
 ticket traceability in one pass.
@@ -14,6 +14,7 @@ ticket traceability in one pass.
 | `bdd-style`             | issue     | `smm issues detect bdd-style`              | `smm issues fetch`                              |
 | `author-proportion`     | issue     | `smm issues detect author-proportion`      | `smm issues fetch`                              |
 | `spike-proportion`      | issue     | `smm issues detect spike-proportion`       | `smm issues fetch`                              |
+| `bug-ratio`             | issue     | `smm issues detect bug-ratio`              | `smm issues fetch`                              |
 | `commit-ticket-linkage` | issue     | `smm issues detect commit-ticket-linkage`  | `smm issues fetch` + `smm code fetch-commits`   |
 
 ## Target project
@@ -38,7 +39,7 @@ issues created in the window:
 smm issues fetch --start-date 2025-08-17 --end-date 2025-11-17
 ```
 
-This feeds all four issue detectors, including `commit-ticket-linkage`, which needs the cached ticket keys.
+This feeds all five issue detectors, including `commit-ticket-linkage`, which needs the cached ticket keys.
 
 ### Fetch commits
 
@@ -69,8 +70,8 @@ the full report with `--output json`. All reports share the same envelope:
 | `summary`        | Detector-specific headline numbers                                   |
 
 The `detector` query parameter and MCP argument accept the short alias (`bdd-style`, `author-proportion`,
-`spike-proportion`, `commit-ticket-linkage`) as well as the canonical id; the report's `detectorId` is always the
-canonical id (`issue-bdd-style`, `issue-author-proportion`, `issue-spike-proportion`,
+`spike-proportion`, `bug-ratio`, `commit-ticket-linkage`) as well as the canonical id; the report's `detectorId` is
+always the canonical id (`issue-bdd-style`, `issue-author-proportion`, `issue-spike-proportion`, `issue-bug-ratio`,
 `issue-commit-ticket-linkage`).
 
 ### BDD style
@@ -158,6 +159,19 @@ Spike tickets:
 The same `--start-date`, `--end-date`, `--status`, `--label`, and `--output` options apply. The `summary` carries
 `spikeTickets`, `nonSpikeTickets`, and `totalTickets`.
 
+### Bug ratio
+
+Flags issues whose **title** contains `bug` as a whole word (case-insensitive, singular or plural), or that carry a
+`bug` label (case-insensitive exact match). The description is not inspected.
+
+```bash
+smm issues detect bug-ratio --start-date 2025-08-17 --end-date 2025-11-17
+```
+
+`matchPercent` is the percentage of assessed tickets classified as bugs, and the `summary` carries `bugTickets`,
+`nonBugTickets`, and `totalTickets`. Use `--output json` for the full report with matched tickets and their
+evidence.
+
 ### Commit ticket linkage
 
 Checks how many cached commits reference a cached ticket. Commit subjects and messages are matched against every
@@ -192,7 +206,7 @@ because the detector runs over all cached commits and issues.
 
 ### Reading the results together
 
-Each detector answers one question. Combining the four gives you a picture of issue hygiene, backlog composition,
+Each detector answers one question. Combining the five gives you a picture of issue hygiene, backlog composition,
 and traceability.
 
 #### Issue detector signals
@@ -202,6 +216,7 @@ and traceability.
 | `bdd-style`             | BDD share stable or rising over time                   | Issues describe observable behaviour before implementation                       | Keep it; use the share as an onboarding metric for issue writers   |
 | `bdd-style`             | BDD share low                                          | Issues describe solutions rather than behaviour                                  | Adopt a Given/When/Then template only where the team wants BDD     |
 | `spike-proportion`      | Spike share above ~10%                                 | A large part of the backlog is exploration                                       | Timebox spikes and make each one produce a follow-up issue         |
+| `bug-ratio`             | Bug ratio high                                         | A large share of tracked tickets are bug reports                                 | Review bug intake and label usage; separate defects from planned work |
 | `author-proportion`     | One author above 50% of tickets                        | Ticket creation is concentrated — a planning bottleneck if that person leaves    | Rotate who grooms and files issues                                 |
 | `author-proportion`     | Many `Unknown` authors                                 | Issue provider does not expose creators or issues were imported                  | Check the `issues_provider` configuration and import path          |
 | `commit-ticket-linkage` | Linked proportion low (for example under 50%)         | Commits rarely reference tickets; traceability is weak                           | Enforce a commit message convention such as `#<ticket> <summary>`  |
@@ -246,9 +261,9 @@ The issue detectors have no dashboard card yet; run them from the CLI, the REST 
 | MCP     | `smm_detect_issues`                 |
 
 The REST endpoint and the MCP tool accept the short detector alias (`bdd-style`, `author-proportion`,
-`spike-proportion`, `commit-ticket-linkage`) and default to `bdd-style`. The REST endpoint also accepts
+`spike-proportion`, `bug-ratio`, `commit-ticket-linkage`) and default to `bdd-style`. The REST endpoint also accepts
 `start_date`, `end_date`, `status`, and `labels` (comma-separated); the date, status, and label filters apply to
-`bdd-style`, `author-proportion`, and `spike-proportion`, while `commit-ticket-linkage` runs over all cached
+`bdd-style`, `author-proportion`, `spike-proportion`, and `bug-ratio`, while `commit-ticket-linkage` runs over all cached
 commits and issues. REST and MCP read cached data only — they never fetch or re-run a detector. See
 [Issue tracking](../issues.md) for the full option tables and
 [Dashboard](../features/dashboard.md) for shared filter, timezone, and saved-view behavior.

@@ -708,7 +708,13 @@ export function buildDetectIssuesInputSchema(description: string): JsonObject {
       ...baseMetricsProperties(),
       detector: {
         type: 'string',
-        enum: ['bdd-style', 'author-proportion', 'spike-proportion', 'commit-ticket-linkage'],
+        enum: [
+          'bdd-style',
+          'author-proportion',
+          'spike-proportion',
+          'bug-ratio',
+          'commit-ticket-linkage',
+        ],
         description: 'Read-only issue detector to run.',
       },
       status: {
