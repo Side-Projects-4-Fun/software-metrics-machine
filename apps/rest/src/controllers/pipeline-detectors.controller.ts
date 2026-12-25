@@ -21,7 +21,8 @@ export class PipelineDetectorsController {
     @Query('start_date') startDate?: string,
     @Query('end_date') endDate?: string,
     @Query('min_runs') minRuns?: string,
-    @Query('min_failure_rate') minFailureRate?: string
+    @Query('min_failure_rate') minFailureRate?: string,
+    @Query('event') event?: string
   ): Promise<DetectionReport<TestStepStats> | DetectionReport<TestSuiteDuration>> {
     const requestedDetector = detector ?? 'flaky-tests';
     const detectorId = resolveDetectorId(requestedDetector);
@@ -39,12 +40,14 @@ export class PipelineDetectorsController {
         return this.detectorService.detectFlakyTests({
           startDate,
           endDate,
+          event,
           minRuns: minRunsValue,
         });
       case 'pl-test-failure-rate':
         return this.detectorService.detectTestFailureRate({
           startDate,
           endDate,
+          event,
           minRuns: minRunsValue,
           minFailureRate: this.parseNumber(minFailureRate),
         });
@@ -52,6 +55,7 @@ export class PipelineDetectorsController {
         return this.detectorService.detectTestSuiteDuration({
           startDate,
           endDate,
+          event,
           minRuns: minRunsValue,
         });
       default:

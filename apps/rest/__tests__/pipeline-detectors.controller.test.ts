@@ -13,7 +13,8 @@ function createRun(
   id: string,
   number: number,
   conclusion: string,
-  completedAt: string
+  completedAt: string,
+  event?: string
 ): PipelineRun {
   const startedAt = new Date(Date.parse(completedAt) - 10 * 60 * 1000).toISOString();
 
@@ -28,6 +29,7 @@ function createRun(
     completedAt,
     runAttempt: 1,
     branch: 'main',
+    event,
     path: WORKFLOW_PATH,
     jobs: [
       {
@@ -81,6 +83,7 @@ describe('PipelineDetectorsController', () => {
       includeJobs: true,
       startDate: undefined,
       endDate: undefined,
+      event: undefined,
     });
     expect(report.total).toBe(1);
     expect(report.matchedCount).toBe(1);
@@ -165,7 +168,36 @@ describe('PipelineDetectorsController', () => {
       includeJobs: true,
       startDate: '2026-01-15',
       endDate: undefined,
+      event: undefined,
     });
     expect(report.total).toBe(0);
+  });
+
+  it('forwards the event filter to the pipeline repository', async () => {
+    const pushRun = createRun('run-push', 1, 'success', '2026-01-01T10:00:00.000Z', 'push');
+    const pullRequestRun = createRun(
+      'run-pr',
+      2,
+      'failure',
+      '2026-02-01T10:00:00.000Z',
+      'pull_request'
+    );
+    const { controller, pipelineRepository } = createController([pushRun, pullRequestRun]);
+
+    await controller.detect(
+      'flaky-tests',
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      'pull_request'
+    );
+
+    expect(pipelineRepository.loadPipelines).toHaveBeenCalledWith({
+      includeJobs: true,
+      startDate: undefined,
+      endDate: undefined,
+      event: 'pull_request',
+    });
   });
 });

@@ -13,6 +13,7 @@ import type { TestTarget } from './test-steps';
 export interface FlakyTestDetectionOptions {
   startDate?: string;
   endDate?: string;
+  event?: string;
   minRuns?: number;
 }
 
@@ -78,6 +79,7 @@ export class PipelinesDetectorService {
       includeJobs: true,
       startDate: options.startDate,
       endDate: options.endDate,
+      event: options.event,
     });
   }
 

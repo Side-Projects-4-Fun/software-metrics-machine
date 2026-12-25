@@ -76,6 +76,7 @@ function test_pipelines_detect_help_renders_successfully() {
 
   run_smm pipelines detect flaky-tests --help
   assert_smm_output_contains "--min-runs"
+  assert_smm_output_contains "--event"
   assert_smm_output_contains "--output"
   assert_smm_success
 }
@@ -95,6 +96,21 @@ function test_pipelines_detect_flaky_tests_reports_flaky_step() {
   assert_smm_output_contains '"stepName": "Test"'
   assert_smm_output_contains '"failures": 1'
   assert_smm_output_contains '"runs": 2'
+  assert_smm_success
+}
+
+function test_pipelines_detect_flaky_tests_filters_runs_by_event() {
+  local workspace
+
+  workspace="$(create_pipelines_workspace)"
+  seed_pipelines_workspace "${workspace}"
+  export SMM_STORE_DATA_AT="${workspace}"
+
+  run_smm pipelines detect flaky-tests --event pull_request --output json
+
+  unset SMM_STORE_DATA_AT
+
+  assert_smm_output_contains '"total": 0'
   assert_smm_success
 }
 

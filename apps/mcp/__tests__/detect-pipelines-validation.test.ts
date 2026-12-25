@@ -9,6 +9,7 @@ describe('parseDetectPipelinesArguments', () => {
       detector: 'flaky-tests',
       startDate: '2026-01-01',
       endDate: '2026-01-31',
+      event: 'push,pull_request',
       minRuns: 3,
       minFailureRate: 0.25,
     });
@@ -18,6 +19,7 @@ describe('parseDetectPipelinesArguments', () => {
     expect(parsed.detector).toBe('flaky-tests');
     expect(parsed.startDate).toBe('2026-01-01');
     expect(parsed.endDate).toBe('2026-01-31');
+    expect(parsed.event).toBe('push,pull_request');
     expect(parsed.minRuns).toBe(3);
     expect(parsed.minFailureRate).toBe(0.25);
   });
@@ -49,6 +51,7 @@ describe('buildDetectPipelinesInputSchema', () => {
         },
         startDate: { type: 'string' },
         endDate: { type: 'string' },
+        event: { type: 'string' },
         minRuns: { type: 'number' },
         minFailureRate: { type: 'number' },
       },

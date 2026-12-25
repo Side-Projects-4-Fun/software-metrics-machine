@@ -691,6 +691,7 @@ describe('cli: Pipelines Commands', () => {
         includeJobs: true,
         startDate: undefined,
         endDate: undefined,
+        event: undefined,
       });
 
       const output = getOutput();
@@ -698,4 +699,28 @@ describe('cli: Pipelines Commands', () => {
       expect(output).toContain('Configured suites');
     });
   });
+
+  it.each(['flaky-tests', 'test-failure-rate', 'test-suite-duration'])(
+    'pipelines detect %s forwards --event to the pipeline repository',
+    async (detector) => {
+      const loadPipelines = vi.fn().mockResolvedValue([]);
+      vi.spyOn(PipelineFactory, 'create').mockReturnValue({
+        pipelineRepository: { loadPipelines } as never,
+        pipelineFiltersRepository: {} as never,
+        workflowRepository: { fetchPipelines: fetchPipelinesMock } as never,
+        workflowJobRepository: { fetchJobs: fetchJobsMock } as never,
+      });
+
+      await program.parseAsync(['pipelines', 'detect', detector, '--event', 'push,pull_request'], {
+        from: 'user',
+      });
+
+      expect(loadPipelines).toHaveBeenCalledWith({
+        includeJobs: true,
+        startDate: undefined,
+        endDate: undefined,
+        event: 'push,pull_request',
+      });
+    }
+  );
 });

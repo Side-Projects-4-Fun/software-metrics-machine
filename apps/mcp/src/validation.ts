@@ -47,6 +47,7 @@ export type PipelineDashboardArguments = MetricsToolArguments & {
 
 export type DetectPipelinesArguments = MetricsToolArguments & {
   detector?: string;
+  event?: string;
   minRuns?: number;
   minFailureRate?: number;
 };
@@ -453,6 +454,7 @@ export function parseDetectPipelinesArguments(argumentsValue: unknown): DetectPi
   return {
     ...parseMetricsToolArguments(args),
     detector: readString(args.detector, 'detector'),
+    event: readString(args.event, 'event'),
     minRuns: readNumber(args.minRuns, 'minRuns'),
     minFailureRate: readNumber(args.minFailureRate, 'minFailureRate'),
   };
@@ -1252,6 +1254,11 @@ export function buildDetectPipelinesInputSchema(description: string): JsonObject
       endDate: {
         type: 'string',
         description: 'Optional ISO 8601 end date.',
+      },
+      event: {
+        type: 'string',
+        description:
+          'Optional comma-separated pipeline event filter (for example push,pull_request).',
       },
       minRuns: {
         type: 'number',

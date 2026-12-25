@@ -101,7 +101,7 @@ function test_engineering_health_evaluate_renders_text_output() {
   assert_smm_output_contains "Metric: pipeline-duration (delivery)"
   assert_smm_output_contains "Value: 15.00 minutes"
   assert_smm_output_contains "Trend: Insufficient data to compare periods."
-  assert_smm_output_contains "Target: Average pipeline duration below ten minutes."
+  assert_smm_output_contains "Target: SMM convention: average pipeline duration below ten minutes."
   assert_smm_output_contains "Recommendation: Metric is outside target and needs attention."
   assert_smm_success
 }
@@ -128,7 +128,7 @@ function test_engineering_health_evaluate_renders_json_output() {
   assert_smm_output_contains '"previous": 0'
   assert_smm_output_contains '"summary": "Metric degraded by 15.00 minutes."'
   assert_smm_output_contains '"operator": "lt"'
-  assert_smm_output_contains '"description": "Average pipeline duration below ten minutes."'
+  assert_smm_output_contains '"description": "SMM convention: average pipeline duration below ten minutes."'
   assert_smm_output_contains '"level": "critical"'
   assert_smm_output_contains '"summary": "Metric is outside target and needs attention."'
   assert_smm_success

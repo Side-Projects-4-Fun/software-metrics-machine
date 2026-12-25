@@ -27,6 +27,7 @@ describe('smm_detect_pipelines wiring', () => {
       detector: 'flaky-tests',
       startDate: '2026-01-01',
       endDate: '2026-01-31',
+      event: 'push,pull_request',
       minRuns: 3,
     });
 
@@ -34,6 +35,7 @@ describe('smm_detect_pipelines wiring', () => {
     expect(mocks.detectFlakyTests).toHaveBeenCalledWith({
       startDate: '2026-01-01',
       endDate: '2026-01-31',
+      event: 'push,pull_request',
       minRuns: 3,
     });
   });
@@ -46,6 +48,7 @@ describe('smm_detect_pipelines wiring', () => {
     expect(mocks.detectFlakyTests).toHaveBeenCalledWith({
       startDate: undefined,
       endDate: undefined,
+      event: undefined,
       minRuns: undefined,
     });
   });
@@ -63,6 +66,7 @@ describe('smm_detect_pipelines wiring', () => {
     expect(mocks.detectTestFailureRate).toHaveBeenCalledWith({
       startDate: undefined,
       endDate: undefined,
+      event: undefined,
       minRuns: 2,
       minFailureRate: 0.5,
     });
@@ -75,12 +79,14 @@ describe('smm_detect_pipelines wiring', () => {
     await tool!.handler({
       project: 'owner/repo',
       detector: 'test-suite-duration',
+      event: 'push',
       minRuns: 2,
     });
 
     expect(mocks.detectTestSuiteDuration).toHaveBeenCalledWith({
       startDate: undefined,
       endDate: undefined,
+      event: 'push',
       minRuns: 2,
     });
     expect(mocks.detectFlakyTests).not.toHaveBeenCalled();

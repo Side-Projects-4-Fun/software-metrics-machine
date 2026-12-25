@@ -504,6 +504,7 @@ export const tools: RegisteredTool[] = [
             await reader.detectFlakyTests({
               startDate: parsed.startDate,
               endDate: parsed.endDate,
+              event: parsed.event,
               minRuns: parsed.minRuns,
             })
           );
@@ -512,6 +513,7 @@ export const tools: RegisteredTool[] = [
             await reader.detectTestFailureRate({
               startDate: parsed.startDate,
               endDate: parsed.endDate,
+              event: parsed.event,
               minRuns: parsed.minRuns,
               minFailureRate: parsed.minFailureRate,
             })
@@ -521,6 +523,7 @@ export const tools: RegisteredTool[] = [
             await reader.detectTestSuiteDuration({
               startDate: parsed.startDate,
               endDate: parsed.endDate,
+              event: parsed.event,
               minRuns: parsed.minRuns,
             })
           );

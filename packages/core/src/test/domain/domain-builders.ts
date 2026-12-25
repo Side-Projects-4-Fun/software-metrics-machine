@@ -253,6 +253,11 @@ export class PipelineRunBuilder {
     return this;
   }
 
+  withEvent(event: string | undefined): PipelineRunBuilder {
+    this.run.event = event;
+    return this;
+  }
+
   withCommitTimestamp(commitTimestamp: string | undefined): PipelineRunBuilder {
     this.run.commitTimestamp = commitTimestamp;
     return this;

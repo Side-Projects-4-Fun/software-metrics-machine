@@ -202,7 +202,7 @@ describe('cli: Engineering Health Commands', () => {
           target: {
             operator: 'lt',
             value: 10,
-            description: 'Average pipeline duration below ten minutes.',
+            description: 'SMM convention: average pipeline duration below ten minutes.',
           },
           recommendation: {
             level: 'critical',

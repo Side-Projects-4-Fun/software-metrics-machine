@@ -705,6 +705,7 @@ export function createPipelinesCommands(program: SmmCommand): void {
     .description('Detect flaky test steps in the configured test jobs')
     .option('--start-date <date>', 'Start date (YYYY-MM-DD)')
     .option('--end-date <date>', 'End date (YYYY-MM-DD)')
+    .option('--event <events>', 'Filter runs by event (comma separated, e.g. push,pull_request)')
     .option('--min-runs <number>', 'Minimum runs a step must appear in to be assessed', '2')
     .option('--output <format>', 'Output format (text|json)', 'text')
     .actionWithSmm(async (options, command) => {
@@ -717,6 +718,7 @@ export function createPipelinesCommands(program: SmmCommand): void {
         const report = await detector.detectFlakyTests({
           startDate: options.startDate,
           endDate: options.endDate,
+          event: options.event,
           minRuns: Number.isNaN(minRuns) ? undefined : minRuns,
         });
 
@@ -765,6 +767,7 @@ export function createPipelinesCommands(program: SmmCommand): void {
     .description('Show the failure rate of test steps in the configured test jobs')
     .option('--start-date <date>', 'Start date (YYYY-MM-DD)')
     .option('--end-date <date>', 'End date (YYYY-MM-DD)')
+    .option('--event <events>', 'Filter runs by event (comma separated, e.g. push,pull_request)')
     .option('--min-runs <number>', 'Minimum runs a step must appear in to be assessed', '2')
     .option(
       '--min-failure-rate <rate>',
@@ -783,6 +786,7 @@ export function createPipelinesCommands(program: SmmCommand): void {
         const report = await detector.detectTestFailureRate({
           startDate: options.startDate,
           endDate: options.endDate,
+          event: options.event,
           minRuns: Number.isNaN(minRuns) ? undefined : minRuns,
           minFailureRate: Number.isNaN(minFailureRate) ? undefined : minFailureRate,
         });
@@ -837,6 +841,7 @@ export function createPipelinesCommands(program: SmmCommand): void {
     .description('Show the execution time of the configured test suite jobs')
     .option('--start-date <date>', 'Start date (YYYY-MM-DD)')
     .option('--end-date <date>', 'End date (YYYY-MM-DD)')
+    .option('--event <events>', 'Filter runs by event (comma separated, e.g. push,pull_request)')
     .option('--min-runs <number>', 'Minimum runs a suite must appear in to be measured', '1')
     .option('--output <format>', 'Output format (text|json)', 'text')
     .actionWithSmm(async (options, command) => {
@@ -849,6 +854,7 @@ export function createPipelinesCommands(program: SmmCommand): void {
         const report = await detector.detectTestSuiteDuration({
           startDate: options.startDate,
           endDate: options.endDate,
+          event: options.event,
           minRuns: Number.isNaN(minRuns) ? undefined : minRuns,
         });
 

@@ -63,7 +63,7 @@ Metric: pipeline-duration (delivery)
 Deployment target: Frontend App
 Value: 15.00 minutes
 Trend: Metric degraded by 5.00 minutes.
-Target: Average pipeline duration below ten minutes.
+Target: SMM convention: average pipeline duration below ten minutes.
 Recommendation: Metric is outside target and needs attention.
 ```
 

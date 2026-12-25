@@ -427,8 +427,13 @@ the `test_targets` configured in `smm_config.json` — the same `{ "pipeline", "
 
 When `kind` is set, the detectors show it as `kind (job)` (for example `unit (test)`) in their output.
 
-Each detector shares the `--start-date` and `--end-date` filters and the `--output text|json` option. When a detector
+Each detector shares the `--start-date`, `--end-date`, and `--event` filters and the `--output text|json` option.
+Use `--event` with a comma-separated list of provider events (for example `--event=push,pull_request`) to assess only
+runs triggered by those events, such as evaluating the test suite on push and pull request runs. When a detector
 needs a minimum number of observations, it is configurable with `--min-runs`.
+
+The dashboard's **Event** filter is applied to the detector cards too, so selecting `push` and `pull_request` narrows
+the flaky-test, test-failure-rate, and test-suite-duration cards to those runs.
 
 ### Flaky tests
 
@@ -452,6 +457,7 @@ smm pipelines detect flaky-tests --start-date 2026-01-01 --end-date 2026-01-31
 |-------------|------------------------------------------------------------|--------------------------|
 | Start date  | Only runs created after this date.                         | `--start-date=2026-01-01`|
 | End date    | Only runs created before this date.                        | `--end-date=2026-01-31`  |
+| Event       | Only runs triggered by these comma-separated events.       | `--event=push,pull_request` |
 | Min runs    | Minimum runs a step must appear in to be assessed (default: 2). | `--min-runs=3`        |
 | Output      | Output format (`text` or `json`).                          | `--output=json`          |
 
@@ -477,6 +483,7 @@ smm pipelines detect test-failure-rate --start-date 2026-01-01 --end-date 2026-0
 |------------------|---------------------------------------------------------------|-------------------------|
 | Start date       | Only runs created after this date.                            | `--start-date=2026-01-01` |
 | End date         | Only runs created before this date.                           | `--end-date=2026-01-31`   |
+| Event            | Only runs triggered by these comma-separated events.          | `--event=push,pull_request` |
 | Min runs         | Minimum runs a step must appear in to be assessed (default: 2). | `--min-runs=3`         |
 | Min failure rate | Failure-rate threshold, from 0 to 1 (default: 0).             | `--min-failure-rate=0.1`  |
 | Output           | Output format (`text` or `json`).                             | `--output=json`           |
@@ -503,6 +510,7 @@ smm pipelines detect test-suite-duration --start-date 2026-01-01 --end-date 2026
 |------------|---------------------------------------------------------------|-------------------------|
 | Start date | Only runs created after this date.                            | `--start-date=2026-01-01` |
 | End date   | Only runs created before this date.                           | `--end-date=2026-01-31`   |
+| Event      | Only runs triggered by these comma-separated events.          | `--event=push,pull_request` |
 | Min runs   | Minimum runs a suite must appear in to be measured (default: 1). | `--min-runs=2`         |
 | Output     | Output format (`text` or `json`).                             | `--output=json`           |
 

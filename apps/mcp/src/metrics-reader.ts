@@ -981,7 +981,7 @@ export class McpMetricsReader {
   }
 
   async detectFlakyTests(
-    filters: MetricFilters & { minRuns?: number } = {}
+    filters: MetricFilters & { event?: string; minRuns?: number } = {}
   ): Promise<Awaited<ReturnType<PipelinesDetectorService['detectFlakyTests']>>> {
     return traceOperation(
       'detectFlakyTests',
@@ -989,6 +989,7 @@ export class McpMetricsReader {
         project: this.configuration.githubRepository,
         startDate: filters.startDate,
         endDate: filters.endDate,
+        event: filters.event,
         minRuns: filters.minRuns,
       },
       async () => {
@@ -1005,6 +1006,7 @@ export class McpMetricsReader {
         return service.detectFlakyTests({
           startDate: filters.startDate,
           endDate: filters.endDate,
+          event: filters.event,
           minRuns: filters.minRuns,
         });
       }
@@ -1012,7 +1014,7 @@ export class McpMetricsReader {
   }
 
   async detectTestFailureRate(
-    filters: MetricFilters & { minRuns?: number; minFailureRate?: number } = {}
+    filters: MetricFilters & { event?: string; minRuns?: number; minFailureRate?: number } = {}
   ): Promise<Awaited<ReturnType<PipelinesDetectorService['detectTestFailureRate']>>> {
     return traceOperation(
       'detectTestFailureRate',
@@ -1020,6 +1022,7 @@ export class McpMetricsReader {
         project: this.configuration.githubRepository,
         startDate: filters.startDate,
         endDate: filters.endDate,
+        event: filters.event,
         minRuns: filters.minRuns,
         minFailureRate: filters.minFailureRate,
       },
@@ -1037,6 +1040,7 @@ export class McpMetricsReader {
         return service.detectTestFailureRate({
           startDate: filters.startDate,
           endDate: filters.endDate,
+          event: filters.event,
           minRuns: filters.minRuns,
           minFailureRate: filters.minFailureRate,
         });
@@ -1045,7 +1049,7 @@ export class McpMetricsReader {
   }
 
   async detectTestSuiteDuration(
-    filters: MetricFilters & { minRuns?: number } = {}
+    filters: MetricFilters & { event?: string; minRuns?: number } = {}
   ): Promise<Awaited<ReturnType<PipelinesDetectorService['detectTestSuiteDuration']>>> {
     return traceOperation(
       'detectTestSuiteDuration',
@@ -1053,6 +1057,7 @@ export class McpMetricsReader {
         project: this.configuration.githubRepository,
         startDate: filters.startDate,
         endDate: filters.endDate,
+        event: filters.event,
         minRuns: filters.minRuns,
       },
       async () => {
@@ -1069,6 +1074,7 @@ export class McpMetricsReader {
         return service.detectTestSuiteDuration({
           startDate: filters.startDate,
           endDate: filters.endDate,
+          event: filters.event,
           minRuns: filters.minRuns,
         });
       }
