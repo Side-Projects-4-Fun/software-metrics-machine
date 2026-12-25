@@ -293,10 +293,14 @@ path and job name):
 
 `test_targets` selects the *job*; each of that job's `steps` is one "test execution result", so no new
 ingestion path or test-artifact parser is required — the outcome already exists as `PipelineStep.conclusion`
-in the cached pipeline history. The detector derives its item and declares a composite input:
+in the cached pipeline history. The optional `kind` is a defined type rather than free text: `unit`,
+`integration`, `e2e`, `acceptance`, `functional`, `component`, `contract`, `regression`, `smoke`, `performance`, or
+`accessibility`; invalid values are rejected when `smm_config.json` is loaded. The detector derives its item and
+declares a composite input:
 
 ```ts
-// TestTarget = { pipeline: string; job: string; kind?: string } — mirrors DeploymentFrequencyTarget plus a free-text kind label
+// TestTarget = { pipeline: string; job: string; kind?: TestTargetKind }
+// TestTargetKind = 'unit' | 'integration' | 'e2e' | 'acceptance' | 'functional' | 'component' | 'contract' | 'regression' | 'smoke' | 'performance' | 'accessibility'
 
 // derived item — one test step in one run of a configured test job
 interface TestExecutionResult {

@@ -1,13 +1,27 @@
-export function formatTargetLabel(kind: string | undefined, jobName: string): string {
-  const normalizedKind = kind?.trim();
+export const TEST_TARGET_KINDS = [
+  'unit',
+  'integration',
+  'e2e',
+  'acceptance',
+  'functional',
+  'component',
+  'contract',
+  'regression',
+  'smoke',
+  'performance',
+  'accessibility',
+] as const;
 
-  return normalizedKind ? `${normalizedKind} (${jobName})` : jobName;
+export type TestTargetKind = (typeof TEST_TARGET_KINDS)[number];
+
+export function formatTargetLabel(kind: TestTargetKind | undefined, jobName: string): string {
+  return kind ? `${kind} (${jobName})` : jobName;
 }
 
 export interface FlakyTestExecution {
   workflowPath: string;
   jobName: string;
-  kind?: string;
+  kind?: TestTargetKind;
   stepName: string;
   conclusion: string;
   runId: string;
@@ -25,7 +39,7 @@ export interface RerunTransition {
 export interface FlakyTestStep {
   workflowPath: string;
   jobName: string;
-  kind?: string;
+  kind?: TestTargetKind;
   stepName: string;
   runs: number;
   successes: number;
@@ -64,7 +78,7 @@ export interface FlakyTestDetectionReport {
 export interface TestFailureRateStep {
   workflowPath: string;
   jobName: string;
-  kind?: string;
+  kind?: TestTargetKind;
   stepName: string;
   runs: number;
   successes: number;
@@ -104,7 +118,7 @@ export interface TestFailureRateDetectionReport {
 export interface TestSuiteDuration {
   workflowPath: string;
   jobName: string;
-  kind?: string;
+  kind?: TestTargetKind;
   runs: number;
   totalMinutes: number;
   averageMinutes: number;

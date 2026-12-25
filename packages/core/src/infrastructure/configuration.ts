@@ -64,10 +64,30 @@ export interface ConfigurableDeploymentFrequencyTarget extends JsonObject {
   job: string;
 }
 
+export const TEST_TARGET_KINDS = [
+  'unit',
+  'integration',
+  'e2e',
+  'acceptance',
+  'functional',
+  'component',
+  'contract',
+  'regression',
+  'smoke',
+  'performance',
+  'accessibility',
+] as const;
+
+export type TestTargetKind = (typeof TEST_TARGET_KINDS)[number];
+
+export function isTestTargetKind(value: string): value is TestTargetKind {
+  return (TEST_TARGET_KINDS as readonly string[]).includes(value);
+}
+
 export interface ConfigurableTestTarget extends JsonObject {
   pipeline: string;
   job: string;
-  kind?: string;
+  kind?: TestTargetKind;
 }
 
 export interface SmmProjectConfig extends JsonObject {

@@ -1,15 +1,16 @@
+import type { TestTargetKind } from '../../../infrastructure/configuration';
 import type { PipelineRun } from '../pipeline-types';
 
 export interface TestTarget {
   pipeline: string;
   job: string;
-  kind?: string;
+  kind?: TestTargetKind;
 }
 
 export interface TestExecutionResult {
   workflowPath: string;
   jobName: string;
-  kind?: string;
+  kind?: TestTargetKind;
   stepName: string;
   conclusion: string;
   runId: string;
@@ -22,7 +23,7 @@ export interface TestExecutionResult {
 export interface TestStepStats {
   workflowPath: string;
   jobName: string;
-  kind?: string;
+  kind?: TestTargetKind;
   stepName: string;
   runs: number;
   successes: number;
@@ -45,10 +46,8 @@ export function computeFailureRate(failures: number, runs: number): number {
   return runs === 0 ? 0 : failures / runs;
 }
 
-export function formatTargetLabel(kind: string | undefined, jobName: string): string {
-  const normalizedKind = kind?.trim();
-
-  return normalizedKind ? `${normalizedKind} (${jobName})` : jobName;
+export function formatTargetLabel(kind: TestTargetKind | undefined, jobName: string): string {
+  return kind ? `${kind} (${jobName})` : jobName;
 }
 
 export function describeStepFailure(
@@ -56,7 +55,7 @@ export function describeStepFailure(
   stepName: string,
   failures: number,
   runs: number,
-  kind?: string
+  kind?: TestTargetKind
 ): string {
   return `${formatTargetLabel(kind, jobName)} / ${stepName} failed ${failures} of ${runs} runs`;
 }

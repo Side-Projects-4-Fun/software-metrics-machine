@@ -116,6 +116,78 @@ describe('ConfigurationRepository', () => {
       ]);
     });
 
+    it('should accept every defined test target kind', () => {
+      writeFileSync(
+        join(tempDir, 'smm_config.json'),
+        JSON.stringify({
+          projects: [
+            {
+              github_repository: 'org/repo-a',
+              git_repository_location: '/tmp/repo-a',
+              test_targets: [
+                { pipeline: '.github/workflows/ci.yml', job: 'unit', kind: 'unit' },
+                { pipeline: '.github/workflows/ci.yml', job: 'integration', kind: 'integration' },
+                { pipeline: '.github/workflows/ci.yml', job: 'e2e', kind: 'e2e' },
+                { pipeline: '.github/workflows/ci.yml', job: 'acceptance', kind: 'acceptance' },
+                { pipeline: '.github/workflows/ci.yml', job: 'functional', kind: 'functional' },
+                { pipeline: '.github/workflows/ci.yml', job: 'component', kind: 'component' },
+                { pipeline: '.github/workflows/ci.yml', job: 'contract', kind: 'contract' },
+                { pipeline: '.github/workflows/ci.yml', job: 'regression', kind: 'regression' },
+                { pipeline: '.github/workflows/ci.yml', job: 'smoke', kind: 'smoke' },
+                { pipeline: '.github/workflows/ci.yml', job: 'performance', kind: 'performance' },
+                {
+                  pipeline: '.github/workflows/ci.yml',
+                  job: 'accessibility',
+                  kind: 'accessibility',
+                },
+              ],
+            },
+          ],
+        }),
+        'utf-8'
+      );
+
+      const repo = createConfigurationRepository({ SMM_STORE_DATA_AT: tempDir }, 'org/repo-a');
+
+      expect(repo.getActiveConfiguration().getTestTargets()).toEqual([
+        { pipeline: '.github/workflows/ci.yml', job: 'unit', kind: 'unit' },
+        { pipeline: '.github/workflows/ci.yml', job: 'integration', kind: 'integration' },
+        { pipeline: '.github/workflows/ci.yml', job: 'e2e', kind: 'e2e' },
+        { pipeline: '.github/workflows/ci.yml', job: 'acceptance', kind: 'acceptance' },
+        { pipeline: '.github/workflows/ci.yml', job: 'functional', kind: 'functional' },
+        { pipeline: '.github/workflows/ci.yml', job: 'component', kind: 'component' },
+        { pipeline: '.github/workflows/ci.yml', job: 'contract', kind: 'contract' },
+        { pipeline: '.github/workflows/ci.yml', job: 'regression', kind: 'regression' },
+        { pipeline: '.github/workflows/ci.yml', job: 'smoke', kind: 'smoke' },
+        { pipeline: '.github/workflows/ci.yml', job: 'performance', kind: 'performance' },
+        { pipeline: '.github/workflows/ci.yml', job: 'accessibility', kind: 'accessibility' },
+      ]);
+    });
+
+    it('should reject a test target kind outside the defined values', () => {
+      writeFileSync(
+        join(tempDir, 'smm_config.json'),
+        JSON.stringify({
+          projects: [
+            {
+              github_repository: 'org/repo-a',
+              git_repository_location: '/tmp/repo-a',
+              test_targets: [
+                { pipeline: '.github/workflows/ci.yml', job: 'test', kind: 'Unit tests' },
+              ],
+            },
+          ],
+        }),
+        'utf-8'
+      );
+
+      expect(() =>
+        createConfigurationRepository({ SMM_STORE_DATA_AT: tempDir }, 'org/repo-a')
+      ).toThrow(
+        /projects\[0\]\.test_targets\[0\]\.kind must be one of: unit, integration, e2e, acceptance, functional, component, contract, regression, smoke, performance, accessibility\./
+      );
+    });
+
     it('should expose root github_token as default token', () => {
       writeFileSync(
         join(tempDir, 'smm_config.json'),

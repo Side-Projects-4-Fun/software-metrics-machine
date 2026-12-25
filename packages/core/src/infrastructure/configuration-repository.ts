@@ -10,7 +10,7 @@ import type {
   JsonObject,
   JsonValue,
 } from './configuration';
-import { EnvironmentConfiguration } from './configuration';
+import { EnvironmentConfiguration, isTestTargetKind, TEST_TARGET_KINDS } from './configuration';
 import { resolveStoreDataAt } from './user-settings';
 
 export interface ConfigurationRepository {
@@ -427,10 +427,17 @@ export class FileConfigurationRepository implements ConfigurationRepository {
             `smm_config.json at ${configPath}: projects[${index}].test_targets[${t}].job must be a string.`
           );
         }
-        if (targetObj.kind !== undefined && typeof targetObj.kind !== 'string') {
-          throw new Error(
-            `smm_config.json at ${configPath}: projects[${index}].test_targets[${t}].kind must be a string.`
-          );
+        if (targetObj.kind !== undefined) {
+          if (typeof targetObj.kind !== 'string') {
+            throw new Error(
+              `smm_config.json at ${configPath}: projects[${index}].test_targets[${t}].kind must be a string.`
+            );
+          }
+          if (!isTestTargetKind(targetObj.kind.trim())) {
+            throw new Error(
+              `smm_config.json at ${configPath}: projects[${index}].test_targets[${t}].kind must be one of: ${TEST_TARGET_KINDS.join(', ')}.`
+            );
+          }
         }
       }
     }
@@ -478,7 +485,8 @@ export class FileConfigurationRepository implements ConfigurationRepository {
 
         const pipeline = typeof entry.pipeline === 'string' ? entry.pipeline.trim() : '';
         const job = typeof entry.job === 'string' ? entry.job.trim() : '';
-        const kind = typeof entry.kind === 'string' ? entry.kind.trim() : '';
+        const rawKind = typeof entry.kind === 'string' ? entry.kind.trim() : '';
+        const kind = isTestTargetKind(rawKind) ? rawKind : undefined;
 
         if (!pipeline || !job) {
           return null;

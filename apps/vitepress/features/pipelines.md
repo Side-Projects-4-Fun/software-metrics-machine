@@ -416,8 +416,9 @@ smm pipelines jobs-steps-time --method average --job=build
 
 Pipelines also expose read-only **detectors** that classify the test suite from the cached pipeline history. They read
 the `test_targets` configured in `smm_config.json` — the same `{ "pipeline", "job" }` shape as
-`deployment_frequency_targets`, plus an optional free-text `kind` label — to know which jobs are the test suite. See
-[Configuration](./configuration.md) for how to set `test_targets`.
+`deployment_frequency_targets`, plus an optional `kind` from `unit`, `integration`, `e2e`, `acceptance`,
+`functional`, `component`, `contract`, `regression`, `smoke`, `performance`, or `accessibility` — to know which jobs
+are the test suite. See [Configuration](./configuration.md) for how to set `test_targets`.
 
 ```json
 {

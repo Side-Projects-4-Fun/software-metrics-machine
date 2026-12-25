@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   formatTargetLabel,
   type FlakyTestDetectionReport,
+  type TestTargetKind,
 } from '@/lib/metrics/test-detectors';
 
 function formatPercent(value: number): string {
@@ -14,7 +15,7 @@ function stepKey(
   workflowPath: string,
   jobName: string,
   stepName: string,
-  kind?: string
+  kind?: TestTargetKind
 ): string {
   return `${workflowPath}::${jobName}::${kind ?? ''}::${stepName}`;
 }
@@ -65,8 +66,7 @@ export default function FlakyTestsCard({ data }: { data: FlakyTestDetectionRepor
                   className="flex items-center justify-between gap-3 border-b border-gray-100 pb-1"
                 >
                   <span className="truncate">
-                    {formatTargetLabel(match.item.kind, match.item.jobName)} /{' '}
-                    {match.item.stepName}
+                    {formatTargetLabel(match.item.kind, match.item.jobName)} / {match.item.stepName}
                     {match.item.rerunFlake ? (
                       <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-700">
                         rerun

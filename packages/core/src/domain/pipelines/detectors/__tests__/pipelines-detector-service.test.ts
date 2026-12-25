@@ -9,7 +9,7 @@ import { PipelinesRepositoryBuilder } from '../../../../test/repositories/reposi
 import { PipelinesDetectorService } from '../pipelines-detector-service';
 
 const PIPELINE = '.github/workflows/ci.yml';
-const TARGET = { pipeline: PIPELINE, job: 'test', kind: 'unit' };
+const TARGET = { pipeline: PIPELINE, job: 'test', kind: 'unit' as const };
 
 describe('PipelinesDetectorService event filter', () => {
   it('assesses runs from every event when no event filter is provided', async () => {

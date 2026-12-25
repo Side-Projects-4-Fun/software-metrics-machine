@@ -215,7 +215,7 @@ describe('TestFailureRateDetector', () => {
 
   it('labels the target with the configured kind in evidence', () => {
     const detector = new TestFailureRateDetector();
-    const target = { ...TARGET, kind: 'Unit tests' };
+    const target = { ...TARGET, kind: 'integration' as const };
     const runOne = new PipelineRunBuilder()
       .withId('run-1')
       .withNumber(1)
@@ -241,9 +241,9 @@ describe('TestFailureRateDetector', () => {
 
     const report = detector.detect({ targets: [target], runs: [runOne, runTwo] });
 
-    expect(report.matched[0].item).toMatchObject({ jobName: 'test', kind: 'Unit tests' });
+    expect(report.matched[0].item).toMatchObject({ jobName: 'test', kind: 'integration' });
     expect(report.matched[0].evidence.description).toBe(
-      'Unit tests (test) / unit failed 1 of 2 runs'
+      'integration (test) / unit failed 1 of 2 runs'
     );
   });
 });

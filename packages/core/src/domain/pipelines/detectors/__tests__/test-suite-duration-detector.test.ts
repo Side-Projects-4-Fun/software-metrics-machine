@@ -222,13 +222,13 @@ describe('TestSuiteDurationDetector', () => {
       .build();
 
     const report = detector.detect({
-      targets: [{ pipeline: PIPELINE, job: 'unit', kind: 'Unit tests' }],
+      targets: [{ pipeline: PIPELINE, job: 'unit', kind: 'integration' }],
       runs: [run],
     });
 
-    expect(report.matched[0].item).toMatchObject({ jobName: 'unit', kind: 'Unit tests' });
+    expect(report.matched[0].item).toMatchObject({ jobName: 'unit', kind: 'integration' });
     expect(report.matched[0].evidence.description).toBe(
-      'Unit tests (unit) averaged 10.00 minutes across 1 runs'
+      'integration (unit) averaged 10.00 minutes across 1 runs'
     );
   });
 });

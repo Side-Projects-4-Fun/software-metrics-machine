@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   formatTargetLabel,
   type TestFailureRateDetectionReport,
+  type TestTargetKind,
 } from '@/lib/metrics/test-detectors';
 
 function formatPercent(value: number): string {
@@ -14,16 +15,12 @@ function stepKey(
   workflowPath: string,
   jobName: string,
   stepName: string,
-  kind?: string
+  kind?: TestTargetKind
 ): string {
   return `${workflowPath}::${jobName}::${kind ?? ''}::${stepName}`;
 }
 
-export default function TestFailureRateCard({
-  data,
-}: {
-  data: TestFailureRateDetectionReport;
-}) {
+export default function TestFailureRateCard({ data }: { data: TestFailureRateDetectionReport }) {
   const overallFailureRate = data.summary?.overallFailureRate ?? Number.NaN;
 
   return (
@@ -66,12 +63,11 @@ export default function TestFailureRateCard({
                   className="flex items-center justify-between gap-3 border-b border-gray-100 pb-1"
                 >
                   <span className="truncate">
-                    {formatTargetLabel(match.item.kind, match.item.jobName)} /{' '}
-                    {match.item.stepName}
+                    {formatTargetLabel(match.item.kind, match.item.jobName)} / {match.item.stepName}
                   </span>
                   <span className="text-red-600 whitespace-nowrap">
-                    {formatPercent(match.item.failureRate)} ({match.item.failures}/
-                    {match.item.runs})
+                    {formatPercent(match.item.failureRate)} ({match.item.failures}/{match.item.runs}
+                    )
                   </span>
                 </li>
               ))}

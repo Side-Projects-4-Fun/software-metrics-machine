@@ -4,6 +4,7 @@ import {
   type DetectionMatch,
   type DetectionReport,
 } from '../../../detectors';
+import type { TestTargetKind } from '../../../infrastructure/configuration';
 import type { PipelineRun } from '../pipeline-types';
 import {
   collectTargetRuns,
@@ -18,7 +19,7 @@ export type TestSuiteDurationInput = TestStepsInput;
 export interface TestSuiteDuration {
   workflowPath: string;
   jobName: string;
-  kind?: string;
+  kind?: TestTargetKind;
   runs: number;
   totalMinutes: number;
   averageMinutes: number;

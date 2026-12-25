@@ -4,13 +4,14 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   formatTargetLabel,
   type TestSuiteDurationDetectionReport,
+  type TestTargetKind,
 } from '@/lib/metrics/test-detectors';
 
 function formatMinutes(value: number): string {
   return Number.isFinite(value) ? `${value.toFixed(2)} min` : 'n/a';
 }
 
-function suiteKey(workflowPath: string, jobName: string, kind?: string): string {
+function suiteKey(workflowPath: string, jobName: string, kind?: TestTargetKind): string {
   return `${workflowPath}::${jobName}::${kind ?? ''}`;
 }
 
