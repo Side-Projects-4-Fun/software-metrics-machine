@@ -1,0 +1,28 @@
+{
+  "name": "@smmachine/vitepress",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Software Metrics Machine - VitePress documentation site",
+  "scripts": {
+    "dev": "vitepress dev",
+    "build": "vitepress build",
+    "preview": "vitepress preview",
+    "clean": "rm -rf .vitepress/dist .vitepress/cache",
+    "cy:install-browser": "node cypress/support/install-browser.mjs",
+    "cy:open": "cypress open",
+    "cy:run": "node cypress/support/run-e2e.mjs",
+    "test:e2e": "node cypress/support/run-e2e.mjs"
+  },
+  "devDependencies": {
+    "@braintree/sanitize-url": "catalog:",
+    "cytoscape": "catalog:",
+    "cytoscape-cose-bilkent": "catalog:",
+    "cypress": "catalog:",
+    "dayjs": "catalog:",
+    "debug": "catalog:",
+    "mermaid": "catalog:",
+    "vitepress": "catalog:",
+    "vitepress-plugin-mermaid": "catalog:",
+    "vitepress-plugin-tabs": "catalog:"
+  }
+}

@@ -3,7 +3,6 @@
 node_modules
 apps/*/node_modules
 packages/*/node_modules
-internal-docs/vitepress/node_modules
 dist
 apps/*/dist
 packages/*/dist

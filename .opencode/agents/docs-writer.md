@@ -1,6 +1,6 @@
 ---
 name: docs-writer
-description: Writes and updates VitePress documentation under internal-docs/vitepress, keeping CLI and dashboard parity
+description: Writes and updates VitePress documentation under apps/vitepress, keeping CLI and dashboard parity
 mode: subagent
 permission:
   bash: deny

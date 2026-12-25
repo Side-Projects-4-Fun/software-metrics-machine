@@ -63,7 +63,7 @@ See [apps/cli/README.md](../cli/README.md) for the full `smm_config.json` schema
 
 ## Endpoints
 
-The authoritative endpoint list lives in the [REST API documentation](../../internal-docs/vitepress/rest-api.md) and in the
+The authoritative endpoint list lives in the [REST API documentation](../vitepress/rest-api.md) and in the
 Swagger UI at http://localhost:8000/api/docs (OpenAPI JSON at `/api-json`).
 
 Routes are grouped by feature (`/change-requests`, `/pipelines`, `/code`, `/sonarqube`, `/architecture`, `/filters`,

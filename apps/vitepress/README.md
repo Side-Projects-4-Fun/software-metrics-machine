@@ -22,6 +22,7 @@ SMM is a pnpm TypeScript monorepo:
 - `apps/rest` — NestJS REST API
 - `apps/webapp` — Next.js dashboard
 - `apps/mcp` — read-only MCP server for agent clients
+- `apps/vitepress` — VitePress documentation site
 - `packages/core` — domain logic, providers, repositories
 - `packages/utils` — shared helpers
 

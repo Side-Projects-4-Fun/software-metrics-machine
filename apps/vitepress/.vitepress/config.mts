@@ -37,13 +37,9 @@ export default withMermaid(
     description: "Stop pointing, start measuring",
     base,
     head,
-    // mermaid pulls in the CommonJS `fastdom` package. Pre-bundling it lets Vite
-    // add the ESM default interop; without it the dev server serves the raw
-    // CommonJS file and the browser fails with "does not provide an export
-    // named 'default'".
     vite: {
       optimizeDeps: {
-        include: ['fastdom', 'fastdom/extensions/fastdom-promised.js'],
+        include: ['mermaid'],
       },
       plugins: [
         {
@@ -77,7 +73,7 @@ export default withMermaid(
       },
       returnToTopLabel: 'Back to top',
       editLink: {
-        pattern: 'https://github.com/marabesi/software-metrics-machine/edit/main/internal-docs/:path',
+        pattern: 'https://github.com/marabesi/software-metrics-machine/edit/main/apps/vitepress/:path',
         text: 'Edit this page on GitHub'
       },
       footer: {

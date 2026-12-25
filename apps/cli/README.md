@@ -878,7 +878,7 @@ SMM_STORE_DATA_AT=/path/to/smm-data smm mcp server start
 ```
 
 The server exposes tools, resources and prompts over stdio and never writes to the data directory. See
-[MCP server](../../internal-docs/vitepress/mcp.md) for the tool list and client configuration.
+[MCP server](../vitepress/mcp.md) for the tool list and client configuration.
 
 ---
 

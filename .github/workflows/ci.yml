@@ -256,7 +256,7 @@ jobs:
         run: ./scripts/simulate-and-test-publish.sh build
 
   webapp-e2e:
-    name: Webapp Cypress Journeys
+    name: Browser Cypress Journeys
     runs-on: ubuntu-latest
     needs: [build-typescript]
     steps:
@@ -310,12 +310,19 @@ jobs:
           E2E_CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
         run: pnpm --filter @smmachine/webapp cy:run
 
+      - name: Run VitePress Cypress journeys
+        env:
+          E2E_CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+        run: pnpm --filter @smmachine/vitepress cy:run
+
       - name: Upload Cypress screenshots
         if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: cypress-screenshots
-          path: apps/webapp/cypress/screenshots
+          path: |
+            apps/webapp/cypress/screenshots
+            apps/vitepress/cypress/screenshots
           retention-days: 5
           if-no-files-found: ignore
 
@@ -324,7 +331,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: cypress-videos
-          path: apps/webapp/cypress/videos
+          path: |
+            apps/webapp/cypress/videos
+            apps/vitepress/cypress/videos
           retention-days: 5
           if-no-files-found: ignore
 

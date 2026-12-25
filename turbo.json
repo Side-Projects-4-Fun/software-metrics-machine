@@ -10,7 +10,7 @@
     "lint": {},
     "build": {
       "dependsOn": ["^build"],
-      "outputs": ["dist/**"]
+      "outputs": ["dist/**", ".vitepress/dist/**"]
     },
     "test": {
       "dependsOn": ["^build"],

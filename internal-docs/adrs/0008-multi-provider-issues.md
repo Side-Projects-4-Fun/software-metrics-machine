@@ -305,6 +305,6 @@ decision, not a published API surface.
 
 - [ADR 0005](0005-metrics-beyond-average.md) addendum — `smm prs` → `smm change-requests` atomic rename precedent.
 - [ADR 0007](0007-metric-catalog-as-static-data.md) — metric catalog as static data with typed implementation bindings.
-- `internal-docs/vitepress/issues.md` — provider-neutral user documentation.
-- `internal-docs/vitepress/jira.md` — Jira-specific setup.
+- `apps/vitepress/issues.md` — provider-neutral user documentation.
+- `apps/vitepress/jira.md` — Jira-specific setup.
 - `packages/core/src/domain/issues/` — issue repository and provider factory.

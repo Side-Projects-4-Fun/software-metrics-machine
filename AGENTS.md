@@ -23,7 +23,7 @@ and `.github/agents/` for GitHub Copilot. Shared role prompts live under `.agent
 
 - **Node.js**: `>=26.4.0` (`engines.node`; exact `.nvmrc` / `envvars.for.actions` = `26.12.1`); **pnpm**: `>=10.0.0` (`engines.pnpm`; `packageManager` = `pnpm@12.16.1`); Monorepo via pnpm workspaces + Turborepo
 - **TypeScript** 7.x native compiler (`tsc`) with TypeScript 6.x installed as the compiler-API compatibility package (`typescript` → `@typescript/typescript6`, `@typescript/native` → `typescript@7`); **CLI**: Commander.js 15.x; **REST**: NestJS 12.x (Express, Swagger); **Webapp**: Next.js 16.x, React 19.x, MUI 9.x, Recharts 3.x, Tailwind CSS 4, Cypress 16.x e2e; **Docs**: VitePress
-- **Vitest** 5.x for `apps/cli`, `apps/mcp`, `apps/rest`, `packages/core`, `packages/utils`; **Jest** 30.x for `apps/webapp` unit tests (via `next/jest`, `clearMocks: true`); **bashunit** for `apps/cli/e2e`
+- **Vitest** 5.x for `apps/cli`, `apps/mcp`, `apps/rest`, `packages/core`, `packages/utils`; **Jest** 30.x for `apps/webapp` unit tests (via `next/jest`, `clearMocks: true`); **bashunit** for `apps/cli/e2e`; **Cypress** 16.x for `apps/webapp` journeys and `apps/vitepress` Mermaid rendering checks
 - **ESLint** 9.x (flat config `eslint.config.mjs`) + Prettier, auto-fixed on commit via lint-staged
 
 ## Project Structure
@@ -45,13 +45,14 @@ and `.github/agents/` for GitHub Copilot. Shared role prompts live under `.agent
 │   │   └── src/              # server.ts, tools.ts, resources.ts, prompts.ts, metrics-reader.ts, redaction.ts, validation.ts
 │   ├── rest/             # @smmachine/rest — NestJS REST API (CommonJS, tsc build + tsc/node watch dev)
 │   │   └── src/              # controllers/, dtos/, filters/, middleware/, config/, logger/, utils/, metrics.module.ts
-│   └── webapp/           # @smmachine/webapp — Next.js 16 App Router dashboard (ESM)
-│       ├── app/              # Routes: dashboard/, engineering-health/, reports/, api/ (route handlers)
-│       ├── components/       # Feature UI: charts/, filters/, reports/, tabs/, ui/, providers/, home/
-│       ├── server/           # Server-only data layer: server/api/*.ts, app-provider-data.ts
-│       ├── lib/              # Client-safe helpers (dashboard-links.ts, metrics/)
-│       ├── __tests__/        # Jest tests + builders/ + utils/
-│       └── cypress/          # Cypress e2e specs
+│   ├── webapp/           # @smmachine/webapp — Next.js 16 App Router dashboard (ESM)
+│   │   ├── app/              # Routes: dashboard/, engineering-health/, reports/, api/ (route handlers)
+│   │   ├── components/       # Feature UI: charts/, filters/, reports/, tabs/, ui/, providers/, home/
+│   │   ├── server/           # Server-only data layer: server/api/*.ts, app-provider-data.ts
+│   │   ├── lib/              # Client-safe helpers (dashboard-links.ts, metrics/)
+│   │   ├── __tests__/        # Jest tests + builders/ + utils/
+│   │   └── cypress/          # Cypress e2e specs
+│   └── vitepress/        # @smmachine/vitepress — VitePress documentation site
 ├── packages/
 │   ├── core/             # @smmachine/core — domain logic, providers, repositories
 │   │   └── src/
@@ -62,7 +63,6 @@ and `.github/agents/` for GitHub Copilot. Shared role prompts live under `.agent
 │   │       └── test/             # Shared in-memory repositories and builders
 │   └── utils/            # @smmachine/utils — logger, JSON, date/duration helpers
 ├── internal-docs/
-│   ├── vitepress/         # VitePress documentation site
 │   ├── architecture/      # C4 architecture docs (Mermaid, contributor-facing): levels 1-3, dynamic views, deployment, metrics catalog
 │   └── adrs/               # Architecture Decision Records
 ├── scripts/               # merge-coverage.mjs, generate-metrics-catalog-docs.mts, simulate-and-test-publish.sh, Dockerfile.publish-test
@@ -82,6 +82,7 @@ Each `packages/core/src/domain/<area>/` slice follows the same layout: `services
 - **`apps/rest`** — NestJS REST API. Controllers call core services. Depends on `@smmachine/core` and `@smmachine/utils`.
 - **`apps/mcp`** — Local MCP stdio server. Read-only tools/resources, wires core services via `McpMetricsReader`. Depends on `@smmachine/core` and `@smmachine/utils`.
 - **`apps/webapp`** — Next.js 16 App Router. Reads from the REST API through `server/api.ts`; MUI + Tailwind components, Recharts charts. `@smmachine/core`/`@smmachine/utils` are **devDependencies for typing only** — never import them from page or server code (enforced by `apps/webapp/__tests__/server-code-boundary.test.ts`).
+- **`apps/vitepress`** — VitePress documentation site, published to GitHub Pages. Workspace package sharing the root lockfile and pnpm catalog; its dev server runs alongside the other apps via `pnpm dev`.
 
 ## Architecture
 
@@ -150,7 +151,7 @@ The root `tsup.config.ts` bundles the published launcher: `dist/index.cjs` (CLI)
 - Keep MCP tools read-only, redact token/credential-like fields from MCP resources
 - Renaming is a feature, not a blocker — rename atomically across all layers in one change, no deprecated aliases or compatibility shims; record it as an ADR addendum
 - Keep the metric catalog generated artifacts in sync: run `pnpm docs:metrics` after changing `packages/core/src/domain/metrics/`; `pnpm docs:metrics:check` must pass
-- Treat documentation as part of the definition of done — every new or changed user-facing surface (CLI command, REST route, MCP tool, dashboard card, metric, configuration option) updates `internal-docs/vitepress/features/` in the same change; structural changes also update `internal-docs/architecture/`; run `pnpm docs:check` before finishing
+- Treat documentation as part of the definition of done — every new or changed user-facing surface (CLI command, REST route, MCP tool, dashboard card, metric, configuration option) updates `apps/vitepress/features/` in the same change; structural changes also update `internal-docs/architecture/`; run `pnpm docs:check` before finishing
 - Use the repo's `tmp/` folder for temporary files, never `/tmp`
 - Webapp tests: use builders (`apps/webapp/__tests__/builders/`), `renderWithProviders()`, and `userEvent`
 

@@ -285,6 +285,6 @@ sonarqube_data/
 apps/cli/lib
 
 # Cypress
-apps/webapp/cypress/screenshots/
-apps/webapp/cypress/videos/
-apps/webapp/cypress/downloads/
+apps/*/cypress/screenshots/
+apps/*/cypress/videos/
+apps/*/cypress/downloads/
