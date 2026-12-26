@@ -10,16 +10,16 @@ The suite boots `vitepress dev` on a dedicated port and runs Cypress in Chrome f
 ## Running
 
 ```bash
-pnpm --filter @smmachine/vitepress cy:run
-pnpm --filter @smmachine/vitepress cy:run cypress/e2e/mermaid.cy.ts
+pnpm --filter @smmachine/docs cy:run
+pnpm --filter @smmachine/docs cy:run cypress/e2e/mermaid.cy.ts
 pnpm docs:e2e # from the repository root
 ```
 
 Interactive run against your own dev server:
 
 ```bash
-pnpm --filter @smmachine/vitepress dev
-pnpm --filter @smmachine/vitepress cy:open
+pnpm --filter @smmachine/docs dev
+pnpm --filter @smmachine/docs cy:open
 ```
 
 ## Browser
@@ -34,8 +34,8 @@ pnpm --filter @smmachine/vitepress cy:open
 Install the Cypress binary and Chrome for Testing once on a fresh clone:
 
 ```bash
-pnpm --filter @smmachine/vitepress exec cypress install
-pnpm --filter @smmachine/vitepress cy:install-browser
+pnpm --filter @smmachine/docs exec cypress install
+pnpm --filter @smmachine/docs cy:install-browser
 ```
 
 The test fails on any uncaught browser error, missing SVG, empty bounding box, missing nodes/links, or missing

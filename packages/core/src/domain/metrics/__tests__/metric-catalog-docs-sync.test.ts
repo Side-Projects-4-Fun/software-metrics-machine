@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { listMetricCatalogEntries } from '../metric-catalog';
 import { toMetricCatalogCsv, toMetricCatalogExportRows } from '../metric-catalog-export';
 
-const CSV_ARTIFACT = 'apps/vitepress/public/metrics-catalog.csv';
+const CSV_ARTIFACT = 'apps/docs/public/metrics-catalog.csv';
 
 function findRepositoryRoot(start: string): string {
   let current = resolve(start);

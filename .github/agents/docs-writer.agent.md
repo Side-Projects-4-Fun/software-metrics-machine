@@ -6,4 +6,4 @@ tools: ['search', 'read', 'edit']
 
 Follow the shared role instructions in [docs-writer.md](../../.agents/agent-prompts/docs-writer.md).
 
-Make the requested documentation changes under `apps/vitepress`. Do not modify application code unless the user explicitly asks for it.
+Make the requested documentation changes under `apps/docs`. Do not modify application code unless the user explicitly asks for it.

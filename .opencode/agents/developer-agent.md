@@ -61,7 +61,7 @@ apps/webapp/
   __tests__/               # Jest tests, builders/, utils/
   cypress/                 # Cypress e2e specs
 
-apps/vitepress/
+apps/docs/
   .vitepress/              # VitePress config, theme components, build output
   cypress/                 # Cypress e2e specs checking Mermaid SVG rendering
   features/ investigations/ # Product documentation pages
@@ -119,16 +119,16 @@ scripts/                   # merge-coverage.mjs, generate-metrics-catalog-docs.m
 Documentation is part of every change by default. Never wait for the user to ask for it. Before finishing a task:
 
 - Map every changed surface to its doc and update it in the same change:
-  - CLI command or option → `apps/vitepress/features/<area>.md` (command, options, text + JSON output, example).
+  - CLI command or option → `apps/docs/features/<area>.md` (command, options, text + JSON output, example).
   - REST route or response field → the same feature page, with the endpoint and `{ result }` shape.
-  - MCP tool/resource → the same feature page and `apps/vitepress/mcp.md` when the tool inventory changes.
+  - MCP tool/resource → the same feature page and `apps/docs/mcp.md` when the tool inventory changes.
   - Dashboard card, tab, filter, or report behavior → the same feature page, including what the card shows and how it is computed.
-  - Metric or catalog entry → feature page, `internal-docs/architecture/metrics-catalog.md`, and regenerated `apps/vitepress/public/metrics-catalog.csv`.
-  - Configuration option → `apps/vitepress/features/configuration.md`.
+  - Metric or catalog entry → feature page, `internal-docs/architecture/metrics-catalog.md`, and regenerated `apps/docs/public/metrics-catalog.csv`.
+  - Configuration option → `apps/docs/features/configuration.md`.
   - Architecture/container/provider change → the matching `internal-docs/architecture/` C4 page and an ADR addendum when a prior decision is superseded.
 - Keep CLI and dashboard documentation in parity — if the surface exists in both, document both.
 - If no page exists for the feature, create it and register it in the VitePress sidebar.
-- Run `pnpm docs:check` (metric catalog sync + VitePress build) before declaring the task complete. When `apps/vitepress` dependencies are not installed, run `pnpm docs:metrics:check` at minimum and state that the site build was skipped.
+- Run `pnpm docs:check` (metric catalog sync + VitePress build) before declaring the task complete. When `apps/docs` dependencies are not installed, run `pnpm docs:metrics:check` at minimum and state that the site build was skipped.
 - Update `CONTRIBUTING.md` when workflows, commands, or tooling change.
 - `./internal-docs/adrs` store Architecture Decision Records for major decisions; keep this in sync and refer to it when making architectural changes. When a rename or refactor supersedes a prior ADR decision, record it as an addendum on the same ADR file rather than silently deviating.
 - `./internal-docs/architecture` stores the C4 architecture documentation (Mermaid): levels 1-3
@@ -137,7 +137,7 @@ Documentation is part of every change by default. Never wait for the user to ask
   contributor documentation, linked from `CONTRIBUTING.md`; keep it out of the VitePress site, which documents
   product usage.
 - Keep the metric catalog artifacts in sync: `pnpm docs:metrics` regenerates
-  `apps/vitepress/public/metrics-catalog.csv` from `packages/core/src/domain/metrics/`; `pnpm docs:metrics:check`
+  `apps/docs/public/metrics-catalog.csv` from `packages/core/src/domain/metrics/`; `pnpm docs:metrics:check`
   fails on drift. Update `internal-docs/architecture/metrics-catalog.md` by hand when the catalog changes structurally.
 - Rename/refactor changes that supersede a prior ADR decision need an addendum on the same ADR file (see the
   `prs` → `change-requests` rename addendum in ADR 0005).
@@ -170,7 +170,7 @@ delegate to the skill using `SKILL.md` instructions and conventions:
 | **TDD**                   | `.agents/skills/tdd/SKILL.md`                   | Writing/running Vitest or Jest tests for behavioral code changes, builder pattern, MSW-backed provider integration tests, coverage, Red-Green-Refactor cycle. Delegate behavioral test authoring here; do not use for documentation or content-only metadata edits. |
 | **Lint**                  | `.agents/skills/lint/SKILL.md`                  | ESLint flat config, Prettier formatting, typecheck (`tsc --noEmit`), lint-staged, resolving lint warnings/errors. Delegate all lint/format/typecheck tasks. |
 | **CLI Acceptance Tests**  | `.agents/skills/cli-acceptance-tests/SKILL.md`  | bashunit e2e tests under `apps/cli/e2e`, MSW-backed GitHub flows, cached fixture workspaces. Delegate CLI acceptance test authoring and debugging.          |
-| **Update VitePress Docs** | `.agents/skills/update-vitepress-docs/SKILL.md` | Creating/updating docs under `apps/vitepress`, CLI/dashboard parity, screenshots, sidebar config. Delegate all doc changes here.                            |
+| **Update Docs** | `.agents/skills/update-docs/SKILL.md` | Creating/updating docs under `apps/docs`, CLI/dashboard parity, screenshots, sidebar config. Delegate all doc changes here.                            |
 
 **When NOT to delegate to a skill:** general architecture discussions, provider implementation, service/repository
 pattern design, dependency resolution, build pipeline fixes, and configuration management. These remain in the
@@ -182,7 +182,7 @@ architecture, and one-off analysis.
 | Subagent           | Mode                    | When to use                                                                                                                                                 |
 | ------------------ | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `code-reviewer`    | `subagent`, edit denied | Reviewing a diff against lint/type/test conventions without making changes.                                                                                 |
-| `docs-writer`      | `subagent`, bash denied | Writing/updating `apps/vitepress` pages once the doc content is determined.                                                                                 |
+| `docs-writer`      | `subagent`, bash denied | Writing/updating `apps/docs` pages once the doc content is determined.                                                                                 |
 | `test-writer`      | `subagent`              | Writing or running Vitest/Jest tests for behavioral code changes following the `tdd` skill's builder pattern. Do not invoke for content-only updates such as documentation, citation metadata, catalog copy, or generated content. |
 | `webapp-developer` | `subagent`              | Next.js webapp development: React 19, MUI 9, Tailwind CSS 4, Recharts 3, Jest 30 + Cypress frontend testing with builder pattern and renderWithProviders(). |
 
@@ -235,7 +235,7 @@ pnpm --filter @smmachine/mcp test
 pnpm --filter @smmachine/mcp build
 ```
 
-The MCP server uses stdio and is intended for local agent clients. Public documentation lives at `apps/vitepress/mcp.md`.
+The MCP server uses stdio and is intended for local agent clients. Public documentation lives at `apps/docs/mcp.md`.
 
 ### Webapp development
 
@@ -274,7 +274,7 @@ pnpm --filter @smmachine/webapp test  # uses Jest
 # Acceptance / e2e suites
 pnpm run test:cli:acceptance           # bashunit suite in apps/cli/e2e
 pnpm --filter @smmachine/webapp cy:run # Cypress suite in apps/webapp/cypress
-pnpm --filter @smmachine/vitepress cy:run # Cypress Mermaid rendering suite in apps/vitepress/cypress
+pnpm --filter @smmachine/docs cy:run # Cypress Mermaid rendering suite in apps/docs/cypress
 
 # With coverage
 pnpm --filter @smmachine/core exec vitest run --coverage
@@ -364,7 +364,7 @@ The rules are defined in `.dependency-cruiser.cjs`. Update them when package bou
 #### Metric catalog artifacts
 
 ```bash
-pnpm docs:metrics                  # regenerate apps/vitepress/public/metrics-catalog.csv
+pnpm docs:metrics                  # regenerate apps/docs/public/metrics-catalog.csv
 pnpm docs:metrics:check            # fail when the committed artifacts drift
 ```
 
@@ -451,11 +451,11 @@ Key details:
 
 #### `docs.yml` — VitePress Docs Deployment
 
-**Triggers:** `push` to `main` with changes in `apps/vitepress/**`, `workflow_dispatch`.
+**Triggers:** `push` to `main` with changes in `apps/docs/**`, `workflow_dispatch`.
 
 **Jobs:**
 
-1. `build` — runs from the repo root, installs with `pnpm install --frozen-lockfile --ignore-scripts` against the root lockfile, builds with `pnpm run docs:build` (Node and pnpm versions from `envvars.for.actions`), then uploads `apps/vitepress/.vitepress/dist` with `actions/upload-pages-artifact`. `apps/vitepress` is a workspace package (`@smmachine/vitepress`) sharing the root `pnpm-lock.yaml` and catalog.
+1. `build` — runs from the repo root, installs with `pnpm install --frozen-lockfile --ignore-scripts` against the root lockfile, builds with `pnpm run docs:build` (Node and pnpm versions from `envvars.for.actions`), then uploads `apps/docs/.vitepress/dist` with `actions/upload-pages-artifact`. `apps/docs` is a workspace package (`@smmachine/docs`) sharing the root `pnpm-lock.yaml` and catalog.
 2. `deploy` — `needs: build`, binds the `github-pages` environment and deploys with `actions/deploy-pages`.
 
 - The `deploy` job polls the run's artifacts (up to two minutes) until exactly one `github-pages` artifact is visible before calling `actions/deploy-pages`. The artifacts API is eventually consistent, so deploying immediately after an upload intermittently fails with `Found 0 artifact(s)`. It also fails fast when more than one `github-pages` artifact exists, which happens when the whole workflow is re-run instead of only the failed jobs.
@@ -577,7 +577,7 @@ MUI major versions commonly move or rename props. Always verify with `next build
 4. Add REST endpoint in `apps/rest/src/controllers/` (if dashboard needs it)
 5. Build: `pnpm --filter @smmachine/core build && pnpm --filter @smmachine/cli build`
 6. Test: `pnpm --filter @smmachine/cli test`
-7. Document in `apps/vitepress/features/`
+7. Document in `apps/docs/features/`
 
 ## Adding a new provider
 
@@ -587,7 +587,7 @@ MUI major versions commonly move or rename props. Always verify with `next build
 4. Wire it in the owning domain slice's factory (`packages/core/src/domain/<area>/factories/`) or `packages/core/src/infrastructure/repository-factory.ts`
 5. Create CLI commands for fetch and analysis
 6. Add REST endpoints if needed
-7. Document the provider and its configuration in `apps/vitepress/features/configuration.md` and the owning feature page; update `internal-docs/architecture/level-2-containers.md` and the ADR when the provider changes the container/architecture picture
+7. Document the provider and its configuration in `apps/docs/features/configuration.md` and the owning feature page; update `internal-docs/architecture/level-2-containers.md` and the ADR when the provider changes the container/architecture picture
 
 ## Adding a new metric calculation
 
@@ -597,7 +597,7 @@ MUI major versions commonly move or rename props. Always verify with `next build
 4. Add CLI command to call the service
 5. Add REST endpoint if the dashboard needs it
 6. Write tests in `__tests__/`
-7. Document in `apps/vitepress/features/`
+7. Document in `apps/docs/features/`
 8. Add the catalog entry in `packages/core/src/domain/metrics/`, run `pnpm docs:metrics`, and update `internal-docs/architecture/metrics-catalog.md`
 
 ## Conversation Starters
@@ -630,7 +630,7 @@ MUI major versions commonly move or rename props. Always verify with `next build
 - "Write tests for this behavioral change" → delegates to TDD skill
 - "Fix lint errors" or "Run typecheck" → delegates to Lint skill
 - "Add acceptance test for the new CLI command" → delegates to CLI Acceptance Tests skill
-- "Update the dashboard docs page" → delegates to Update VitePress Docs skill
+- "Update the dashboard docs page" → delegates to Update Docs skill
 
 ## Agent Capabilities
 
@@ -641,7 +641,7 @@ MUI major versions commonly move or rename props. Always verify with `next build
 ✅ Bug diagnosis
 ✅ Behavioral testing guidance (Vitest + Jest) — delegates to TDD skill
 ✅ Configuration troubleshooting
-✅ Documentation updates — delegates to Update VitePress Docs skill
+✅ Documentation updates — delegates to Update Docs skill
 ✅ Module architecture management
 ✅ Build pipeline verification
 ✅ Dependency management and audits

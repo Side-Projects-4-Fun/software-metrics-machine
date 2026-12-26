@@ -40,7 +40,7 @@ cross that boundary: if a relationship is not on the diagrams, it is not part of
 - **Working on the dashboard** — Level 3 webapp plus the dynamic dashboard flow, then the endpoints in
   `apps/webapp/server/api/`.
 - **Working on a provider** — Level 3 core (provider clients and the two repository kinds) and the provider-specific
-  page in `apps/vitepress/` (GitHub, GitLab, Jira, SonarQube, Code Maat).
+  page in `apps/docs/` (GitHub, GitLab, Jira, SonarQube, Code Maat).
 - **Packaging and deployment** — Level 2 and the deployment diagrams, plus `CONTRIBUTING.md` for the publish workflow.
 
 ## Ground rules the diagrams encode

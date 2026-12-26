@@ -78,7 +78,7 @@ export default withMermaid(
       },
       returnToTopLabel: 'Back to top',
       editLink: {
-        pattern: 'https://github.com/marabesi/software-metrics-machine/edit/main/apps/vitepress/:path',
+        pattern: 'https://github.com/marabesi/software-metrics-machine/edit/main/apps/docs/:path',
         text: 'Edit this page on GitHub'
       },
       footer: {

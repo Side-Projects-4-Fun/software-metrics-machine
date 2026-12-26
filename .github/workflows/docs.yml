@@ -2,11 +2,11 @@
 name: Docs
 
 on:
-  # Runs on pushes targeting the default branch, but only for changes in the apps/vitepress/ directory
+  # Runs on pushes targeting the default branch, but only for changes in the apps/docs/ directory
   push:
     branches: ["main"]
     paths:
-      - "apps/vitepress/**"
+      - "apps/docs/**"
 
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
@@ -56,7 +56,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
-          path: 'apps/vitepress/.vitepress/dist'
+          path: 'apps/docs/.vitepress/dist'
 
   deploy:
     needs: build

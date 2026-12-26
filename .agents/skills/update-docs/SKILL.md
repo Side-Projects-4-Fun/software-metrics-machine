@@ -1,13 +1,13 @@
 ---
-name: update-vitepress-docs
-description: 'VitePress documentation workflow for Software Metrics Machine docs under apps/vitepress. Use when creating, updating, reviewing, or restyling SMM documentation pages, especially feature docs that must keep CLI terminal examples and dashboard views/screenshots in sync. Covers Markdown style, VitePress tabs, command examples, dashboard screenshots, sidebar links, and docs validation. USE FOR: apps/vitepress, VitePress docs, documentation style, CLI docs, dashboard docs, screenshots, feature pages. DO NOT USE FOR: application code changes unless needed to verify documented behavior.'
+name: update-docs
+description: 'VitePress documentation workflow for Software Metrics Machine docs under apps/docs. Use when creating, updating, reviewing, or restyling SMM documentation pages, especially feature docs that must keep CLI terminal examples and dashboard views/screenshots in sync. Covers Markdown style, VitePress tabs, command examples, dashboard screenshots, sidebar links, and docs validation. USE FOR: apps/docs, VitePress docs, documentation style, CLI docs, dashboard docs, screenshots, feature pages. DO NOT USE FOR: application code changes unless needed to verify documented behavior.'
 ---
 
-# Update VitePress Docs
+# Update Docs
 
 ## Scope
 
-Use this skill for documentation changes under `apps/vitepress`. The docs should teach the same feature from two angles:
+Use this skill for documentation changes under `apps/docs`. The docs should teach the same feature from two angles:
 
 - CLI: how the behavior looks from the terminal, with copyable `smm` commands and realistic output or option context.
 - Dashboard: how the same behavior appears in the web UI, with route names, filter behavior, and screenshots when a visual exists.
@@ -18,12 +18,12 @@ Documentation edits are content-only changes. Do not use TDD or add Vitest/Jest 
 
 ## Documentation Map
 
-- `apps/vitepress/features/*.md`: dashboard feature pages and metric pages. These usually need CLI/dashboard parity.
-- `apps/vitepress/github/*.md`, `apps/vitepress/codemaat/*.md`, provider pages: data collection and integration flows. Keep CLI commands explicit and link to feature/dashboard pages for visualization.
-- `apps/vitepress/tools/*.md`: utility command docs.
-- `apps/vitepress/features/dashboard.md`: shared dashboard behavior, filters, saved views, date/timezone behavior, and URL format.
-- `apps/vitepress/public/dashboard/**`: dashboard screenshots used by feature pages.
-- `apps/vitepress/.vitepress/config.mts`: sidebar and navigation. Update it when adding or moving pages.
+- `apps/docs/features/*.md`: dashboard feature pages and metric pages. These usually need CLI/dashboard parity.
+- `apps/docs/github/*.md`, `apps/docs/codemaat/*.md`, provider pages: data collection and integration flows. Keep CLI commands explicit and link to feature/dashboard pages for visualization.
+- `apps/docs/tools/*.md`: utility command docs.
+- `apps/docs/features/dashboard.md`: shared dashboard behavior, filters, saved views, date/timezone behavior, and URL format.
+- `apps/docs/public/dashboard/**`: dashboard screenshots used by feature pages.
+- `apps/docs/.vitepress/config.mts`: sidebar and navigation. Update it when adding or moving pages.
 
 ## Workflow
 
@@ -31,7 +31,7 @@ Documentation edits are content-only changes. Do not use TDD or add Vitest/Jest 
 2. Identify whether the change affects CLI, dashboard, or both. If both surfaces exist, document both in the same feature section.
 3. Verify command names and flags from source code or existing tests before writing examples.
 4. Verify dashboard routes, filters, screenshot paths, and terminology from the webapp or existing docs.
-5. Update sidebar links in `apps/vitepress/.vitepress/config.mts` when adding or renaming pages.
+5. Update sidebar links in `apps/docs/.vitepress/config.mts` when adding or renaming pages.
 6. Run the docs build as the final, mandatory step after every change (see [Validation](#validation)). This catches frontmatter errors, broken links, and malformed tabs before they reach CI.
 
 ## Page Style
@@ -83,13 +83,13 @@ smm feature command --start-date 2026-01-01 --end-date 2026-01-31
 - Do not mix `::::tabs` / `:::tab` with `:::tabs` / `== Title` in the same file. Every `:::tabs` block must use the `==` syntax throughout.
 - The `key:cli` attribute synchronizes tab selection across blocks on the same page — always include it.
 - No blank `:::` (3 colons) lines inside the block — the inner panes are delimited by `==` headings, not by closing `:::` directives.
-- Verify with `rg ':::tab '` and `rg '::::tabs'` that no wrong patterns remain in any `.md` file under `apps/vitepress/`.
+- Verify with `rg ':::tab '` and `rg '::::tabs'` that no wrong patterns remain in any `.md` file under `apps/docs/`.
 
 When no screenshot exists, still describe the dashboard location and route. Do not invent screenshots or image paths.
 
 ## Dashboard Screenshot Rules
 
-- Store dashboard screenshots under `apps/vitepress/public/dashboard/**`.
+- Store dashboard screenshots under `apps/docs/public/dashboard/**`.
 - Reference screenshots with root-relative paths such as `/dashboard/pipelines/runs_in_minutes.png`.
 - Use alt text that names the chart or page, not generic text like "screenshot".
 - Keep screenshot names stable and descriptive with lowercase words separated by underscores or hyphens, following nearby files.
@@ -125,11 +125,11 @@ If dependencies are missing or the build cannot run because network access is re
 Use the smallest additional validation that covers the change:
 
 - Markdown-only edits: inspect rendered-sensitive syntax manually, especially tabs, fenced code blocks, tables, and links.
-- New or moved pages: verify `apps/vitepress/.vitepress/config.mts` sidebar entries.
+- New or moved pages: verify `apps/docs/.vitepress/config.mts` sidebar entries.
 - **Tab pattern audit**: after any change that adds or modifies VitePress tabs, verify no wrong patterns exist:
 
 ```bash
-rg ':::tab ' apps/vitepress/          # must return nothing
-rg '::::tabs' apps/vitepress/         # must return nothing
-rg '^:::$' apps/vitepress/ | wc -l   # must equal the count of ':::tabs key:cli' lines
+rg ':::tab ' apps/docs/          # must return nothing
+rg '::::tabs' apps/docs/         # must return nothing
+rg '^:::$' apps/docs/ | wc -l   # must equal the count of ':::tabs key:cli' lines
 ```

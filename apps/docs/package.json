@@ -1,5 +1,5 @@
 {
-  "name": "@smmachine/vitepress",
+  "name": "@smmachine/docs",
   "version": "0.0.1",
   "private": true,
   "description": "Software Metrics Machine - VitePress documentation site",

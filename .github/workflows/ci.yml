@@ -313,7 +313,7 @@ jobs:
       - name: Run VitePress Cypress journeys
         env:
           E2E_CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
-        run: pnpm --filter @smmachine/vitepress cy:run
+        run: pnpm --filter @smmachine/docs cy:run
 
       - name: Upload Cypress screenshots
         if: failure()
@@ -322,7 +322,7 @@ jobs:
           name: cypress-screenshots
           path: |
             apps/webapp/cypress/screenshots
-            apps/vitepress/cypress/screenshots
+            apps/docs/cypress/screenshots
           retention-days: 5
           if-no-files-found: ignore
 
@@ -333,7 +333,7 @@ jobs:
           name: cypress-videos
           path: |
             apps/webapp/cypress/videos
-            apps/vitepress/cypress/videos
+            apps/docs/cypress/videos
           retention-days: 5
           if-no-files-found: ignore
 

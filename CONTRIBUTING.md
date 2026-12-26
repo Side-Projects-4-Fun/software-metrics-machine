@@ -80,7 +80,7 @@ nvm use          # if using nvm, reads .nvmrc
 │   │   ├── lib/          # Client-safe helpers
 │   │   ├── __tests__/    # Jest tests + builders/ + utils/
 │   │   └── cypress/      # Cypress e2e specs
-│   └── vitepress/        # VitePress documentation site (@smmachine/vitepress)
+│   └── docs/             # VitePress documentation site (@smmachine/docs)
 ├── packages/
 │   ├── core/             # Domain logic, providers, repositories (@smmachine/core)
 │   │   └── src/          # domain/, providers/, engineering-health/, infrastructure/, test/
@@ -107,7 +107,7 @@ Each `packages/core/src/domain/<area>/` slice keeps the same layout: `services/`
 - **`apps/rest`** — NestJS REST API. Depends on `@smmachine/core` and `@smmachine/utils`.
 - **`apps/mcp`** — Read-only MCP stdio server exposing tools, resources, and prompts. Depends on `@smmachine/core`.
 - **`apps/webapp`** — Next.js 16 dashboard with MUI 9 and Tailwind. Reads from the REST API through `server/api/*.ts`. `@smmachine/core`/`@smmachine/utils` are devDependencies for typing only — never import them from page code.
-- **`apps/vitepress`** — VitePress documentation site served at `/software-metrics-machine/`. Has no runtime workspace dependencies; its dev server runs alongside the API and webapp via `pnpm dev`.
+- **`apps/docs`** — VitePress documentation site served at `/software-metrics-machine/`. Has no runtime workspace dependencies; its dev server runs alongside the API and webapp via `pnpm dev`.
 
 ### Data mutability boundary (critical)
 
@@ -161,7 +161,7 @@ Configuration is stored in `smm_config.json` inside the resolved data directory.
 handled by the `Configuration` class in `packages/core/src/infrastructure/configuration.ts` together with the resolution
 in `user-settings.ts`. Run `smm project configure` once to save a default data directory.
 
-Most configuration lives in `smm_config.json`; see `apps/vitepress/features/configuration.md` for the full schema and the
+Most configuration lives in `smm_config.json`; see `apps/docs/features/configuration.md` for the full schema and the
 project-specific `<REPO>_` environment variable overrides. The only global environment variable for configuration loading
 is `SMM_STORE_DATA_AT`. Generic variables such as `GITHUB_TOKEN`, `JIRA_TOKEN`, `SMM_TIMEZONE`, or
 `GIT_REPOSITORY_PATH` are not used.
@@ -263,7 +263,7 @@ pnpm run test:cli:acceptance
 pnpm --filter @smmachine/webapp cy:run
 
 # Cypress VitePress rendering e2e (boots vitepress dev, checks Mermaid SVG output)
-pnpm --filter @smmachine/vitepress cy:run
+pnpm --filter @smmachine/docs cy:run
 ```
 
 The Cypress journeys run in CI as the `Browser Cypress Journeys` job. The VitePress suite exists because Mermaid
@@ -276,7 +276,7 @@ pnpm --filter @smmachine/webapp cy:install-browser   # Chrome for Testing
 ```
 
 Runs target Chrome for Testing (pinned, built for automation). See `apps/webapp/cypress/README.md` and
-`apps/vitepress/cypress/README.md` for overrides (`E2E_BROWSER`, `E2E_CHROME_PATH`).
+`apps/docs/cypress/README.md` for overrides (`E2E_BROWSER`, `E2E_CHROME_PATH`).
 
 ### Documentation
 
@@ -298,7 +298,7 @@ pnpm docs
 ```
 
 Docs are served at `http://localhost:5173` by default and also start with `pnpm dev` alongside the REST API and
-webapp. The full metric catalog on `apps/vitepress/features/metric-catalog.md` is generated from
+webapp. The full metric catalog on `apps/docs/features/metric-catalog.md` is generated from
 `packages/core/src/domain/metrics/`; rerun `pnpm docs:metrics` whenever the catalog changes and commit the regenerated
 files.
 
@@ -405,7 +405,7 @@ pnpm --filter @smmachine/webapp build
 3. Register it in `apps/cli/src/index.ts`
 4. Add REST endpoint to `apps/rest/src/controllers/` (if needed)
 5. Register the metric in `packages/core/src/domain/metrics/` when the command exposes a metric surface, then run `pnpm docs:metrics`
-6. Update VitePress docs in `apps/vitepress/features/`
+6. Update VitePress docs in `apps/docs/features/`
 7. Build and test: `pnpm build && pnpm test`
 
 **Adding a new provider (e.g., a new git platform):**
@@ -484,7 +484,7 @@ The monorepo uses a mix of module systems:
 - **Vitest** (`^5.0.5`) — used by `apps/cli`, `apps/mcp`, `apps/rest`, `packages/core`, `packages/utils`
 - **Jest** (30.x) — used by `apps/webapp` (via `next/jest`)
 - **bashunit** — CLI acceptance tests in `apps/cli/e2e`
-- **Cypress** (16.x) — webapp e2e journeys in `apps/webapp/cypress` (MSW running against the Next.js server) and VitePress Mermaid rendering checks in `apps/vitepress/cypress`
+- **Cypress** (16.x) — webapp e2e journeys in `apps/webapp/cypress` (MSW running against the Next.js server) and VitePress Mermaid rendering checks in `apps/docs/cypress`
 
 ### Running tests
 
@@ -611,8 +611,8 @@ smm sonarqube analysis run
 3. Run `pnpm lint` and `pnpm typecheck` — zero errors and zero warnings.
 4. Run `pnpm build` — builds successfully.
 5. Run `pnpm docs:check` — the metric catalog artifacts are current and the VitePress site builds.
-6. Relevant documentation is updated (`apps/vitepress/`, and `internal-docs/architecture/` for structural changes).
-7. New CLI commands, REST routes, MCP tools, dashboard cards, metrics, and configuration options are documented in `apps/vitepress/features/`, and the architecture diagrams still match.
+6. Relevant documentation is updated (`apps/docs/`, and `internal-docs/architecture/` for structural changes).
+7. New CLI commands, REST routes, MCP tools, dashboard cards, metrics, and configuration options are documented in `apps/docs/features/`, and the architecture diagrams still match.
 
 ### Pre-submission sanity check
 
