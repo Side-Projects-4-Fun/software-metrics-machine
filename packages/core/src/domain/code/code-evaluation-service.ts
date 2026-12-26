@@ -19,6 +19,7 @@ export interface CrapComponentMeasure {
   measures: Array<{
     metric?: string;
     name?: string;
+    key?: string;
     value: string | number;
   }>;
 }
@@ -31,7 +32,9 @@ export interface CrapMetricEntry {
 }
 
 function crapMeasureValue(measures: CrapComponentMeasure['measures'], metric: string): number {
-  const measure = measures.find((item) => item.metric === metric || item.name === metric);
+  const measure = measures.find(
+    (item) => item.metric === metric || item.name === metric || item.key === metric
+  );
   const numeric = Number(measure?.value ?? 0);
   return Number.isFinite(numeric) ? numeric : 0;
 }

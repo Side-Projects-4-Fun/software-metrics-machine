@@ -5,7 +5,7 @@ import {
   BigOService,
   CodeEvaluationService,
   CodeMetricsRepository,
-  HttpSonarqubeMeasuresClient,
+  SonarqubeRepository,
 } from '@smmachine/core';
 import { PairingService } from '@smmachine/core/domain/code/pairing/pairing-service';
 
@@ -20,7 +20,7 @@ export class CodeEvaluationController {
     @Inject('CodeMetricsRepository')
     private readonly codemaat: CodeMetricsRepository,
     private readonly bigOService: BigOService,
-    private readonly sonarqubeClient: HttpSonarqubeMeasuresClient
+    private readonly sonarqubeRepository: SonarqubeRepository
   ) {}
 
   @Get('/code/evaluate')
@@ -83,14 +83,11 @@ export class CodeEvaluationController {
           );
           return [];
         }),
-      this.sonarqubeClient
-        .fetchComponentTree({
-          metrics: ['complexity', 'coverage'],
-          depth: -1,
-        })
+      this.sonarqubeRepository
+        .loadComponentTree({ remove_folders: true })
         .catch((error: unknown) => {
           this.logger.warn(
-            `Failed to fetch SonarQube component tree: ${error instanceof Error ? error.message : String(error)}`
+            `Failed to load SonarQube component tree: ${error instanceof Error ? error.message : String(error)}`
           );
           return [];
         }),

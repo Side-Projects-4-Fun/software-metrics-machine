@@ -171,6 +171,9 @@ Common query params:
 - `component`, `depth`, `metrics`
 - `ignore_files`, `include_files`, `remove_folders`
 
+These endpoints, and the CRAP metrics in `GET /code/evaluate`, read the SonarQube snapshots persisted in the local
+store. They never call the SonarQube API; refresh the data with the CLI `smm sonarqube fetch-*` commands.
+
 ## Architecture
 
 - `GET /architecture/snapshots`

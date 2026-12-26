@@ -91,4 +91,20 @@ describe('toCrapMetrics', () => {
 
     expect(entries).toEqual([{ name: 'src/a.ts', complexity: 4, coverage: 0, crap: 20 }]);
   });
+
+  it('reads measures identified by key when stored from the SonarQube component tree', () => {
+    const entries = toCrapMetrics([
+      {
+        key: 'src/a.ts',
+        name: 'src/a.ts',
+        type: 'FIL',
+        measures: [
+          { key: 'complexity', value: '10' },
+          { key: 'coverage', value: '90' },
+        ],
+      },
+    ]);
+
+    expect(entries).toEqual([{ name: 'src/a.ts', complexity: 10, coverage: 90, crap: 10.1 }]);
+  });
 });

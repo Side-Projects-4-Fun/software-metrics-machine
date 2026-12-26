@@ -23,7 +23,6 @@ import {
   IssuesDetectorService,
   CommitTicketLinkageFactory,
   CommitTicketLinkageService,
-  HttpSonarqubeMeasuresClient,
   GitCommitTraverser,
   FileConfigurationRepository,
   EnvironmentConfiguration,
@@ -175,18 +174,6 @@ function createRequestTimeZoneProvider(
         CommitTicketLinkageFactory.create(
           config,
           createLogger(config, 'CommitTicketLinkageService')
-        ),
-      inject: [EnvironmentConfiguration],
-    },
-
-    {
-      provide: HttpSonarqubeMeasuresClient,
-      useFactory: (config: EnvironmentConfiguration): HttpSonarqubeMeasuresClient =>
-        new HttpSonarqubeMeasuresClient(
-          config.sonarUrl || '',
-          config.sonarToken || '',
-          config.sonarProject || '',
-          createLogger(config, 'SonarqubeMeasuresClient')
         ),
       inject: [EnvironmentConfiguration],
     },

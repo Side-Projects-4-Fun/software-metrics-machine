@@ -1,10 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { CodeEvaluationController } from '../src/controllers/code-evaluation.controller';
-import type {
-  BigOService,
-  CodeMetricsRepository,
-  HttpSonarqubeMeasuresClient,
-} from '@smmachine/core';
+import type { BigOService, CodeMetricsRepository, SonarqubeRepository } from '@smmachine/core';
 import type { PairingService } from '@smmachine/core/domain/code/pairing/pairing-service';
 
 function makeEmptyController() {
@@ -31,17 +27,15 @@ function makeEmptyController() {
     analyzeFile: vi.fn(),
   } as unknown as BigOService;
 
-  const mockSonarqubeClient = {
-    fetchComponentTree: vi.fn().mockResolvedValue([]),
-    fetchComponentMeasures: vi.fn(),
-    fetchHistoricalMeasures: vi.fn(),
-  } as unknown as HttpSonarqubeMeasuresClient;
+  const mockSonarqubeRepository = {
+    loadComponentTree: vi.fn().mockResolvedValue([]),
+  } as unknown as SonarqubeRepository;
 
   const controller = new CodeEvaluationController(
     mockPairingService,
     mockCodemaat,
     mockBigOService,
-    mockSonarqubeClient
+    mockSonarqubeRepository
   );
 
   return {
@@ -49,7 +43,7 @@ function makeEmptyController() {
     mockCodemaat,
     mockPairingService,
     mockBigOService,
-    mockSonarqubeClient,
+    mockSonarqubeRepository,
   };
 }
 
@@ -102,8 +96,8 @@ describe('CodeEvaluationController', () => {
     });
 
     it('handles SonarQube failure gracefully', async () => {
-      const { controller, mockSonarqubeClient } = makeEmptyController();
-      (mockSonarqubeClient.fetchComponentTree as ReturnType<typeof vi.fn>).mockRejectedValue(
+      const { controller, mockSonarqubeRepository } = makeEmptyController();
+      (mockSonarqubeRepository.loadComponentTree as ReturnType<typeof vi.fn>).mockRejectedValue(
         new Error('SonarQube unavailable')
       );
 
@@ -113,9 +107,19 @@ describe('CodeEvaluationController', () => {
       expect(result.signals.length).toBeGreaterThan(0);
     });
 
-    it('computes CRAP metrics from SonarQube component data', async () => {
-      const { controller, mockSonarqubeClient } = makeEmptyController();
-      (mockSonarqubeClient.fetchComponentTree as ReturnType<typeof vi.fn>).mockResolvedValue([
+    it('reads the cached SonarQube component tree from the repository', async () => {
+      const { controller, mockSonarqubeRepository } = makeEmptyController();
+
+      await controller.evaluate();
+
+      expect(mockSonarqubeRepository.loadComponentTree).toHaveBeenCalledWith({
+        remove_folders: true,
+      });
+    });
+
+    it('computes CRAP metrics from cached SonarQube component data', async () => {
+      const { controller, mockSonarqubeRepository } = makeEmptyController();
+      (mockSonarqubeRepository.loadComponentTree as ReturnType<typeof vi.fn>).mockResolvedValue([
         {
           key: 'src/a.ts',
           name: 'src/a.ts',

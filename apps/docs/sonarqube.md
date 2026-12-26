@@ -140,6 +140,10 @@ Main endpoints:
 - `GET /sonarqube/measurements/history`
 - `GET /sonarqube/component-tree/history`
 
+The REST API and dashboard read the SonarQube data already persisted in the local store; they never call the
+SonarQube API. Use the CLI `smm sonarqube fetch-measures`, `smm sonarqube fetch-component-tree`, and
+`smm sonarqube fetch-historical-measures` commands to refresh it.
+
 See [REST API](./rest-api.md) for details.
 
 ## Dashboard usage
