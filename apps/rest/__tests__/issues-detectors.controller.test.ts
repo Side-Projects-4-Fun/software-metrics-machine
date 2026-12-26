@@ -134,6 +134,31 @@ describe('IssuesDetectorController', () => {
     expect(report.matchPercent).toBe(50);
   });
 
+  it('runs the scope-updates detector', async () => {
+    const { controller } = createController([
+      { ...bddIssue, updatedAt: '2026-01-15T00:00:00.000Z' },
+      plainIssue,
+    ]);
+
+    const report = await controller.detect('scope-updates');
+
+    expect(report.detectorId).toBe('issue-scope-updates');
+    expect(report.matchedCount).toBe(1);
+    expect(report.matchPercent).toBe(50);
+  });
+
+  it('accepts the issue-scope-updates catalog id', async () => {
+    const { controller } = createController([
+      { ...bddIssue, updatedAt: '2026-01-15T00:00:00.000Z' },
+      plainIssue,
+    ]);
+
+    const report = await controller.detect('issue-scope-updates');
+
+    expect(report.detectorId).toBe('issue-scope-updates');
+    expect(report.matchedCount).toBe(1);
+  });
+
   it('runs the commit-ticket-linkage detector', async () => {
     const { controller, detectCommitTicketLinkage } = createController([bddIssue]);
 

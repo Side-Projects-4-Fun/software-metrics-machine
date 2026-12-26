@@ -295,6 +295,71 @@ export function createIssuesCommands(program: SmmCommand): void {
     });
 
   detectGroup
+    .subcommand('scope-updates')
+    .description('Show tickets whose updatedAt timestamp is later than their createdAt timestamp')
+    .option('--start-date <date>', 'Filter issues created on or after this date')
+    .option('--end-date <date>', 'Filter issues created on or before this date')
+    .option('--status <status>', 'Filter by issue status')
+    .option('--label <labels>', 'Filter by comma-separated labels')
+    .option('--output <format>', 'Output format (text|json)', 'text')
+    .actionWithSmm(async (options, command) => {
+      const logger = command.getLogger('IssuesCommand');
+      try {
+        const repository = createIssuesRepository(command);
+        const detector = new IssuesDetectorService(repository);
+
+        const report = await detector.detectScopeUpdates({
+          startDate: options.startDate,
+          endDate: options.endDate,
+          status: options.status,
+          labels: parseLabels(options.label),
+        });
+
+        if (options.output === 'json') {
+          screen.printLine(JSON.stringify(report, null, 2));
+          return;
+        }
+
+        const totalTickets = report.summary?.totalTickets;
+        const updatedAfterCreation = report.summary?.ticketsUpdatedAfterCreation;
+        const notUpdatedAfterCreation = report.summary?.ticketsNotUpdatedAfterCreation;
+        const unknownUpdateStatus = report.summary?.unknownUpdateStatusTickets;
+
+        screen.heading('Ticket Updates After Creation');
+        screen.keyValue('Tickets', typeof totalTickets === 'number' ? totalTickets : report.total);
+        screen.keyValue(
+          'Updated after creation',
+          typeof updatedAfterCreation === 'number' ? updatedAfterCreation : report.matchedCount
+        );
+        screen.keyValue(
+          'Not updated after creation',
+          typeof notUpdatedAfterCreation === 'number' ? notUpdatedAfterCreation : 0
+        );
+        screen.keyValue(
+          'Unknown update status',
+          typeof unknownUpdateStatus === 'number' ? unknownUpdateStatus : 0
+        );
+        screen.keyValue(
+          'Updated share',
+          Number.isNaN(report.matchPercent) ? 'n/a' : `${report.matchPercent.toFixed(2)}%`
+        );
+
+        if (report.matchedCount > 0) {
+          screen.printLine('\nUpdated tickets:');
+          report.matched.forEach((match) => {
+            screen.printLine(`- ${match.item.key ?? match.item.id}: ${match.item.title}`);
+            screen.printLine(
+              `  Created: ${match.item.createdAt} · Last updated: ${match.item.updatedAt}`
+            );
+          });
+        }
+      } catch (error) {
+        logger.error('Failed to calculate scope updates', error);
+        process.exit(1);
+      }
+    });
+
+  detectGroup
     .subcommand('commit-ticket-linkage')
     .description('Show the proportion of commits that reference a ticket')
     .option('--output <format>', 'Output format (text|json)', 'text')

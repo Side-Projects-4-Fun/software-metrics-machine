@@ -1807,6 +1807,29 @@ export const METRIC_CATALOG = {
       mcp: ['smm_detect_issues'],
     },
   },
+  'issue-scope-updates': {
+    namespace: 'issue',
+    label: 'Scope updates',
+    description: 'Tickets whose updatedAt timestamp is later than their createdAt timestamp.',
+    unit: 'record',
+    direction: 'neutral',
+    computation: {
+      evidence:
+        'Issue records from the configured issue tracker with creation and last-update timestamps.',
+      formula:
+        'Classifies a ticket as updated when updatedAt is strictly later than createdAt. Tickets with missing or invalid timestamps are counted as unknown; matchPercent is the share of tickets updated after creation.',
+      notation:
+        'updated(issue) = updatedAt(issue) > createdAt(issue); updated_share = |{issue: updated(issue)}| ÷ |issues| × 100',
+    },
+    shape: 'record',
+    visibility: 'public',
+    status: 'active',
+    surfaces: {
+      cli: ['issues detect scope-updates'],
+      rest: ['/issues/detect'],
+      mcp: ['smm_detect_issues'],
+    },
+  },
   'issue-spike-proportion': {
     namespace: 'issue',
     label: 'Spike proportion',

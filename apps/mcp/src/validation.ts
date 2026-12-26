@@ -713,6 +713,7 @@ export function buildDetectIssuesInputSchema(description: string): JsonObject {
           'author-proportion',
           'spike-proportion',
           'bug-ratio',
+          'scope-updates',
           'commit-ticket-linkage',
         ],
         description: 'Read-only issue detector to run.',

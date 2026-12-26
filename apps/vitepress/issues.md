@@ -264,6 +264,37 @@ Bug tickets:
 `nonBugTickets`, and `totalTickets`, and each matched item's evidence records whether it matched on `title` and/or
 `label`. Use `--output json` for the full report with `matched`, `unmatched`, and `summary`.
 
+### Scope updates
+
+Shows tickets whose `updatedAt` timestamp is later than their `createdAt` timestamp. A ticket matches only when the
+update timestamp is strictly later; missing or invalid timestamps are reported as unknown update status.
+
+```bash
+smm issues detect scope-updates --start-date 2026-01-01 --end-date 2026-03-31
+```
+
+The same `--start-date`, `--end-date`, `--status`, `--label`, and `--output` options apply. The text output prints
+the ticket totals and the updated tickets:
+
+```text
+Ticket Updates After Creation
+
+Tickets: 20
+Updated after creation: 5
+Not updated after creation: 13
+Unknown update status: 2
+Updated share: 25.00%
+
+Updated tickets:
+- PROJ-101: Add checkout validation
+  Created: 2026-01-01T00:00:00.000Z · Last updated: 2026-01-15T00:00:00.000Z
+```
+
+`matchPercent` is the share of assessed tickets updated after creation, `summary` carries `totalTickets`,
+`ticketsUpdatedAfterCreation`, `ticketsNotUpdatedAfterCreation`, and `unknownUpdateStatusTickets`, and each matched
+item's evidence includes the creation and update timestamps plus elapsed days after creation. Use `--output json`
+for the full report with `matched`, `unmatched`, and `summary`.
+
 ### Commit ticket linkage
 
 Shows how many cached commits reference a ticket in the configured issue tracker. The detector matches commit
@@ -298,9 +329,9 @@ independent of `git_provider`.
 ## REST and MCP
 
 - `GET /api/metrics/issues` returns `{ provider, totalIssues, issues }`.
-- `GET /issues/detect?detector=bdd-style|author-proportion|spike-proportion|bug-ratio|commit-ticket-linkage` runs the issue detectors.
+- `GET /issues/detect?detector=bdd-style|author-proportion|spike-proportion|bug-ratio|scope-updates|commit-ticket-linkage` runs the issue detectors.
 - MCP tool `smm_get_issue_metrics` uses the same configured provider.
-- MCP tool `smm_detect_issues` runs the BDD-style, author-proportion, spike-proportion, bug-ratio, and commit-ticket-linkage detectors.
+- MCP tool `smm_detect_issues` runs the BDD-style, author-proportion, spike-proportion, bug-ratio, scope-updates, and commit-ticket-linkage detectors.
 - Comments are cached by the CLI but are not exposed by REST or MCP yet.
 
 ## Limitations

@@ -11,7 +11,7 @@ import {
 } from '@smmachine/core';
 
 const SUPPORTED_DETECTORS =
-  'bdd-style, author-proportion, spike-proportion, bug-ratio, commit-ticket-linkage';
+  'bdd-style, author-proportion, spike-proportion, bug-ratio, scope-updates, commit-ticket-linkage';
 
 @ApiTags('Issue Detectors')
 @Controller()
@@ -58,6 +58,8 @@ export class IssuesDetectorController {
         return this.detectorService.detectSpikeProportion(filters);
       case 'issue-bug-ratio':
         return this.detectorService.detectBugRatio(filters);
+      case 'issue-scope-updates':
+        return this.detectorService.detectScopeUpdates(filters);
       case 'issue-commit-ticket-linkage':
         return this.commitTicketLinkageService.detectCommitTicketLinkage();
       default:

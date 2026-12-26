@@ -557,6 +557,21 @@ export class IssueBuilder {
     return this;
   }
 
+  withUrl(url: string): IssueBuilder {
+    this.issue.url = url;
+    return this;
+  }
+
+  withCreatedAt(createdAt: string): IssueBuilder {
+    this.issue.createdAt = createdAt;
+    return this;
+  }
+
+  withUpdatedAt(updatedAt: string | undefined): IssueBuilder {
+    this.issue.updatedAt = updatedAt;
+    return this;
+  }
+
   build(): Issue {
     return { ...this.issue };
   }

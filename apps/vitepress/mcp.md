@@ -178,7 +178,7 @@ The MCP server exposes these tools:
 | `smm_evaluate_quality`                      | Evaluates SonarQube quality signals (ratings, complexity, coverage, duplication) and produces severity-graded recommendations.                                |
 | `smm_evaluate_architecture`                 | Evaluates architecture health signals (container count, dependency concentration, orphan nodes, confidence) and produces severity-graded recommendations.     |
 | `smm_detect_pipelines`                     | Runs read-only pipeline detectors (flaky-tests, test-failure-rate, test-suite-duration, test-suite-continuity) over the configured `test_targets`.            |
-| `smm_detect_issues`                        | Runs read-only issue detectors (bdd-style, author-proportion, spike-proportion, bug-ratio, commit-ticket-linkage) over the configured issue tracker.    |
+| `smm_detect_issues`                        | Runs read-only issue detectors (bdd-style, author-proportion, spike-proportion, bug-ratio, scope-updates, commit-ticket-linkage) over the configured issue tracker. |
 | `smm_detect_change_requests`               | Runs read-only change request detectors (test-file-review-comments) over cached pull or merge requests.                                                     |
 | `smm_detect_code`                          | Runs read-only code detectors: test-smells over the persisted AromaDr analysis, and one-to-one-test-files over the local repository file layout.              |
 | `smm_list_big_o_files`                      | Lists source files with their Big-O complexity classification (O(1), O(log n), O(n), O(n log n), O(n^2), O(n^3+)). Supports search and file pattern filters.  |
@@ -434,12 +434,14 @@ request filters: `startDate`, `endDate`, `timezone`, `authors`, `excludeAuthors`
 
 ### Issue detector filters
 
-`smm_detect_issues` accepts `detector` (`bdd-style`, `author-proportion`, `spike-proportion`, `bug-ratio`, or
-`commit-ticket-linkage`; defaults to `bdd-style`) plus optional `startDate`, `endDate`, `status`, and `labels`
-filters. The date, status, and label filters apply to `bdd-style`, `author-proportion`, `spike-proportion`, and
-`bug-ratio`; `commit-ticket-linkage` runs over all cached commits and issues. `bug-ratio` classifies an issue as a
-bug when its title contains the word `bug` (case-insensitive) or one of its labels is `bug` (case-insensitive
-exact match); `matchPercent` is the percentage of assessed tickets classified as bugs.
+`smm_detect_issues` accepts `detector` (`bdd-style`, `author-proportion`, `spike-proportion`, `bug-ratio`,
+`scope-updates`, or `commit-ticket-linkage`; defaults to `bdd-style`) plus optional `startDate`, `endDate`, `status`,
+and `labels` filters. The date, status, and label filters apply to `bdd-style`, `author-proportion`,
+`spike-proportion`, `bug-ratio`, and `scope-updates`; `commit-ticket-linkage` runs over all cached commits and
+issues. `bug-ratio` classifies an issue as a bug when its title contains the word `bug` (case-insensitive) or one of
+its labels is `bug` (case-insensitive exact match); `matchPercent` is the percentage of assessed tickets classified
+as bugs. `scope-updates` compares each issue's `updatedAt` with `createdAt` and reports the share of tickets updated
+strictly after creation, with missing or invalid timestamps counted as unknown.
 
 ### Issue metrics filters
 

@@ -68,7 +68,7 @@ smm metrics list --visibility internal
 
 Equivalent surfaces: `GET /metrics?namespace=eh&visibility=public`, the MCP tool `smm_list_metrics`, and the
 webapp `/references` page (documented metrics, grouped by namespace). On
-every surface, omitting `visibility` means no filter (all 99 metrics); pass `public` or `internal` to narrow.
+every surface, omitting `visibility` means no filter (all 100 metrics); pass `public` or `internal` to narrow.
 
 ---
 
@@ -180,6 +180,7 @@ every surface, omitting `visibility` means no filter (all 99 metrics); pass `pub
 | `issue-author-proportion` | Author proportion | Proportion of tickets created by each author | CLI `issues detect author-proportion` · REST · MCP      |
 | `issue-spike-proportion` | Spike proportion | Proportion of tickets whose title is dedicated to a spike | CLI `issues detect spike-proportion` · REST · MCP  |
 | `issue-bug-ratio` | Bug ratio | Share of tickets classified as bugs by title or label | CLI `issues detect bug-ratio` · REST · MCP |
+| `issue-scope-updates` | Scope updates | Share of tickets updated after creation based on `updatedAt` and `createdAt` | CLI `issues detect scope-updates` · REST · MCP |
 | `issue-commit-ticket-linkage` | Commit ticket linkage | Proportion of commits whose message references a ticket | CLI `issues detect commit-ticket-linkage` · REST · MCP |
 
 > Note: `smm issues fetch-comments` is a data-fetch operation, not a metric, and is not in the catalog.

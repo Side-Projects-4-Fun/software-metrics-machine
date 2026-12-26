@@ -165,6 +165,7 @@ function test_issues_detect_help_renders_successfully() {
   assert_smm_output_contains "author-proportion"
   assert_smm_output_contains "spike-proportion"
   assert_smm_output_contains "bug-ratio"
+  assert_smm_output_contains "scope-updates"
   assert_smm_output_contains "commit-ticket-linkage"
   assert_smm_success
 }
@@ -254,5 +255,26 @@ function test_issues_detect_bug_ratio_reports_bug_share() {
   assert_smm_output_contains '"matchPercent": 33.33'
   assert_smm_output_contains '"bugTickets": 1'
   assert_smm_output_contains '"key": "KAN-456"'
+  assert_smm_success
+}
+
+function test_issues_detect_scope_updates_reports_updated_tickets() {
+  local workspace
+
+  workspace="$(create_smm_e2e_workspace)"
+  seed_issues_workspace "${workspace}"
+  export SMM_STORE_DATA_AT="${workspace}"
+
+  run_smm issues detect scope-updates --output json
+
+  unset SMM_STORE_DATA_AT
+
+  assert_smm_output_contains '"detectorId": "issue-scope-updates"'
+  assert_smm_output_contains '"matchedCount": 1'
+  assert_smm_output_contains '"matchPercent": 33.33'
+  assert_smm_output_contains '"ticketsUpdatedAfterCreation": 1'
+  assert_smm_output_contains '"ticketsNotUpdatedAfterCreation": 1'
+  assert_smm_output_contains '"unknownUpdateStatusTickets": 1'
+  assert_smm_output_contains '"key": "KAN-123"'
   assert_smm_success
 }

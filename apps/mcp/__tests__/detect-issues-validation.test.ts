@@ -57,6 +57,18 @@ describe('parseDetectIssuesArguments', () => {
     expect(parsed.detector).toBe('bug-ratio');
     expect(parsed.labels).toBe('bug');
   });
+
+  it('parses the scope-updates detector', () => {
+    const parsed = parseDetectIssuesArguments({
+      project: 'owner/repo',
+      detector: 'scope-updates',
+      startDate: '2026-01-01',
+    });
+
+    expect(parsed.project).toBe('owner/repo');
+    expect(parsed.detector).toBe('scope-updates');
+    expect(parsed.startDate).toBe('2026-01-01');
+  });
 });
 
 describe('buildDetectIssuesInputSchema', () => {
@@ -76,6 +88,7 @@ describe('buildDetectIssuesInputSchema', () => {
             'author-proportion',
             'spike-proportion',
             'bug-ratio',
+            'scope-updates',
             'commit-ticket-linkage',
           ],
         },

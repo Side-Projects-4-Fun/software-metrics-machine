@@ -420,6 +420,7 @@ Detectors are standalone (§1). The planned inventory is:
 | `issue-author-proportion` | issues (`issue`) | rule-based | — |
 | `issue-spike-proportion` | issues (`issue`) | pattern matching | — |
 | `issue-bug-ratio` | issues (`issue`) | pattern matching / rule-based | — |
+| `issue-scope-updates` | issues (`issue`) | rule-based (timestamps) | — |
 | `issue-commit-ticket-linkage` | issues (`issue`) | pattern matching | — |
 | `cr-test-file-review-comments` | change requests (`cr`) | pattern matching | — |
 | `pl-flaky-tests` | pipelines (`pl`) | history / correlation | `test_targets` |
@@ -542,6 +543,21 @@ shared issue repository apply.
 
 Surfaces: CLI `issues detect bug-ratio`, REST `GET /issues/detect?detector=bug-ratio`, and MCP `smm_detect_issues`.
 All surfaces are read-only.
+
+### 14. Scope-updates detector
+
+`issue-scope-updates` (namespace `issue`, shape `record`) reports tickets that were updated after creation using the
+cached issue timestamps. A ticket matches when both `createdAt` and `updatedAt` are valid and `updatedAt` is strictly
+later than `createdAt`. Tickets with missing or invalid timestamps are counted as unknown update status rather than
+as updated; earlier or equal update timestamps are not treated as post-creation updates.
+
+The report's headline is `matchPercent` — the share of assessed tickets updated after creation. `matched` lists the
+updated tickets with evidence containing the creation and update timestamps plus elapsed days after creation, and
+`summary` carries `totalTickets`, `ticketsUpdatedAfterCreation`, `ticketsNotUpdatedAfterCreation`, and
+`unknownUpdateStatusTickets`. The date, status, and label filters from the shared issue repository apply.
+
+Surfaces: CLI `issues detect scope-updates`, REST `GET /issues/detect?detector=scope-updates`, and MCP
+`smm_detect_issues`. All surfaces are read-only.
 
 ## Rationale
 

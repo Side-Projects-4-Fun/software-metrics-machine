@@ -546,4 +546,97 @@ describe('cli: Issues Commands', () => {
       });
     });
   });
+
+  describe('issues detect scope-updates', () => {
+    it('prints updated tickets and the updated share', async () => {
+      mocks.getIssues.mockResolvedValueOnce([
+        {
+          id: '1',
+          key: 'PROJ-1',
+          title: 'Add checkout validation',
+          status: 'open',
+          createdAt: '2026-01-01T00:00:00.000Z',
+          updatedAt: '2026-01-15T00:00:00.000Z',
+        },
+        {
+          id: '2',
+          key: 'PROJ-2',
+          title: 'Document setup',
+          status: 'open',
+          createdAt: '2026-01-01T00:00:00.000Z',
+          updatedAt: '2026-01-01T00:00:00.000Z',
+        },
+        {
+          id: '3',
+          key: 'PROJ-3',
+          title: 'Refine metrics',
+          status: 'open',
+          createdAt: '2026-01-01T00:00:00.000Z',
+        },
+      ]);
+
+      await program.parseAsync(['issues', 'detect', 'scope-updates'], { from: 'user' });
+
+      const output = getOutput();
+      expect(output).toContain('Ticket Updates After Creation');
+      expect(output).toContain('Tickets: 3');
+      expect(output).toContain('Updated after creation: 1');
+      expect(output).toContain('Not updated after creation: 1');
+      expect(output).toContain('Unknown update status: 1');
+      expect(output).toContain('Updated share: 33.33%');
+      expect(output).toContain('- PROJ-1: Add checkout validation');
+      expect(output).toContain('Created: 2026-01-01T00:00:00.000Z');
+      expect(output).toContain('Last updated: 2026-01-15T00:00:00.000Z');
+    });
+
+    it('prints the report as JSON when --output json is provided', async () => {
+      mocks.getIssues.mockResolvedValueOnce([
+        {
+          id: '1',
+          key: 'PROJ-1',
+          title: 'Add checkout validation',
+          status: 'open',
+          createdAt: '2026-01-01T00:00:00.000Z',
+          updatedAt: '2026-01-15T00:00:00.000Z',
+        },
+      ]);
+
+      await program.parseAsync(['issues', 'detect', 'scope-updates', '--output', 'json'], {
+        from: 'user',
+      });
+
+      const output = getOutput();
+      expect(output).toContain('"detectorId": "issue-scope-updates"');
+      expect(output).toContain('"ticketsUpdatedAfterCreation": 1');
+      expect(output).toContain('"daysAfterCreation": 14');
+    });
+
+    it('forwards issue filters to the repository', async () => {
+      mocks.getIssues.mockResolvedValueOnce([]);
+
+      await program.parseAsync(
+        [
+          'issues',
+          'detect',
+          'scope-updates',
+          '--start-date',
+          '2026-01-01',
+          '--end-date',
+          '2026-01-31',
+          '--status',
+          'open',
+          '--label',
+          'bug,backend',
+        ],
+        { from: 'user' }
+      );
+
+      expect(mocks.getIssues).toHaveBeenCalledWith({
+        startDate: '2026-01-01',
+        endDate: '2026-01-31',
+        status: 'open',
+        labels: ['bug', 'backend'],
+      });
+    });
+  });
 });

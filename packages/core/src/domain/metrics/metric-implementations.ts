@@ -220,6 +220,7 @@ export const METRIC_IMPLEMENTATIONS = {
   'issue-bdd-style': { service: 'IssuesDetectorService', method: 'detectBddStyle' },
   'issue-author-proportion': { service: 'IssuesDetectorService', method: 'detectAuthorProportion' },
   'issue-bug-ratio': { service: 'IssuesDetectorService', method: 'detectBugRatio' },
+  'issue-scope-updates': { service: 'IssuesDetectorService', method: 'detectScopeUpdates' },
   'issue-spike-proportion': { service: 'IssuesDetectorService', method: 'detectSpikeProportion' },
 
   'deployment-frequency': { service: 'DeploymentFrequencyMetric', method: 'calculate' },

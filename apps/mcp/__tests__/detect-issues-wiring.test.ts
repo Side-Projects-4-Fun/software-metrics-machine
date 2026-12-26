@@ -4,6 +4,7 @@ const mocks = {
   detectBddStyle: vi.fn(async () => ({ detectorId: 'issue-bdd-style' })),
   detectAuthorProportion: vi.fn(async () => ({ detectorId: 'issue-author-proportion' })),
   detectBugRatio: vi.fn(async () => ({ detectorId: 'issue-bug-ratio' })),
+  detectScopeUpdates: vi.fn(async () => ({ detectorId: 'issue-scope-updates' })),
   detectSpikeProportion: vi.fn(async () => ({ detectorId: 'issue-spike-proportion' })),
   detectCommitTicketLinkage: vi.fn(async () => ({
     detectorId: 'issue-commit-ticket-linkage',
@@ -100,6 +101,25 @@ describe('smm_detect_issues wiring', () => {
     });
     expect(mocks.detectBddStyle).not.toHaveBeenCalled();
     expect(mocks.detectSpikeProportion).not.toHaveBeenCalled();
+  });
+
+  it('dispatches scope-updates to the scope-updates reader', async () => {
+    const tool = findTool('smm_detect_issues');
+
+    await tool!.handler({
+      project: 'owner/repo',
+      detector: 'scope-updates',
+      status: 'open',
+    });
+
+    expect(mocks.detectScopeUpdates).toHaveBeenCalledWith({
+      startDate: undefined,
+      endDate: undefined,
+      status: 'open',
+      labels: undefined,
+    });
+    expect(mocks.detectBddStyle).not.toHaveBeenCalled();
+    expect(mocks.detectBugRatio).not.toHaveBeenCalled();
   });
 
   it('dispatches commit-ticket-linkage to the commit ticket linkage reader', async () => {
