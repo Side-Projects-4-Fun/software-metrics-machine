@@ -133,7 +133,7 @@ const server = setupServer(
   })
 );
 
-server.listen({ onUnhandledRequest: 'error' });
+server.listen({ onUnhandledFrame: 'error' });
 
 try {
   const cliBin = process.env.SMM_CLI_BIN;

@@ -34,7 +34,7 @@ catalog:
   '@stryker-mutator/vitest-runner': ^10.1.1
   '@tailwindcss/postcss': ^4
   '@testing-library/dom': ^10.4.1
-  '@testing-library/jest-dom': ^7.0.1
+  '@testing-library/jest-dom': ^8.0.0
   '@testing-library/react': ^16.3.1
   '@testing-library/user-event': ^14.6.4
   '@types/express': ^5.0.6
@@ -63,17 +63,17 @@ catalog:
   dayjs: ^1.11.23
   debug: ^4.4.3
   dependency-cruiser: ^18.9.1
-  eslint: ^9.39.5
+  eslint: ^10.17.0
   eslint-config-next: ^16.3.0
   eslint-config-prettier: ^10.2.0
   eslint-plugin-prettier: ^5.5.7
-  fast-check: ^4.10.2
+  fast-check: ^5.0.1
   husky: ^9.1.7
-  inquirer: ^14.3.2
+  inquirer: ^16.0.3
   jest: ^30.4.2
   jest-environment-jsdom: ^30.4.1
-  mermaid: ^12.0.0
-  msw: ^2.15.0
+  mermaid: ^13.0.0
+  msw: ^3.0.13
   next: ^16.5.3
   react: 19.3.1
   react-dom: 19.3.1
@@ -108,3 +108,20 @@ minimumReleaseAgeExclude:
   - '@next/swc-win32-x64-msvc@16.4.0 || 16.5.0'
   - next@16.4.0 || 16.5.0
   - '@tailwindcss/oxide@4.3.5'
+  - '@inquirer/ansi@3.0.1'
+  - '@inquirer/checkbox@7.1.0'
+  - '@inquirer/confirm@8.0.3'
+  - '@inquirer/core@14.1.0'
+  - '@inquirer/editor@7.0.3'
+  - '@inquirer/expand@7.0.3'
+  - '@inquirer/external-editor@5.0.1'
+  - '@inquirer/figures@3.0.1'
+  - '@inquirer/input@7.0.3'
+  - '@inquirer/number@6.0.3'
+  - '@inquirer/password@7.0.3'
+  - '@inquirer/prompts@10.0.3'
+  - '@inquirer/rawlist@7.0.3'
+  - '@inquirer/search@6.1.0'
+  - '@inquirer/select@7.1.0'
+  - '@inquirer/type@5.1.1'
+  - inquirer@16.0.3

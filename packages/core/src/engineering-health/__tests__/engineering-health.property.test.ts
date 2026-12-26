@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { FailureRateMetric } from '../adapters/delivery';
 import { OwnershipMetric } from '../adapters/architecture';
 import { KnowledgeDistributionMetric } from '../adapters/collaboration';

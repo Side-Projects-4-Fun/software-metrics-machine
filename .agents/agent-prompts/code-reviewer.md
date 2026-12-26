@@ -11,7 +11,7 @@ Check the diff against these rules:
 - `packages/core` and `packages/utils` stay CommonJS; imports use `@smmachine/core` / `@smmachine/utils`, never `src/` or `dist/` paths directly.
 - Data mutability boundary is respected: only CLI commands generate/persist data; REST, webapp, and MCP stay read-only.
 - Tests use builders (never inline mock objects), avoid loops/conditionals inside test bodies, and use `renderWithProviders()` / `userEvent` for webapp tests.
-- Provider integration tests use MSW (`msw/node`) with `onUnhandledRequest: 'error'`; no real external calls, network access, or `RUN_*_INTEGRATION_TESTS` gates.
+- Provider integration tests use MSW (`msw/node`) with `onUnhandledFrame: 'error'`; no real external calls, network access, or `RUN_*_INTEGRATION_TESTS` gates.
 - Renames are atomic across layers (no deprecated aliases or compatibility shims).
 - Behavioral regressions have a test that reproduces the failure before the fix; content-only documentation, citation, and catalog copy updates do not require new tests
 - Documentation is part of the definition of done: every new or changed user-facing surface (CLI command, REST route, MCP tool, dashboard card, metric, configuration option) updates its `apps/vitepress/features/` page in the same diff, structural changes update `internal-docs/architecture/`, and `pnpm docs:check` passes. Flag missing documentation as a blocking finding.

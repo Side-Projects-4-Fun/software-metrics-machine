@@ -185,7 +185,7 @@ const logger = new MockLoggerBuilder().build();
 const client = new JiraIssuesClient(BASE_URL, 'user@example.com', 'token', 'PROJ', logger);
 const server = setupServer();
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
@@ -220,7 +220,7 @@ describe('JiraIssuesClient', () => {
 
 Rules:
 
-- `onUnhandledRequest: 'error'` is mandatory. It turns any unmocked call into a failing test.
+- `onUnhandledFrame: 'error'` is mandatory. It turns any unmocked call into a failing test.
 - Declare handlers per test with `server.use(...)`; rely on `afterEach(resetHandlers)` for isolation.
 - Read request details from `request.url` / `request.json()` when the test needs to assert a query, JQL string, body, or header.
 - Model pagination by branching on `startAt` / `page` query params and returning two pages.

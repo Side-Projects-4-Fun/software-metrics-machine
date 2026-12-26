@@ -37,6 +37,11 @@ export default withMermaid(
     description: "Stop pointing, start measuring",
     base,
     head,
+    mermaid: {
+      flowchart: {
+        wrappingWidth: 200,
+      },
+    },
     vite: {
       optimizeDeps: {
         include: ['mermaid'],

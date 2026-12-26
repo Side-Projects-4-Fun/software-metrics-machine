@@ -280,7 +280,7 @@ pnpm --filter @smmachine/vitepress cy:run # Cypress Mermaid rendering suite in a
 pnpm --filter @smmachine/core exec vitest run --coverage
 ```
 
-Provider integration tests must use MSW (`msw` + `msw/node`): `setupServer`, `onUnhandledRequest: 'error'`, per-test
+Provider integration tests must use MSW (`msw` + `msw/node`): `setupServer`, `onUnhandledFrame: 'error'`, per-test
 `server.use(http.get(...))`, and `afterEach(resetHandlers)`. Do not call real Jira/GitHub/GitLab/SonarQube endpoints
 and do not gate tests behind `RUN_*_INTEGRATION_TESTS` or credential env vars. See the `tdd` skill for the canonical
 pattern.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { PairingService } from '../pairing-service';
 import type { Commit } from '../../../../domain-types';
 import { CommitBuilder } from '../../../../test/domain/domain-builders';

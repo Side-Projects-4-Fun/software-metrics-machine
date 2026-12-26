@@ -19,11 +19,15 @@ const server = setupServer(...handlers);
  * intercepted.
  */
 server.listen({
-  onUnhandledRequest(request, print) {
-    const { hostname } = new URL(request.url);
+  onUnhandledFrame({ frame, defaults }) {
+    if (frame.protocol !== 'http') {
+      return;
+    }
+
+    const { hostname } = new URL(frame.data.request.url);
 
     if (hostname === new URL(REST_BASE_URL).hostname) {
-      print.warning();
+      defaults.warn();
     }
   },
 });

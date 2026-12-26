@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { ComplexityMetric, CoverageMetric, DuplicationMetric } from '../adapters/quality';
 import type { EngineeringHealthDependencies } from '../dependencies';
 import type { EngineeringHealthMetricValue } from '../types';

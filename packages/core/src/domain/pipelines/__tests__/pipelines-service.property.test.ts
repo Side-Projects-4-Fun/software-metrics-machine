@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { DefaultPipelinesService } from '../services/pipelines-service';
 import type { PipelineRun } from '../pipeline-types';
 import { PipelineRunBuilder } from '../../../test/domain/domain-builders';
