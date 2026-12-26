@@ -24,6 +24,31 @@ function parseNumericField(record, fieldName) {
   return Number(match[1]);
 }
 
+function toRepoRelativePath(rawPath, workspaceDir) {
+  const normalizedPath = rawPath.trim().replace(/\\/g, '/');
+
+  if (path.isAbsolute(normalizedPath)) {
+    return path.relative(workspaceRoot, normalizedPath).split(path.sep).join('/');
+  }
+
+  const workspacePath = normalizedPath.replace(/^\.\//, '');
+
+  if (workspacePath.startsWith(`${workspaceDir}/`)) {
+    return workspacePath;
+  }
+
+  return path.posix.join(workspaceDir, workspacePath);
+}
+
+function rewriteRecordPaths(lcovContent, workspaceDir) {
+  return lcovContent
+    .split('\n')
+    .map((line) =>
+      line.startsWith('SF:') ? `SF:${toRepoRelativePath(line.slice(3), workspaceDir)}` : line
+    )
+    .join('\n');
+}
+
 function summarizeLcov(lcovContent) {
   const records = lcovContent
     .split('end_of_record')
@@ -67,6 +92,7 @@ function summarizeLcov(lcovContent) {
 const existingFiles = coverageFiles
   .map((relativePath) => ({
     relativePath,
+    workspaceDir: path.posix.dirname(path.posix.dirname(relativePath)),
     absolutePath: path.join(workspaceRoot, relativePath),
   }))
   .filter((entry) => fs.existsSync(entry.absolutePath));
@@ -77,7 +103,9 @@ if (existingFiles.length === 0) {
 }
 
 const mergedContent = existingFiles
-  .map((entry) => fs.readFileSync(entry.absolutePath, 'utf8').trim())
+  .map((entry) =>
+    rewriteRecordPaths(fs.readFileSync(entry.absolutePath, 'utf8').trim(), entry.workspaceDir)
+  )
   .filter((content) => content.length > 0)
   .join('\n\n');
 
@@ -89,9 +117,7 @@ const summary = summarizeLcov(mergedContent);
 console.log('Merged coverage generated at coverage/lcov.info');
 console.log(`Sources merged: ${existingFiles.length}/${coverageFiles.length}`);
 console.log(`Files: ${summary.files}`);
-console.log(
-  `Lines: ${summary.linesHit}/${summary.linesFound} (${summary.linesPct.toFixed(2)}%)`
-);
+console.log(`Lines: ${summary.linesHit}/${summary.linesFound} (${summary.linesPct.toFixed(2)}%)`);
 console.log(
   `Functions: ${summary.functionsHit}/${summary.functionsFound} (${summary.functionsPct.toFixed(2)}%)`
 );

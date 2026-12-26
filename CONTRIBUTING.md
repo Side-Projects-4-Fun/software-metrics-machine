@@ -504,6 +504,10 @@ pnpm --filter @smmachine/core test:coverage
 pnpm --filter @smmachine/core exec vitest --watch
 ```
 
+### Merged coverage for SonarQube
+
+`pnpm run coverage:all` collects each workspace's `lcov.info` and merges it into `coverage/lcov.info`. The merge script rewrites every `SF:` path to be relative to the repository root (for example `packages/core/src/domain/...`) so SonarQube can resolve coverage across workspaces. `sonar-project.properties` declares production sources under `sonar.sources`, test code under `sonar.tests` (with `sonar.test.inclusions` for co-located tests), and points `sonar.javascript.lcov.reportPaths` at the merged report.
+
 ### Test conventions
 
 - Test files live in `__tests__/` directories within each workspace; `packages/core` colocates them per domain slice and provider
