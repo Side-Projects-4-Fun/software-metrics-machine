@@ -499,7 +499,7 @@ export const tools: RegisteredTool[] = [
   {
     name: 'smm_detect_pipelines',
     description:
-      'Run read-only pipeline detectors over the configured test_targets jobs: flaky-tests (oscillating steps), test-failure-rate (failing steps with their failure rate), test-suite-duration (job execution time per suite), and test-suite-continuity (whether test jobs run in every matching pipeline run).',
+      'Run read-only pipeline detectors over the configured test_targets jobs: flaky-tests (oscillating steps), test-failure-rate (failing steps with their failure rate), test-suite-duration (job execution time per suite), test-suite-continuity (whether test jobs run in every matching pipeline run), and integration-test-executions (execution counts for targets with kind integration).',
     inputSchema: buildDetectPipelinesInputSchema('Pipeline detector filters.'),
     async handler(argumentsValue: unknown): Promise<McpToolResult> {
       const parsed = parseDetectPipelinesArguments(argumentsValue);
@@ -512,7 +512,7 @@ export const tools: RegisteredTool[] = [
 
       if (!detectorId) {
         throw new Error(
-          `Unknown detector "${requestedDetector}". Supported: flaky-tests, test-failure-rate, test-suite-duration, test-suite-continuity.`
+          `Unknown detector "${requestedDetector}". Supported: flaky-tests, test-failure-rate, test-suite-duration, test-suite-continuity, integration-test-executions.`
         );
       }
 
@@ -554,9 +554,17 @@ export const tools: RegisteredTool[] = [
               minCoverage: parsed.minCoverage,
             })
           );
+        case 'pl-integration-test-executions':
+          return asToolResult(
+            await reader.detectIntegrationTestExecutions({
+              startDate: parsed.startDate,
+              endDate: parsed.endDate,
+              event: parsed.event,
+            })
+          );
         default:
           throw new Error(
-            `Detector "${requestedDetector}" is not a pipeline detector. Supported: flaky-tests, test-failure-rate, test-suite-duration, test-suite-continuity.`
+            `Detector "${requestedDetector}" is not a pipeline detector. Supported: flaky-tests, test-failure-rate, test-suite-duration, test-suite-continuity, integration-test-executions.`
           );
       }
     },

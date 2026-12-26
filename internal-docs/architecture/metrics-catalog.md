@@ -68,7 +68,7 @@ smm metrics list --visibility internal
 
 Equivalent surfaces: `GET /metrics?namespace=eh&visibility=public`, the MCP tool `smm_list_metrics`, and the
 webapp `/references` page (documented metrics, grouped by namespace). On
-every surface, omitting `visibility` means no filter (all 100 metrics); pass `public` or `internal` to narrow.
+every surface, omitting `visibility` means no filter (all 101 metrics); pass `public` or `internal` to narrow.
 
 ---
 
@@ -112,6 +112,7 @@ every surface, omitting `visibility` means no filter (all 100 metrics); pass `pu
 | `pl-lead-time`                 | Lead time for changes (DORA) | Time from code commit to successful deploy, minutes (per deployment target) | CLI `lead-time`                                                     |
 | `pl-evaluation`                | Pipeline signals             | `duration_top_job`, `stability_worst_job`, `rerun_analysis`, `slowest_workflow`, `job_overview`                  | `GET /pipelines/evaluate` · MCP                                     |
 | `pl-flaky-tests`               | Flaky tests                  | Test steps in the configured test jobs that pass in some runs and fail in others, including failed reruns that pass on the same commit | CLI `pipelines detect flaky-tests`                                  |
+| `pl-integration-test-executions` | Integration test executions | Executions of dedicated integration test jobs (configured `test_targets` with kind integration), with matching runs and targets without executions | CLI `pipelines detect integration-test-executions` · REST · MCP |
 | `pl-test-failure-rate`         | Test failure rate            | Failure rate per test step in the configured test jobs, plus the overall failure rate                          | CLI `pipelines detect test-failure-rate` · REST · MCP               |
 | `pl-test-suite-duration`       | Test suite duration          | Job execution time per configured test suite, with average, median, min, max and latest                      | CLI `pipelines detect test-suite-duration` · REST · MCP            |
 | `pl-test-suite-continuity`     | Test suite continuity        | Proportion of configured test targets whose job runs in every matching pipeline run, with run coverage, missing runs and targets without runs | CLI `pipelines detect test-suite-continuity` · REST · MCP          |

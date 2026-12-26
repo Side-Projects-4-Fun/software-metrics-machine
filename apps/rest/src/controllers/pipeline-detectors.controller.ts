@@ -4,13 +4,14 @@ import {
   PipelinesDetectorService,
   resolveDetectorId,
   type DetectionReport,
+  type IntegrationTestExecutionsTarget,
   type TestStepStats,
   type TestSuiteContinuityTarget,
   type TestSuiteDuration,
 } from '@smmachine/core';
 
 const SUPPORTED_DETECTORS =
-  'flaky-tests, test-failure-rate, test-suite-duration, test-suite-continuity';
+  'flaky-tests, test-failure-rate, test-suite-duration, test-suite-continuity, integration-test-executions';
 
 @ApiTags('Pipeline Detectors')
 @Controller()
@@ -30,6 +31,7 @@ export class PipelineDetectorsController {
     | DetectionReport<TestStepStats>
     | DetectionReport<TestSuiteDuration>
     | DetectionReport<TestSuiteContinuityTarget>
+    | DetectionReport<IntegrationTestExecutionsTarget>
   > {
     const requestedDetector = detector ?? 'flaky-tests';
     const detectorId = resolveDetectorId(requestedDetector);
@@ -71,6 +73,12 @@ export class PipelineDetectorsController {
           endDate,
           event,
           minCoverage: this.parseNumber(minCoverage),
+        });
+      case 'pl-integration-test-executions':
+        return this.detectorService.detectIntegrationTestExecutions({
+          startDate,
+          endDate,
+          event,
         });
       default:
         throw new BadRequestException(

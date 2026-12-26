@@ -757,9 +757,8 @@ describe('cli: Pipelines Commands', () => {
     });
   });
 
-  it.each(['flaky-tests', 'test-failure-rate', 'test-suite-duration', 'test-suite-continuity'])(
-    'pipelines detect %s forwards --event to the pipeline repository',
-    async (detector) => {
+  describe('pipelines detect integration-test-executions', () => {
+    it('runs the integration execution detector and prints JSON with filters', async () => {
       const loadPipelines = vi.fn().mockResolvedValue([]);
       vi.spyOn(PipelineFactory, 'create').mockReturnValue({
         pipelineRepository: { loadPipelines } as never,
@@ -768,16 +767,80 @@ describe('cli: Pipelines Commands', () => {
         workflowJobRepository: { fetchJobs: fetchJobsMock } as never,
       });
 
-      await program.parseAsync(['pipelines', 'detect', detector, '--event', 'push,pull_request'], {
-        from: 'user',
-      });
+      await program.parseAsync(
+        [
+          'pipelines',
+          'detect',
+          'integration-test-executions',
+          '--start-date',
+          '2026-01-01',
+          '--end-date',
+          '2026-01-31',
+          '--event',
+          'push',
+          '--output',
+          'json',
+        ],
+        { from: 'user' }
+      );
 
       expect(loadPipelines).toHaveBeenCalledWith({
         includeJobs: true,
-        startDate: undefined,
-        endDate: undefined,
-        event: 'push,pull_request',
+        startDate: '2026-01-01',
+        endDate: '2026-01-31',
+        event: 'push',
       });
-    }
-  );
+
+      const output = getOutput();
+      expect(output).toContain('"detectorId": "pl-integration-test-executions"');
+      expect(output).toContain('"configuredIntegrationTargets": 0');
+      expect(output).toContain('"totalExecutions": 0');
+    });
+
+    it('prints the integration execution report in text output', async () => {
+      const loadPipelines = vi.fn().mockResolvedValue([]);
+      vi.spyOn(PipelineFactory, 'create').mockReturnValue({
+        pipelineRepository: { loadPipelines } as never,
+        pipelineFiltersRepository: {} as never,
+        workflowRepository: { fetchPipelines: fetchPipelinesMock } as never,
+        workflowJobRepository: { fetchJobs: fetchJobsMock } as never,
+      });
+
+      await program.parseAsync(['pipelines', 'detect', 'integration-test-executions'], {
+        from: 'user',
+      });
+
+      const output = getOutput();
+      expect(output).toContain('Integration Test Executions');
+      expect(output).toContain('Configured integration targets');
+      expect(output).toContain('Total executions');
+    });
+  });
+
+  it.each([
+    'flaky-tests',
+    'test-failure-rate',
+    'test-suite-duration',
+    'test-suite-continuity',
+    'integration-test-executions',
+  ])('pipelines detect %s forwards --event to the pipeline repository', async (detector) => {
+    const loadPipelines = vi.fn().mockResolvedValue([]);
+    vi.spyOn(PipelineFactory, 'create').mockReturnValue({
+      pipelineRepository: { loadPipelines } as never,
+      pipelineFiltersRepository: {} as never,
+      workflowRepository: { fetchPipelines: fetchPipelinesMock } as never,
+      workflowJobRepository: { fetchJobs: fetchJobsMock } as never,
+    });
+
+    await program.parseAsync(['pipelines', 'detect', detector, '--event', 'push,pull_request'], {
+      from: 'user',
+    });
+
+    expect(loadPipelines).toHaveBeenCalledWith({
+      includeJobs: true,
+      startDate: undefined,
+      endDate: undefined,
+      event: 'push,pull_request',
+    });
+  });
 });

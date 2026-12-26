@@ -424,6 +424,7 @@ Detectors are standalone (§1). The planned inventory is:
 | `issue-commit-ticket-linkage` | issues (`issue`) | pattern matching | — |
 | `cr-test-file-review-comments` | change requests (`cr`) | pattern matching | — |
 | `pl-flaky-tests` | pipelines (`pl`) | history / correlation | `test_targets` |
+| `pl-integration-test-executions` | pipelines (`pl`) | history / correlation | `test_targets` with `kind: integration` |
 | `pl-test-failure-rate` | pipelines (`pl`) | history / correlation | `test_targets` |
 | `pl-test-suite-duration` | pipelines (`pl`) | history / correlation | `test_targets` |
 | `pl-test-suite-continuity` | pipelines (`pl`) | history / correlation | `test_targets` |
@@ -558,6 +559,23 @@ updated tickets with evidence containing the creation and update timestamps plus
 
 Surfaces: CLI `issues detect scope-updates`, REST `GET /issues/detect?detector=scope-updates`, and MCP
 `smm_detect_issues`. All surfaces are read-only.
+
+### 15. Integration test executions detector
+
+`pl-integration-test-executions` (namespace `pl`, shape `record`) reports execution counts for dedicated integration
+test jobs. It filters configured `test_targets` to entries whose typed `kind` is `integration`, selects cached workflow
+runs matching each target `pipeline` in the requested date/event window, and counts every job record whose name matches
+the target `job`. A target is matched when it has at least one execution; targets with no matching runs or runs without
+the job are unmatched.
+
+Each item carries `workflowPath`, `jobName`, `kind: "integration"`, `runs`, `executions`, and `hasExecutions`. The
+summary reports `configuredIntegrationTargets`, `targetsWithExecutions`, `targetsWithoutExecutions`, `totalExecutions`,
+and `totalRuns` (unique matching workflow runs). `matchPercent` is the share of configured integration targets that
+executed at least once; a configuration without integration targets yields `n/a` rather than a failure.
+
+Surfaces: CLI `pipelines detect integration-test-executions`, REST
+`GET /pipelines/detect?detector=integration-test-executions`, and MCP `smm_detect_pipelines`. All surfaces are
+read-only and reuse cached pipeline history.
 
 ## Rationale
 

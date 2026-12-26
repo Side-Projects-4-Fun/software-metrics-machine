@@ -54,6 +54,7 @@ describe('buildDetectPipelinesInputSchema', () => {
             'test-failure-rate',
             'test-suite-duration',
             'test-suite-continuity',
+            'integration-test-executions',
           ],
         },
         startDate: { type: 'string' },

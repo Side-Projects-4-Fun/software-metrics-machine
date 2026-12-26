@@ -967,4 +967,70 @@ export function createPipelinesCommands(program: SmmCommand): void {
         process.exit(1);
       }
     });
+
+  detectGroup
+    .subcommand('integration-test-executions')
+    .description('Count executions of dedicated integration test jobs')
+    .option('--start-date <date>', 'Start date (YYYY-MM-DD)')
+    .option('--end-date <date>', 'End date (YYYY-MM-DD)')
+    .option('--event <events>', 'Filter runs by event (comma separated, e.g. push,pull_request)')
+    .option('--output <format>', 'Output format (text|json)', 'text')
+    .actionWithSmm(async (options, command) => {
+      const logger = command.getLogger('PipelinesCommand');
+      try {
+        const { config, pipelineRepository } = createPipelineDependencies(command);
+        const detector = new PipelinesDetectorService(pipelineRepository, config);
+
+        const report = await detector.detectIntegrationTestExecutions({
+          startDate: options.startDate,
+          endDate: options.endDate,
+          event: options.event,
+        });
+
+        if (options.output === 'json') {
+          screen.printLine(JSON.stringify(report, null, 2));
+          return;
+        }
+
+        const summary = report.summary ?? {};
+
+        screen.heading('Integration Test Executions');
+        screen.keyValue(
+          'Configured integration targets',
+          Number(summary.configuredIntegrationTargets ?? report.total)
+        );
+        screen.keyValue(
+          'Targets with executions',
+          Number(summary.targetsWithExecutions ?? report.matchedCount)
+        );
+        screen.keyValue(
+          'Targets without executions',
+          Number(summary.targetsWithoutExecutions ?? report.unmatchedCount)
+        );
+        screen.keyValue('Total executions', Number(summary.totalExecutions ?? 0));
+        screen.keyValue('Matching workflow runs', Number(summary.totalRuns ?? 0));
+
+        if (report.matchedCount > 0) {
+          screen.printLine('\nIntegration test jobs:');
+          report.matched.forEach((match) => {
+            const item = match.item;
+            screen.printLine(
+              `- ${formatTargetLabel(item.kind, item.jobName)} (${item.workflowPath}): ${item.executions} execution(s) across ${item.runs} matching runs`
+            );
+          });
+        }
+
+        if (report.unmatchedCount > 0) {
+          screen.printLine('\nTargets without executions:');
+          report.unmatched.forEach((item) => {
+            screen.printLine(
+              `- ${formatTargetLabel(item.kind, item.jobName)} (${item.workflowPath}): no matching job executions in the window`
+            );
+          });
+        }
+      } catch (error) {
+        logger.error('Failed to count integration test executions', error);
+        process.exit(1);
+      }
+    });
 }

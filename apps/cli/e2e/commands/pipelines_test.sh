@@ -24,7 +24,8 @@ function create_pipelines_workspace() {
         { "pipeline": ".github/workflows/deploy.yml", "job": "deploy" }
       ],
       "test_targets": [
-        { "pipeline": ".github/workflows/deploy.yml", "job": "build", "kind": "unit" }
+        { "pipeline": ".github/workflows/deploy.yml", "job": "build", "kind": "unit" },
+        { "pipeline": ".github/workflows/deploy.yml", "job": "build", "kind": "integration" }
       ]
     }
   ]
@@ -74,6 +75,7 @@ function test_pipelines_detect_help_renders_successfully() {
   assert_smm_output_contains "test-failure-rate"
   assert_smm_output_contains "test-suite-duration"
   assert_smm_output_contains "test-suite-continuity"
+  assert_smm_output_contains "integration-test-executions"
 
   run_smm pipelines detect flaky-tests --help
   assert_smm_output_contains "--min-runs"
@@ -82,6 +84,12 @@ function test_pipelines_detect_help_renders_successfully() {
 
   run_smm pipelines detect test-suite-continuity --help
   assert_smm_output_contains "--min-coverage"
+  assert_smm_output_contains "--event"
+  assert_smm_output_contains "--output"
+
+  run_smm pipelines detect integration-test-executions --help
+  assert_smm_output_contains "--start-date"
+  assert_smm_output_contains "--end-date"
   assert_smm_output_contains "--event"
   assert_smm_output_contains "--output"
   assert_smm_success
@@ -139,12 +147,25 @@ function test_pipelines_detect_test_suite_continuity_reports_continuous_target()
   run_seeded_pipelines_command pipelines detect test-suite-continuity --output json
 
   assert_smm_output_contains '"detectorId": "pl-test-suite-continuity"'
-  assert_smm_output_contains '"matchedCount": 1'
+  assert_smm_output_contains '"matchedCount": 2'
   assert_smm_output_contains '"matchPercent": 100'
   assert_smm_output_contains '"kind": "unit"'
   assert_smm_output_contains '"runsWithJob": 2'
   assert_smm_output_contains '"isContinuous": true'
-  assert_smm_output_contains '"continuousTargets": 1'
+  assert_smm_output_contains '"continuousTargets": 2'
+  assert_smm_success
+}
+
+function test_pipelines_detect_integration_test_executions_reports_executions() {
+  run_seeded_pipelines_command pipelines detect integration-test-executions --output json
+
+  assert_smm_output_contains '"detectorId": "pl-integration-test-executions"'
+  assert_smm_output_contains '"matchedCount": 1'
+  assert_smm_output_contains '"matchPercent": 100'
+  assert_smm_output_contains '"kind": "integration"'
+  assert_smm_output_contains '"executions": 2'
+  assert_smm_output_contains '"totalExecutions": 2'
+  assert_smm_output_contains '"configuredIntegrationTargets": 1'
   assert_smm_success
 }
 

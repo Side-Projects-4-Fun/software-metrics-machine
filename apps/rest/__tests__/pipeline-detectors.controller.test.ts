@@ -60,13 +60,31 @@ const failureRun = createRun('run-2', 2, 'failure', '2026-02-01T10:00:00.000Z');
 const thirdSuccessRun = createRun('run-3', 3, 'success', '2026-03-01T10:00:00.000Z');
 
 describe('PipelineDetectorsController', () => {
-  function createController(runs: PipelineRun[]) {
+  function createController(
+    runs: PipelineRun[],
+    testTargets: Array<{
+      pipeline: string;
+      job: string;
+      kind?:
+        | 'unit'
+        | 'integration'
+        | 'e2e'
+        | 'acceptance'
+        | 'functional'
+        | 'component'
+        | 'contract'
+        | 'regression'
+        | 'smoke'
+        | 'performance'
+        | 'accessibility';
+    }> = [{ pipeline: WORKFLOW_PATH, job: 'test' }]
+  ) {
     const pipelineRepository = {
       loadPipelines: vi.fn().mockResolvedValue(runs),
       loadPipelineJobs: vi.fn().mockResolvedValue([]),
     };
     const configuration = new EnvironmentConfiguration({
-      testTargets: [{ pipeline: WORKFLOW_PATH, job: 'test' }],
+      testTargets,
     });
     const service = new PipelinesDetectorService(pipelineRepository, configuration);
     const controller = new PipelineDetectorsController(service);
@@ -200,6 +218,44 @@ describe('PipelineDetectorsController', () => {
       runCoverage: 0.5,
       missingRuns: 1,
       isContinuous: false,
+    });
+  });
+
+  it('runs the integration-test-executions detector for integration targets', async () => {
+    const { controller } = createController(
+      [successRun, failureRun],
+      [{ pipeline: WORKFLOW_PATH, job: 'test', kind: 'integration' }]
+    );
+
+    const report = await controller.detect('integration-test-executions');
+
+    expect(report).toMatchObject({
+      detectorId: 'pl-integration-test-executions',
+      total: 1,
+      matchedCount: 1,
+      matchPercent: 100,
+      summary: {
+        configuredIntegrationTargets: 1,
+        targetsWithExecutions: 1,
+        targetsWithoutExecutions: 0,
+        totalExecutions: 2,
+        totalRuns: 2,
+      },
+    });
+  });
+
+  it('ignores non-integration targets in the integration-test-executions detector', async () => {
+    const { controller } = createController(
+      [successRun, failureRun],
+      [{ pipeline: WORKFLOW_PATH, job: 'test', kind: 'unit' }]
+    );
+
+    const report = await controller.detect('integration-test-executions');
+
+    expect(report.total).toBe(0);
+    expect(report.summary).toMatchObject({
+      configuredIntegrationTargets: 0,
+      totalExecutions: 0,
     });
   });
 

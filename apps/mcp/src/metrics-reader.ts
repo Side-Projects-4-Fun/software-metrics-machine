@@ -1174,6 +1174,37 @@ export class McpMetricsReader {
     );
   }
 
+  async detectIntegrationTestExecutions(
+    filters: MetricFilters & { event?: string } = {}
+  ): Promise<Awaited<ReturnType<PipelinesDetectorService['detectIntegrationTestExecutions']>>> {
+    return traceOperation(
+      'detectIntegrationTestExecutions',
+      {
+        project: this.configuration.githubRepository,
+        startDate: filters.startDate,
+        endDate: filters.endDate,
+        event: filters.event,
+      },
+      async () => {
+        const repositories = PipelineFactory.create(
+          this.configuration,
+          createLogger(this.configuration, 'PipelinesDetectorRepository'),
+          this.timeZoneProvider
+        );
+        const service = new PipelinesDetectorService(
+          repositories.pipelineRepository,
+          this.configuration
+        );
+
+        return service.detectIntegrationTestExecutions({
+          startDate: filters.startDate,
+          endDate: filters.endDate,
+          event: filters.event,
+        });
+      }
+    );
+  }
+
   async getTestSmells(
     filters: { language?: TestSmellLanguage; framework?: TestSmellFramework } = {}
   ): Promise<Awaited<ReturnType<TestSmellsService['getTestSmells']>>> {

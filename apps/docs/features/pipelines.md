@@ -550,6 +550,39 @@ The REST API uses `GET /pipelines/detect?detector=test-suite-continuity` with `s
 `event`, and `min_coverage`; MCP uses `smm_detect_pipelines` with `detector: "test-suite-continuity"` and the same
 filters. Use the event filter to scope continuity to the relevant CI triggers (for example `push,pull_request`).
 
+### Integration test executions
+
+Counts executions of dedicated integration test jobs. The detector reads `test_targets` entries whose `kind` is
+`integration`, matches their `pipeline` path against cached workflow runs in the selected window, and counts every
+matching job record with the target `job` name. A target is reported as used when it has at least one execution;
+matching runs without the job and targets with no matching runs are reported separately.
+
+:::tabs key:cli
+== Dashboard
+
+Not available in the Pipelines dashboard yet; run the detector from the CLI, REST API, or MCP server.
+
+== CLI
+
+```bash
+smm pipelines detect integration-test-executions --start-date 2026-01-01 --end-date 2026-01-31
+```
+
+| Option       | Description                                                   | Example                 |
+|--------------|---------------------------------------------------------------|-------------------------|
+| Start date   | Only runs created after this date.                            | `--start-date=2026-01-01` |
+| End date     | Only runs created before this date.                           | `--end-date=2026-01-31`   |
+| Event        | Only runs triggered by these comma-separated events.          | `--event=push,pull_request` |
+| Output       | Output format (`text` or `json`).                             | `--output=json`           |
+
+:::
+
+The REST API uses `GET /pipelines/detect?detector=integration-test-executions` with `start_date`, `end_date`,
+`timezone`, and `event`; MCP uses `smm_detect_pipelines` with `detector: "integration-test-executions"` and the same
+filters. The report lists each integration target with `runs`, `executions`, and `hasExecutions`, and the summary
+reports `configuredIntegrationTargets`, `targetsWithExecutions`, `targetsWithoutExecutions`, `totalExecutions`, and
+`totalRuns`.
+
 ## Deployment Frequency
 
 Calculates deployment frequency, a key DORA metric that measures how often code is successfully deployed to production.

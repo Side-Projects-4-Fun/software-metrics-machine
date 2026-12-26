@@ -720,6 +720,29 @@ export const METRIC_CATALOG = {
       mcp: ['smm_detect_pipelines'],
     },
   },
+  'pl-integration-test-executions': {
+    namespace: 'pl',
+    label: 'Integration test executions',
+    description: 'Execution counts of dedicated integration test jobs in configured pipeline runs.',
+    unit: 'record',
+    direction: 'higher_is_better',
+    computation: {
+      evidence:
+        'Pipeline run history filtered to configured test_targets whose kind is integration, including the jobs present in each run.',
+      formula:
+        'Filters test_targets to kind "integration", counts matching workflow runs and all matching job records with the target job name, and marks a target as used when it has at least one job execution; summary sums executions across integration targets and counts unique matching runs.',
+      notation:
+        'executions(target) = Σ_{run: path = target.pipeline} |{job: name = target.job}|; used(target) = executions(target) > 0; match = |{target: used(target)}| ÷ |integration_targets| × 100',
+    },
+    shape: 'record',
+    visibility: 'public',
+    status: 'active',
+    surfaces: {
+      cli: ['pipelines detect integration-test-executions'],
+      rest: ['/pipelines/detect'],
+      mcp: ['smm_detect_pipelines'],
+    },
+  },
   'pl-test-failure-rate': {
     namespace: 'pl',
     label: 'Test failure rate',

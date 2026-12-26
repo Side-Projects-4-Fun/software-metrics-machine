@@ -4,6 +4,11 @@ import type { PipelineRun } from '../pipeline-types';
 import type { PipelinesRepository } from '../repositories';
 import { FlakyTestDetector } from './flaky-test-detector';
 import type { FlakyTestInput, FlakyTestStep } from './flaky-test-detector';
+import { IntegrationTestExecutionsDetector } from './integration-test-executions-detector';
+import type {
+  IntegrationTestExecutionsInput,
+  IntegrationTestExecutionsTarget,
+} from './integration-test-executions-detector';
 import { TestFailureRateDetector } from './test-failure-rate-detector';
 import type { TestFailureRateInput, TestFailureRateStep } from './test-failure-rate-detector';
 import { TestSuiteDurationDetector } from './test-suite-duration-detector';
@@ -32,6 +37,7 @@ export interface TestSuiteContinuityDetectionOptions extends FlakyTestDetectionO
 
 export class PipelinesDetectorService {
   private readonly flakyTestDetector = new FlakyTestDetector();
+  private readonly integrationTestExecutionsDetector = new IntegrationTestExecutionsDetector();
   private readonly testFailureRateDetector = new TestFailureRateDetector();
   private readonly testSuiteDurationDetector = new TestSuiteDurationDetector();
   private readonly testSuiteContinuityDetector = new TestSuiteContinuityDetector();
@@ -96,6 +102,19 @@ export class PipelinesDetectorService {
     };
 
     return this.testSuiteContinuityDetector.detect(input);
+  }
+
+  async detectIntegrationTestExecutions(
+    options: FlakyTestDetectionOptions = {}
+  ): Promise<DetectionReport<IntegrationTestExecutionsTarget>> {
+    const input: IntegrationTestExecutionsInput = {
+      targets: this.resolveTargets(),
+      runs: await this.loadRuns(options),
+      startDate: options.startDate,
+      endDate: options.endDate,
+    };
+
+    return this.integrationTestExecutionsDetector.detect(input);
   }
 
   private async loadRuns(options: FlakyTestDetectionOptions): Promise<PipelineRun[]> {

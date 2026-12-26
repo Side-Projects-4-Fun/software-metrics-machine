@@ -105,9 +105,10 @@ Common query params:
 - `aggregate_by`, `top`
 
 `GET /pipelines/detect` runs a read-only pipeline detector. Pass `detector` (`flaky-tests` by default,
-`test-failure-rate`, `test-suite-duration`, or `test-suite-continuity`) plus optional `start_date`, `end_date`,
-`timezone`, and `event`; the detectors also accept `min_runs`, `min_failure_rate`, and `min_coverage` where
-applicable. It returns the detector report directly with `matched`, `unmatched`, and `summary`.
+`test-failure-rate`, `test-suite-duration`, `test-suite-continuity`, or `integration-test-executions`) plus optional
+`start_date`, `end_date`, `timezone`, and `event`; the detectors also accept `min_runs`, `min_failure_rate`, and
+`min_coverage` where applicable. `integration-test-executions` counts executions of configured `test_targets` whose
+`kind` is `integration`. It returns the detector report directly with `matched`, `unmatched`, and `summary`.
 
 ## Source Code
 
