@@ -124,6 +124,25 @@ describe('ChangeRequestsDetectorController', () => {
     });
   });
 
+  it('rejects a raw_filters query parameter that is not a single string', async () => {
+    const { controller, detectTestFileReviewComments } = createController();
+
+    await expect(
+      controller.detect(
+        'test-file-review-comments',
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        ['state=merged'] as unknown as string
+      )
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(detectTestFileReviewComments).not.toHaveBeenCalled();
+  });
+
   it('rejects an unknown detector', async () => {
     const { controller } = createController();
 

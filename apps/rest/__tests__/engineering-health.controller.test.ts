@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import { EngineeringHealthController } from '../src/controllers/engineering-health.controller';
 
@@ -45,6 +46,16 @@ describe('EngineeringHealthController', () => {
         outlierMode: 'flag',
       },
     });
+  });
+
+  it('rejects a raw_filters query parameter that is not a single string', async () => {
+    const evaluate = vi.fn().mockResolvedValue({ generatedAt: '', evaluations: [] });
+    const controller = new EngineeringHealthController({ evaluate } as never);
+
+    await expect(
+      controller.evaluate({ raw_filters: ['status=success'] as unknown as string })
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(evaluate).not.toHaveBeenCalled();
   });
 
   it('omits previous block when comparison dates are absent', async () => {

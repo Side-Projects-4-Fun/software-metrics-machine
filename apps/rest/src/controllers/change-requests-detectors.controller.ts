@@ -8,6 +8,7 @@ import {
   type DetectionReport,
   type TestFileReviewComment,
 } from '@smmachine/core';
+import { requireSingleStringQueryParam } from '../utils/query-param';
 
 const SUPPORTED_DETECTORS = 'test-file-review-comments';
 
@@ -32,6 +33,7 @@ export class ChangeRequestsDetectorController {
   ): Promise<DetectionReport<TestFileReviewComment>> {
     const requestedDetector = detector ?? 'test-file-review-comments';
     const detectorId = resolveDetectorId(requestedDetector);
+    const normalizedRawFilters = requireSingleStringQueryParam(rawFilters, 'raw_filters');
 
     if (!detectorId) {
       throw new BadRequestException(
@@ -47,7 +49,7 @@ export class ChangeRequestsDetectorController {
       excludeCommenters,
       labels,
       state: status as ChangeRequestFilters['state'],
-      rawFilters,
+      rawFilters: normalizedRawFilters,
       cleaning: parseMetricCleaningOptions({ weekends, outlierMode }),
     };
 

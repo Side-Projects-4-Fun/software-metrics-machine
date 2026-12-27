@@ -8,6 +8,7 @@ import type {
   EngineeringHealthOrchestrator,
 } from '@smmachine/core';
 import { formatMetricValue } from '@smmachine/utils';
+import { requireSingleStringQueryParam } from '../utils/query-param';
 
 interface EngineeringHealthQuery {
   metric?: string;
@@ -48,6 +49,7 @@ export class EngineeringHealthController {
   async evaluate(@Query() query: EngineeringHealthQuery): Promise<EngineeringHealthEvaluation> {
     const metrics = parseCsv(query.metric) as EngineeringHealthMetricId[] | undefined;
     const category = query.category as EngineeringHealthMetricCategory | undefined;
+    const rawFilters = requireSingleStringQueryParam(query.raw_filters, 'raw_filters');
 
     const input: EngineeringHealthEvaluationInput = {
       metrics,
@@ -56,7 +58,7 @@ export class EngineeringHealthController {
         startDate: query.start_date,
         endDate: query.end_date,
         changeRequestLabels: query.change_request_labels,
-        rawFilters: query.raw_filters,
+        rawFilters,
         period: query.period,
         weekends: query.weekends,
         outlierMode: query.outlier_mode,
@@ -67,7 +69,7 @@ export class EngineeringHealthController {
               startDate: query.compare_start_date,
               endDate: query.compare_end_date,
               changeRequestLabels: query.change_request_labels,
-              rawFilters: query.raw_filters,
+              rawFilters,
               period: query.period,
               weekends: query.weekends,
               outlierMode: query.outlier_mode,

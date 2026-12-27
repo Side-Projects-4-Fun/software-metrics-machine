@@ -4,37 +4,41 @@ export type RawFilter = {
 };
 
 export abstract class ParseRawFiltersRepository {
-  protected parseRawFilters(rawFilters?: string): RawFilter[] {
-    if (!rawFilters) {
+  protected parseRawFilters(rawFilters?: unknown): RawFilter[] {
+    const normalizedRawFilters = this.normalizeRawFilters(rawFilters);
+    if (!normalizedRawFilters) {
       return [];
     }
 
-    return this.splitRawFilterEntries(rawFilters).reduce<RawFilter[]>((filters, entry) => {
-      const trimmedEntry = entry.trim();
-      if (!trimmedEntry) {
-        return filters;
-      }
+    return this.splitRawFilterEntries(normalizedRawFilters).reduce<RawFilter[]>(
+      (filters, entry) => {
+        const trimmedEntry = entry.trim();
+        if (!trimmedEntry) {
+          return filters;
+        }
 
-      const separatorIndex = trimmedEntry.indexOf('=');
-      if (separatorIndex <= 0) {
-        return filters;
-      }
+        const separatorIndex = trimmedEntry.indexOf('=');
+        if (separatorIndex <= 0) {
+          return filters;
+        }
 
-      const key = trimmedEntry.slice(0, separatorIndex).trim();
-      const value = trimmedEntry.slice(separatorIndex + 1).trim();
-      if (!key || !value) {
-        return filters;
-      }
+        const key = trimmedEntry.slice(0, separatorIndex).trim();
+        const value = trimmedEntry.slice(separatorIndex + 1).trim();
+        if (!key || !value) {
+          return filters;
+        }
 
-      filters.push({
-        key,
-        values: value
-          .split(',')
-          .map((item) => item.trim())
-          .filter(Boolean),
-      });
-      return filters;
-    }, []);
+        filters.push({
+          key,
+          values: value
+            .split(',')
+            .map((item) => item.trim())
+            .filter(Boolean),
+        });
+        return filters;
+      },
+      []
+    );
   }
 
   protected matchesRawFilters(entity: unknown, rawFilters: RawFilter[]): boolean {
@@ -59,6 +63,14 @@ export abstract class ParseRawFiltersRepository {
     }
 
     return this.collectPathValues(source, segments);
+  }
+
+  private normalizeRawFilters(rawFilters: unknown): string | undefined {
+    if (typeof rawFilters !== 'string' || rawFilters.length === 0) {
+      return undefined;
+    }
+
+    return rawFilters;
   }
 
   private splitRawFilterEntries(rawFilters: string): string[] {
