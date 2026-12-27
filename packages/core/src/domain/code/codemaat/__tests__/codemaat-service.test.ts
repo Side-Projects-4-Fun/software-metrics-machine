@@ -9,6 +9,7 @@ describe('CodemaatService', () => {
         .fn()
         .mockResolvedValue({ data: [], startDate: undefined, endDate: undefined }),
       getCodeChurnHistory: vi.fn().mockResolvedValue([]),
+      getAuthorChurn: vi.fn().mockResolvedValue([]),
       getFileCoupling: vi.fn().mockResolvedValue([]),
       getFileCouplingHistory: vi.fn().mockResolvedValue([]),
       getLayeredCoupling: vi.fn().mockResolvedValue([]),
@@ -19,7 +20,7 @@ describe('CodemaatService', () => {
       getEntityEffortHistory: vi.fn().mockResolvedValue([]),
       getEntityOwnership: vi.fn().mockResolvedValue([]),
       getEntityOwnershipHistory: vi.fn().mockResolvedValue([]),
-    } as unknown as CodeMetricsRepository;
+    };
   }
 
   it('forwards code churn date filters to the repository', async () => {

@@ -1,42 +1,72 @@
 import { describe, expect, it, vi } from 'vitest';
+import {
+  BigOService,
+  EnvironmentConfiguration,
+  PairingService,
+  type CodeMetricsRepository,
+} from '@smmachine/core';
+import type { Commit, PairingIndexResult } from '@smmachine/core/domain-types';
+import { TimeZoneProvider } from '@smmachine/core/infrastructure/timezone-provider';
+import { Logger } from '@smmachine/utils';
 import { CodeController } from '../src/controllers/code.controller';
+import { createEmptyRepository } from './helpers/empty-repository';
+import { createEntityOwnershipMock } from './helpers/entity-ownership-mock';
+
+class MockBigOService extends BigOService {
+  listFiles = vi.fn<BigOService['listFiles']>();
+  analyzeFile = vi.fn<BigOService['analyzeFile']>();
+
+  constructor() {
+    super(new EnvironmentConfiguration());
+  }
+}
 
 describe('CodeController', () => {
   function createController() {
-    const pairingService = {
-      getPairingIndex: vi.fn(),
-    };
-    const codemaat = {
-      getCodeChurn: vi.fn(),
-      getCodeChurnHistory: vi.fn(),
-      getFileCoupling: vi.fn(),
-      getFileCouplingHistory: vi.fn(),
-      getLayeredCoupling: vi.fn(),
-      getLayeredCouplingHistory: vi.fn(),
-      getEntityChurn: vi.fn(),
-      getEntityChurnHistory: vi.fn(),
-      getEntityEffort: vi.fn(),
-      getEntityEffortHistory: vi.fn(),
-      getEntityOwnership: vi.fn(),
-      getEntityOwnershipHistory: vi.fn(),
-    };
-    const bigOService = {
-      listFiles: vi.fn(),
-      analyzeFile: vi.fn(),
-    };
-    const controller = new CodeController(
-      pairingService as never,
-      codemaat as never,
-      bigOService as never
+    const pairingService = new PairingService(
+      createEmptyRepository<Commit>(),
+      new TimeZoneProvider('UTC'),
+      new Logger('test')
     );
+    const getPairingIndex =
+      vi.fn<
+        (
+          options?: Parameters<PairingService['getPairingIndex']>[0]
+        ) => Promise<PairingIndexResult | null>
+      >();
+    Reflect.set(pairingService, 'getPairingIndex', getPairingIndex);
+    const entityOwnership = createEntityOwnershipMock();
+    const codemaat = {
+      getCodeChurn: vi.fn<CodeMetricsRepository['getCodeChurn']>(),
+      getCodeChurnHistory: vi.fn<CodeMetricsRepository['getCodeChurnHistory']>(),
+      getAuthorChurn: vi.fn<CodeMetricsRepository['getAuthorChurn']>(),
+      getFileCoupling: vi.fn<CodeMetricsRepository['getFileCoupling']>(),
+      getFileCouplingHistory: vi.fn<CodeMetricsRepository['getFileCouplingHistory']>(),
+      getLayeredCoupling: vi.fn<CodeMetricsRepository['getLayeredCoupling']>(),
+      getLayeredCouplingHistory: vi.fn<CodeMetricsRepository['getLayeredCouplingHistory']>(),
+      getEntityChurn: vi.fn<CodeMetricsRepository['getEntityChurn']>(),
+      getEntityChurnHistory: vi.fn<CodeMetricsRepository['getEntityChurnHistory']>(),
+      getEntityEffort: vi.fn<CodeMetricsRepository['getEntityEffort']>(),
+      getEntityEffortHistory: vi.fn<CodeMetricsRepository['getEntityEffortHistory']>(),
+      getEntityOwnership: entityOwnership.fn,
+      getEntityOwnershipHistory: vi.fn<CodeMetricsRepository['getEntityOwnershipHistory']>(),
+    } satisfies CodeMetricsRepository;
+    const bigOService = new MockBigOService();
+    const controller = new CodeController(pairingService, codemaat, bigOService);
 
-    return { controller, pairingService, codemaat, bigOService };
+    return {
+      controller,
+      codemaat,
+      bigOService,
+      getPairingIndex,
+      getEntityOwnership: entityOwnership.mock,
+    };
   }
 
   describe('pairingIndex', () => {
     it('maps a full pairing result to the response shape', async () => {
-      const { controller, pairingService } = createController();
-      pairingService.getPairingIndex.mockResolvedValue({
+      const { controller, getPairingIndex } = createController();
+      getPairingIndex.mockResolvedValue({
         pairingIndexPercentage: 42.5,
         totalAnalyzedCommits: 100,
         pairedCommits: 30,
@@ -54,7 +84,7 @@ describe('CodeController', () => {
 
       const result = await controller.pairingIndex('2026-01-01', '2026-06-01', 'alice,bob');
 
-      expect(pairingService.getPairingIndex).toHaveBeenCalledWith({
+      expect(getPairingIndex).toHaveBeenCalledWith({
         startDate: '2026-01-01',
         endDate: '2026-06-01',
         includeAuthors: 'alice,bob',
@@ -77,8 +107,8 @@ describe('CodeController', () => {
     });
 
     it('falls back to defaults when pairing result is nullish', async () => {
-      const { controller, pairingService } = createController();
-      pairingService.getPairingIndex.mockResolvedValue(null);
+      const { controller, getPairingIndex } = createController();
+      getPairingIndex.mockResolvedValue(null);
 
       const result = await controller.pairingIndex();
 
@@ -137,7 +167,7 @@ describe('CodeController', () => {
   describe('codeChurnHistory', () => {
     it('forwards query params and returns timestamped history entries', async () => {
       const { controller, codemaat } = createController();
-      const history = [{ fetchedAt: '2026-07-13T12:00:00.000Z', data: [] }];
+      const history = [{ fetchedAt: '2026-07-13T12:00:00.000Z', data: { data: [] } }];
       codemaat.getCodeChurnHistory.mockResolvedValue(history);
 
       const result = await controller.codeChurnHistory('2026-01-01', '2026-06-01');
@@ -292,9 +322,9 @@ describe('CodeController', () => {
 
   describe('entityOwnership', () => {
     it('forwards query params to getEntityOwnership', async () => {
-      const { controller, codemaat } = createController();
+      const { controller, getEntityOwnership } = createController();
       const ownership = [{ entity: 'a.ts', author: 'alice', added: 10, deleted: 2 }];
-      codemaat.getEntityOwnership.mockResolvedValue(ownership);
+      getEntityOwnership.mockResolvedValue(ownership);
 
       const result = await controller.entityOwnership(
         'ignored.ts',
@@ -303,7 +333,7 @@ describe('CodeController', () => {
         '5'
       );
 
-      expect(codemaat.getEntityOwnership).toHaveBeenCalledWith({
+      expect(getEntityOwnership).toHaveBeenCalledWith({
         ignorePatterns: 'ignored.ts',
         includePatterns: 'included.ts',
         authors: 'alice,bob',
@@ -338,13 +368,13 @@ describe('CodeController', () => {
 
   describe('codeAuthors', () => {
     it('calls getEntityOwnership with select authors and no query params', async () => {
-      const { controller, codemaat } = createController();
+      const { controller, getEntityOwnership } = createController();
       const authors = ['alice', 'bob'];
-      codemaat.getEntityOwnership.mockResolvedValue(authors);
+      getEntityOwnership.mockResolvedValue(authors);
 
       const result = await controller.codeAuthors();
 
-      expect(codemaat.getEntityOwnership).toHaveBeenCalledWith({ select: 'authors' });
+      expect(getEntityOwnership).toHaveBeenCalledWith({ select: 'authors' });
       expect(result).toBe(authors);
     });
   });
@@ -352,7 +382,7 @@ describe('CodeController', () => {
   describe('bigOFiles', () => {
     it('forwards search and limit to the Big O service', async () => {
       const { controller, bigOService } = createController();
-      const files = [
+      const files: Awaited<ReturnType<BigOService['listFiles']>> = [
         {
           filePath: 'src/index.ts',
           fileName: 'index.ts',
@@ -378,7 +408,7 @@ describe('CodeController', () => {
   describe('bigOFile', () => {
     it('returns line-level analysis for a file', async () => {
       const { controller, bigOService } = createController();
-      const analysis = {
+      const analysis: Awaited<ReturnType<BigOService['analyzeFile']>> = {
         filePath: 'src/index.ts',
         fileName: 'index.ts',
         classification: 'O(n)',

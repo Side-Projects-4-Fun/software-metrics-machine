@@ -1,9 +1,10 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { EnvironmentConfiguration } from '@smmachine/core';
 import { ConfigurationController } from '../src/controllers/configuration.controller';
 
 describe('ConfigurationController', () => {
   function createController(configOverrides: Record<string, unknown> = {}) {
-    const config = {
+    const config = new EnvironmentConfiguration({
       gitProvider: 'github',
       githubRepository: 'org/repo',
       gitRepositoryLocation: '/tmp/repo',
@@ -11,19 +12,17 @@ describe('ConfigurationController', () => {
       mainBranch: 'main',
       dashboardStartDate: '2026-01-01',
       dashboardEndDate: '2026-06-01',
-      loggingLevel: 'info',
+      loggingLevel: 'INFO',
       jiraUrl: 'https://jira.example.com',
       jiraEmail: 'user@example.com',
       jiraToken: 'token-123',
       jiraProject: 'PROJ',
       sonarUrl: 'https://sonar.example.com',
       sonarProject: 'sonar-proj',
-      getDeploymentFrequencyTargets: vi
-        .fn()
-        .mockReturnValue([{ pipeline: 'ci.yml', job: 'deploy' }]),
-      ...configOverrides,
-    };
-    const controller = new ConfigurationController(config as never);
+      deploymentFrequencyTargets: [{ pipeline: 'ci.yml', job: 'deploy' }],
+    });
+    Object.assign(config, { loggingLevel: 'info' }, configOverrides);
+    const controller = new ConfigurationController(config);
 
     return { controller, config };
   }

@@ -1,10 +1,35 @@
 import { describe, it, expect, vi } from 'vitest';
+import {
+  DefaultChangeRequestsService,
+  type ChangeRequestDescriptionQuality,
+} from '@smmachine/core';
+import { TimeZoneProvider } from '@smmachine/core/infrastructure/timezone-provider';
+import { Logger } from '@smmachine/utils';
 import { ChangeRequestEvaluationController } from '../src/controllers/change-request-evaluation.controller';
-import type { DefaultChangeRequestsService } from '@smmachine/core';
 
-function createMockChangeRequestsService() {
-  return {
-    getSummary: vi.fn().mockResolvedValue({
+const descriptionQualityFixture: ChangeRequestDescriptionQuality = {
+  totalChangeRequests: 0,
+  withDescription: 0,
+  missingDescription: 0,
+  averageScore: 0,
+  medianScore: 0,
+  averageScoreWithDescription: 0,
+  gradeDistribution: { excellent: 0, good: 0, fair: 0, poor: 0, missing: 0 },
+  signalCoverage: [],
+  byAuthor: [],
+  lowestScoring: [],
+  highestScoring: [],
+};
+
+function createMockChangeRequestsService(): DefaultChangeRequestsService {
+  const service = new DefaultChangeRequestsService(
+    { loadChangeRequestsWithFilters: vi.fn().mockResolvedValue([]) },
+    new TimeZoneProvider('UTC'),
+    new Logger('test')
+  );
+
+  vi.spyOn(service, 'getSummary').mockResolvedValue({
+    result: {
       total_change_requests: 50,
       merged_change_requests: 40,
       closed_change_requests: 5,
@@ -28,35 +53,33 @@ function createMockChangeRequestsService() {
         change_requests_with_comment: 45,
         change_requests_without_comment: 5,
       },
-    }),
-    getReviewTime: vi.fn().mockResolvedValue({
-      result: [
-        { author: 'alice', value: 0.5, method: 'average' },
-        { author: 'bob', value: 1.2, method: 'average' },
-      ],
-    }),
-    getOpenTimeBy: vi.fn().mockResolvedValue([{ period: '2025-01', value: 2, method: 'average' }]),
-    getByAuthor: vi.fn().mockResolvedValue({
-      result: [
-        { author: 'alice', count: 12 },
-        { author: 'bob', count: 15 },
-      ],
-    }),
-    getCommentsByAuthor: vi.fn().mockResolvedValue({
-      result: [
-        { author: 'reviewer-a', count: 45 },
-        { author: 'reviewer-b', count: 20 },
-      ],
-    }),
-    getFirstCommentTime: vi.fn().mockResolvedValue({
-      result: [{ author: 'alice', value: 3, method: 'average', change_requests_with_comments: 10 }],
-    }),
-    getDescriptionQuality: vi.fn().mockResolvedValue(undefined),
-    getThroughTime: vi.fn().mockResolvedValue([
-      { period: '2025-01', count: 12, kind: 'Opened' },
-      { period: '2025-01', count: 10, kind: 'Closed' },
-    ]),
-  } as unknown as DefaultChangeRequestsService;
+    },
+  });
+  vi.spyOn(service, 'getReviewTime').mockResolvedValue([
+    { author: 'alice', value: 0.5, method: 'average' },
+    { author: 'bob', value: 1.2, method: 'average' },
+  ]);
+  vi.spyOn(service, 'getOpenTimeBy').mockResolvedValue([
+    { period: '2025-01', value: 2, method: 'average' },
+  ]);
+  vi.spyOn(service, 'getByAuthor').mockResolvedValue([
+    { author: 'alice', count: 12 },
+    { author: 'bob', count: 15 },
+  ]);
+  vi.spyOn(service, 'getCommentsByAuthor').mockResolvedValue([
+    { author: 'reviewer-a', count: 45 },
+    { author: 'reviewer-b', count: 20 },
+  ]);
+  vi.spyOn(service, 'getFirstCommentTime').mockResolvedValue([
+    { author: 'alice', value: 3, method: 'average', change_requests_with_comments: 10 },
+  ]);
+  vi.spyOn(service, 'getDescriptionQuality').mockResolvedValue(descriptionQualityFixture);
+  vi.spyOn(service, 'getThroughTime').mockResolvedValue([
+    { date: '2025-01', count: 12, kind: 'Opened' },
+    { date: '2025-01', count: 10, kind: 'Closed' },
+  ]);
+
+  return service;
 }
 
 function createController() {

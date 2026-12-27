@@ -5,24 +5,24 @@ import type { GithubWorkflowClient } from '../../..';
 import type { WorkflowJsonResponse } from '../github-response-types';
 import { PipelinesFetchRepository } from '../pipelines-fetch-repository';
 import { MockLoggerBuilder } from '../../../test/infrastructure/mock-logger-builder';
+import { TestConfigurationBuilder } from '../../../test/domain/configuration-builder';
+import type { PipelineFiltersRepository } from '../../../domain/pipelines/repositories/pipeline-filters-repository';
 
 describe('PipelinesRepository', () => {
-  const configuration = {
-    getPathFromGitProvider: () => '/tmp',
-  } as any;
+  const configuration = new TestConfigurationBuilder().withGetPathFromGitProvider('/tmp').build();
 
   const pipelineRunRepository = new InMemoryRepository<WorkflowJsonResponse>();
   const logger = new MockLoggerBuilder().build();
 
   const createRepository = async (
     githubWorkflowClient: GithubWorkflowClient,
-    pipelineFiltersRepository?: { refreshOptions: ReturnType<typeof vi.fn> }
+    pipelineFiltersRepository?: PipelineFiltersRepository
   ): Promise<{ repository: PipelinesFetchRepository }> => {
     const repository = new PipelinesFetchRepository(
       configuration,
       githubWorkflowClient,
       pipelineRunRepository,
-      pipelineFiltersRepository as never,
+      pipelineFiltersRepository,
       logger
     );
 
@@ -87,8 +87,12 @@ describe('PipelinesRepository', () => {
       fetchWorkflows: vi.fn(),
       fetchWorkflowRunsPage,
     };
+    const pipelineFiltersRepository: PipelineFiltersRepository = {
+      loadOptions: vi.fn(),
+      refreshOptions,
+    };
 
-    const { repository } = await createRepository(githubWorkflowClient, { refreshOptions });
+    const { repository } = await createRepository(githubWorkflowClient, pipelineFiltersRepository);
     await storeFetchedWorkflows([]);
 
     await repository.fetchPipelines({ forceRefresh: true });

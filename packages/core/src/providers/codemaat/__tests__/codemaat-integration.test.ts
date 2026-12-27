@@ -3,7 +3,10 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
 import { CodemaatAnalyzer } from '../../..';
-import { projectCodeChurnValue } from '../../../domain/code/codemaat/repositories/codemaat-metrics-repository';
+import {
+  projectCodeChurnValue,
+  type CodeMaatEntityFilterOptions,
+} from '../../../domain/code/codemaat/repositories/codemaat-metrics-repository';
 import { MockLoggerBuilder } from '../../../test/infrastructure/mock-logger-builder';
 
 describe('CodeMaat Analyzer Tests', () => {
@@ -280,7 +283,9 @@ src/b.ts,src/utils.ts,90`;
       fs.writeFileSync(path.join(tempDir, 'coupling.csv'), csvContent);
 
       const undefinedResult = await analyzer.getFileCoupling({ top: undefined });
-      const nullResult = await analyzer.getFileCoupling({ top: null as unknown as undefined });
+      const nullTopOptions: CodeMaatEntityFilterOptions = {};
+      Object.defineProperty(nullTopOptions, 'top', { value: null, enumerable: true });
+      const nullResult = await analyzer.getFileCoupling(nullTopOptions);
       const emptyStringResult = await analyzer.getFileCoupling({ top: '' });
 
       expect(undefinedResult.length).toBe(2);

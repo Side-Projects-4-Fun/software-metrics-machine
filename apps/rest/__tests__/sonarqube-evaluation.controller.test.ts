@@ -1,8 +1,14 @@
 import { describe, it, expect, vi } from 'vitest';
+import {
+  SonarqubeRepository,
+  type SonarqubeComponentMeasure,
+  type SonarqubeComponentTreeMeasure,
+  type TimestampedStore,
+} from '@smmachine/core';
 import { SonarqubeEvaluationController } from '../src/controllers/sonarqube-evaluation.controller';
-import type { SonarqubeRepository } from '@smmachine/core';
+import { createEmptyRepository } from './helpers/empty-repository';
 
-function makeQualityMeasures() {
+function makeQualityMeasures(): SonarqubeComponentMeasure {
   return {
     id: 'comp-1',
     key: 'test-project',
@@ -24,21 +30,43 @@ function makeQualityMeasures() {
   };
 }
 
-function makeComponentTree() {
+function makeComponentTree(): SonarqubeComponentTreeMeasure[] {
   return [
     {
       key: 'file-a.ts',
       name: 'file-a.ts',
       measures: [
-        { metric: 'complexity', value: '25', formatter: 'NUMBER' },
         {
+          key: 'complexity',
+          name: 'complexity',
+          metric: 'complexity',
+          value: '25',
+          formatter: 'NUMBER',
+        },
+        {
+          key: 'cognitive_complexity',
+          name: 'cognitive_complexity',
           metric: 'cognitive_complexity',
           value: '15',
           formatter: 'NUMBER',
         },
-        { metric: 'ncloc', value: '200', formatter: 'NUMBER' },
-        { metric: 'coverage', value: '45', formatter: 'PERCENT' },
         {
+          key: 'ncloc',
+          name: 'ncloc',
+          metric: 'ncloc',
+          value: '200',
+          formatter: 'NUMBER',
+        },
+        {
+          key: 'coverage',
+          name: 'coverage',
+          metric: 'coverage',
+          value: '45',
+          formatter: 'PERCENT',
+        },
+        {
+          key: 'sqale_rating',
+          name: 'sqale_rating',
           metric: 'sqale_rating',
           value: '3',
           formatter: 'RATING',
@@ -49,19 +77,15 @@ function makeComponentTree() {
 }
 
 function makeController() {
-  const mockRepo = {
-    loadAll: vi.fn().mockResolvedValue(makeQualityMeasures()),
-    loadComponentTree: vi.fn().mockResolvedValue(makeComponentTree()),
-    loadMeasurements: vi.fn(),
-    loadAllMeasurementEntries: vi.fn(),
-    loadAllComponentTreeEntries: vi.fn(),
-    loadHistoricalMeasures: vi.fn(),
-    loadCoverageHistory: vi.fn(),
-    loadAllHistoricalMeasureEntries: vi.fn(),
-  } as unknown as SonarqubeRepository;
+  const mockRepo = new SonarqubeRepository(
+    createEmptyRepository<TimestampedStore<SonarqubeComponentMeasure>>(),
+    createEmptyRepository<TimestampedStore<SonarqubeComponentTreeMeasure[]>>()
+  );
+  const loadAll = vi.spyOn(mockRepo, 'loadAll').mockResolvedValue(makeQualityMeasures());
+  vi.spyOn(mockRepo, 'loadComponentTree').mockResolvedValue(makeComponentTree());
 
   const controller = new SonarqubeEvaluationController(mockRepo);
-  return { controller, mockRepo };
+  return { controller, mockRepo, loadAll };
 }
 
 describe('SonarqubeEvaluationController', () => {
@@ -102,8 +126,8 @@ describe('SonarqubeEvaluationController', () => {
     });
 
     it('handles missing quality data gracefully', async () => {
-      const { mockRepo } = makeController();
-      mockRepo.loadAll = vi.fn().mockResolvedValue(null);
+      const { mockRepo, loadAll } = makeController();
+      loadAll.mockResolvedValue(null);
       const controller = new SonarqubeEvaluationController(mockRepo);
 
       const result = await controller.evaluate();

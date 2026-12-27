@@ -6,20 +6,57 @@ import {
   BigOService,
   CodemaatFactory,
   CodemaatService,
+  EnvironmentConfiguration,
   GitFactory,
   OneToOneTestFilesService,
-  PairingFactory,
+  PairingService,
   TestSmellsService,
   buildDetectionReport,
+  type CodeMetricsRepository,
 } from '@smmachine/core';
+import { Logger } from '@smmachine/utils';
+
+type FetchCommits = ReturnType<typeof GitFactory.create>['fetchCommits'];
+type PairingIndex = PairingService['getPairingIndex'];
+type CodeMaatFetch = ReturnType<typeof CodemaatFactory.createWriteRepository>['fetch'];
+
+function createCodeMetricsRepository(): CodeMetricsRepository {
+  return {
+    getCodeChurn: vi.fn<CodeMetricsRepository['getCodeChurn']>().mockResolvedValue({ data: [] }),
+    getCodeChurnHistory: vi
+      .fn<CodeMetricsRepository['getCodeChurnHistory']>()
+      .mockResolvedValue([]),
+    getAuthorChurn: vi.fn<CodeMetricsRepository['getAuthorChurn']>().mockResolvedValue([]),
+    getFileCoupling: vi.fn<CodeMetricsRepository['getFileCoupling']>().mockResolvedValue([]),
+    getFileCouplingHistory: vi
+      .fn<CodeMetricsRepository['getFileCouplingHistory']>()
+      .mockResolvedValue([]),
+    getLayeredCoupling: vi.fn<CodeMetricsRepository['getLayeredCoupling']>().mockResolvedValue([]),
+    getLayeredCouplingHistory: vi
+      .fn<CodeMetricsRepository['getLayeredCouplingHistory']>()
+      .mockResolvedValue([]),
+    getEntityChurn: vi.fn<CodeMetricsRepository['getEntityChurn']>().mockResolvedValue([]),
+    getEntityChurnHistory: vi
+      .fn<CodeMetricsRepository['getEntityChurnHistory']>()
+      .mockResolvedValue([]),
+    getEntityEffort: vi.fn<CodeMetricsRepository['getEntityEffort']>().mockResolvedValue([]),
+    getEntityEffortHistory: vi
+      .fn<CodeMetricsRepository['getEntityEffortHistory']>()
+      .mockResolvedValue([]),
+    getEntityOwnership: (): Promise<never[]> => Promise.resolve([]),
+    getEntityOwnershipHistory: vi
+      .fn<CodeMetricsRepository['getEntityOwnershipHistory']>()
+      .mockResolvedValue([]),
+  };
+}
 
 describe('cli: Code Commands', () => {
   let program: Command;
-  let fetchCommits: ReturnType<typeof vi.fn>;
-  let fetchCodeMaat: ReturnType<typeof vi.fn>;
+  let fetchCommits: ReturnType<typeof vi.fn<FetchCommits>>;
+  let fetchCodeMaat: ReturnType<typeof vi.fn<CodeMaatFetch>>;
   let listFilesSpy: ReturnType<typeof vi.spyOn>;
   let analyzeFileSpy: ReturnType<typeof vi.spyOn>;
-  let pairingIndexSpy: ReturnType<typeof vi.fn>;
+  let pairingIndexSpy: ReturnType<typeof vi.fn<PairingIndex>>;
   let getCodeChurnSpy: ReturnType<typeof vi.spyOn>;
   let getAuthorChurnSpy: ReturnType<typeof vi.spyOn>;
   let getFileCouplingSpy: ReturnType<typeof vi.spyOn>;
@@ -42,7 +79,7 @@ describe('cli: Code Commands', () => {
     vi.stubEnv('OWNER_REPO_GITHUB_TOKEN', 'fake-token');
     vi.stubEnv('OWNER_REPO_GIT_REPOSITORY_PATH', '/tmp/repo');
 
-    fetchCommits = vi.fn().mockResolvedValue([
+    fetchCommits = vi.fn<FetchCommits>().mockResolvedValue([
       {
         hash: 'abc123',
         author: 'Alice',
@@ -53,9 +90,14 @@ describe('cli: Code Commands', () => {
       },
     ]);
 
-    vi.spyOn(GitFactory, 'create').mockReturnValue({
-      fetchCommits,
-    } as unknown as ReturnType<typeof GitFactory.create>);
+    const configuration = new EnvironmentConfiguration({
+      storeData: '/tmp',
+      gitProvider: 'github',
+      gitRepositoryLocation: '/tmp/repo',
+    });
+    const gitRepository = GitFactory.create(configuration, new Logger('CodeTest', 'CRITICAL'));
+    vi.spyOn(gitRepository, 'fetchCommits').mockImplementation(fetchCommits);
+    vi.spyOn(GitFactory, 'create').mockReturnValue(gitRepository);
 
     listFilesSpy = vi.spyOn(BigOService.prototype, 'listFiles').mockResolvedValue([
       {
@@ -77,7 +119,7 @@ describe('cli: Code Commands', () => {
       lines: [],
     });
 
-    pairingIndexSpy = vi.fn().mockResolvedValue({
+    pairingIndexSpy = vi.fn<PairingIndex>().mockResolvedValue({
       pairingIndexPercentage: 30,
       totalAnalyzedCommits: 10,
       pairedCommits: 3,
@@ -85,11 +127,9 @@ describe('cli: Code Commands', () => {
       latestPairedCommits: [],
     });
 
-    vi.spyOn(PairingFactory, 'create').mockReturnValue({
-      getPairingIndex: pairingIndexSpy,
-    } as unknown as ReturnType<typeof PairingFactory.create>);
+    vi.spyOn(PairingService.prototype, 'getPairingIndex').mockImplementation(pairingIndexSpy);
 
-    fetchCodeMaat = vi.fn().mockReturnValue({
+    fetchCodeMaat = vi.fn<CodeMaatFetch>().mockReturnValue({
       repository: '/tmp/repo',
       outputDirectory: '/tmp/out',
       stdout: 'ok',
@@ -97,34 +137,29 @@ describe('cli: Code Commands', () => {
 
     vi.spyOn(CodemaatFactory, 'createWriteRepository').mockReturnValue({
       fetch: fetchCodeMaat,
-    } as unknown as ReturnType<typeof CodemaatFactory.createWriteRepository>);
+      persistFetchedMetrics: vi.fn().mockResolvedValue({ persisted: true, records: 0 }),
+    });
 
-    vi.spyOn(CodemaatFactory, 'create').mockReturnValue(
-      {} as unknown as ReturnType<typeof CodemaatFactory.create>
-    );
+    vi.spyOn(CodemaatFactory, 'create').mockReturnValue(createCodeMetricsRepository());
 
     getCodeChurnSpy = vi.spyOn(CodemaatService.prototype, 'getCodeChurn').mockResolvedValue({
-      data: [{ commits: 2, added: 10, deleted: 4 }],
-    } as unknown as Awaited<ReturnType<CodemaatService['getCodeChurn']>>);
+      data: [{ date: '2025-01-01', commits: 2, added: 10, deleted: 4 }],
+    });
 
     getAuthorChurnSpy = vi
       .spyOn(CodemaatService.prototype, 'getAuthorChurn')
-      .mockResolvedValue([
-        { author: 'Alice', added: 10, deleted: 4, commits: 2 },
-      ] as unknown as Awaited<ReturnType<CodemaatService['getAuthorChurn']>>);
+      .mockResolvedValue([{ author: 'Alice', added: 10, deleted: 4, commits: 2 }]);
 
     getFileCouplingSpy = vi
       .spyOn(CodemaatService.prototype, 'getFileCoupling')
-      .mockResolvedValue([{ entity: 'a', coupled: 'b', degree: 40 }] as unknown as Awaited<
-        ReturnType<CodemaatService['getFileCoupling']>
-      >);
+      .mockResolvedValue([{ entity: 'a', coupled: 'b', degree: 40, averageRevs: 1 }]);
 
     getEntityEffortSpy = vi.spyOn(CodemaatService.prototype, 'getEntityEffort').mockResolvedValue([
       {
         entity: 'src/index.ts',
         'total-revs': 3,
       },
-    ] as unknown as Awaited<ReturnType<CodemaatService['getEntityEffort']>>);
+    ]);
 
     getEntityOwnershipSpy = vi
       .spyOn(CodemaatService.prototype, 'getEntityOwnership')
@@ -135,7 +170,7 @@ describe('cli: Code Commands', () => {
           added: 10,
           deleted: 2,
         },
-      ] as unknown as Awaited<ReturnType<CodemaatService['getEntityOwnership']>>);
+      ]);
 
     detectTestSmellsSpy = vi
       .spyOn(TestSmellsService.prototype, 'detectTestSmells')
@@ -270,7 +305,7 @@ describe('cli: Code Commands', () => {
     });
 
     it('rejects an unsupported language', async () => {
-      vi.spyOn(process, 'exit').mockImplementation((code?: number) => {
+      vi.spyOn(process, 'exit').mockImplementation((code?: string | number | null) => {
         throw new Error(`process.exit(${code ?? 0})`);
       });
 

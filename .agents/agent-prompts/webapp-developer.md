@@ -242,7 +242,7 @@ it('throws when used outside provider', () => {
 
 ### No Type Casts for Mocking
 
-Do NOT use `as never` or `as unknown` to bypass TypeScript when mocking API return values. Match the actual type shape or add a typed builder. Type casts hide type mismatches and make refactoring harder.
+Do NOT use `as never`, `as unknown`, or `as const` to bypass TypeScript when mocking API return values, unless the user explicitly asks for it. Match the actual type shape, annotate the fixture with the real type, or add a typed builder. Type casts hide type mismatches and make refactoring harder.
 
 ### User Flow Tests
 
@@ -405,7 +405,7 @@ pnpm lint                                # Zero errors AND zero warnings
 - ❌ Re-declaring global mocks — use `jest.requireMock()`
 - ❌ `jest.clearAllMocks()` — `clearMocks: true` handles this
 - ❌ `fireEvent` when `userEvent` works — prefer `userEvent`
-- ❌ `as never` / `as unknown` type casts — match the type or build it
+- ❌ `as never` / `as unknown` / `as const` type casts — match the type or build it (only if the user explicitly asks)
 - ❌ `expect(container).toBeInTheDocument()` — assert real content
 - ❌ Default exports for components — use named exports
 - ❌ Calling REST API directly — go through `server/api/*.ts`

@@ -1,16 +1,19 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { describe, expect, it, vi, beforeEach, afterEach, type MockInstance } from 'vitest';
 import axios from 'axios';
 import { HttpGithubWorkflowJobClient } from '../github-workflow-job-client';
 import { GitHubRateLimitManager } from '../github-rate-limit-manager';
 import { MockLoggerBuilder } from '../../../test/infrastructure/mock-logger-builder';
 
+type OperationOutcome<Result> =
+  { status: 'fulfilled'; value: Result } | { status: 'rejected'; error: unknown };
+
 async function runWithTimers<Result>(action: () => Promise<Result>): Promise<Result> {
   vi.useFakeTimers();
 
   try {
-    const outcomePromise = action().then(
-      (value) => ({ status: 'fulfilled' as const, value }),
-      (error) => ({ status: 'rejected' as const, error })
+    const outcomePromise: Promise<OperationOutcome<Result>> = action().then(
+      (value): OperationOutcome<Result> => ({ status: 'fulfilled', value }),
+      (error: unknown): OperationOutcome<Result> => ({ status: 'rejected', error })
     );
 
     for (let i = 0; i < 20; i++) {
@@ -29,15 +32,20 @@ async function runWithTimers<Result>(action: () => Promise<Result>): Promise<Res
 }
 
 describe('GithubWorkflowJobClient rate limit integration', () => {
-  let mockGet: ReturnType<typeof vi.fn>;
+  let mockGet: MockInstance;
   let rateLimitManager: GitHubRateLimitManager;
   const logger = new MockLoggerBuilder().build();
 
   beforeEach(() => {
     vi.clearAllMocks();
-    mockGet = vi.fn();
-    vi.spyOn(axios, 'create').mockReturnValue({ get: mockGet } as any);
+    const instance = axios.create();
+    mockGet = vi.spyOn(instance, 'get');
+    vi.spyOn(axios, 'create').mockReturnValue(instance);
     rateLimitManager = new GitHubRateLimitManager(logger);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it('should call waitIfNeeded before fetching jobs page', async () => {

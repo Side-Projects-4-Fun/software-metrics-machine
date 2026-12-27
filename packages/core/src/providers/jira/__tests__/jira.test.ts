@@ -9,8 +9,9 @@ describe('JiraIssuesClient', () => {
   const logger = new MockLoggerBuilder().build();
 
   beforeEach(() => {
-    getMock = vi.fn();
-    vi.spyOn(axios, 'create').mockReturnValue({ get: getMock } as any);
+    const instance = axios.create();
+    getMock = vi.spyOn(instance, 'get');
+    vi.spyOn(axios, 'create').mockReturnValue(instance);
     client = new JiraIssuesClient(
       'https://jira.example.com',
       'user@example.com',

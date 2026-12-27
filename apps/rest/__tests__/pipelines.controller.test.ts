@@ -1,24 +1,37 @@
 import { describe, expect, it, vi } from 'vitest';
 import { PipelinesController } from '../src/controllers/pipelines.controller';
-import { DefaultPipelinesService } from '@smmachine/core';
+import {
+  DefaultPipelinesService,
+  type PipelineFiltersRepository,
+  type PipelinesRepository,
+} from '@smmachine/core';
 import { TimeZoneProvider } from '@smmachine/core/infrastructure/timezone-provider';
 import { Logger } from '@smmachine/utils';
 
 describe('PipelinesController', () => {
-  function createController(runs: unknown[], filtersRepository?: unknown) {
-    const pipelinesRepo = {
+  function createController(
+    runs: unknown[],
+    filtersRepository?: Pick<PipelineFiltersRepository, 'loadOptions'>
+  ) {
+    const pipelinesRepo: PipelinesRepository = {
       loadPipelines: vi.fn().mockResolvedValue(runs),
+      loadPipelineJobs: vi.fn().mockResolvedValue([]),
     };
     const pipelinesService = new DefaultPipelinesService(
-      pipelinesRepo as never,
+      pipelinesRepo,
       undefined,
       new Logger('test'),
       new TimeZoneProvider('UTC')
     );
+    const pipelineFiltersRepository: PipelineFiltersRepository = {
+      loadOptions:
+        filtersRepository?.loadOptions ?? vi.fn<PipelineFiltersRepository['loadOptions']>(),
+      refreshOptions: vi.fn<PipelineFiltersRepository['refreshOptions']>(),
+    };
     const controller = new PipelinesController(
-      pipelinesRepo as never,
+      pipelinesRepo,
       pipelinesService,
-      (filtersRepository || {}) as never
+      pipelineFiltersRepository
     );
 
     return { controller, pipelinesRepo, pipelinesService };

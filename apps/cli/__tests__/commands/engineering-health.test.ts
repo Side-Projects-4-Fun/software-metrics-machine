@@ -10,13 +10,17 @@ vi.mock('@smmachine/core', async () => {
   };
 });
 
-import { createEngineeringHealthOrchestrator } from '@smmachine/core';
+import {
+  EngineeringHealthOrchestrator,
+  EngineeringHealthRegistry,
+  createEngineeringHealthOrchestrator,
+} from '@smmachine/core';
 
 describe('cli: Engineering Health Commands', () => {
   let program: Command;
   let consoleSpy: ReturnType<typeof vi.spyOn>;
   let exitSpy: ReturnType<typeof vi.spyOn>;
-  let evaluateMock: ReturnType<typeof vi.fn>;
+  let evaluateMock: ReturnType<typeof vi.fn<EngineeringHealthOrchestrator['evaluate']>>;
 
   const getOutput = () =>
     consoleSpy.mock.calls
@@ -30,7 +34,7 @@ describe('cli: Engineering Health Commands', () => {
     vi.stubEnv('OWNER_REPO_GITHUB_TOKEN', 'fake-token');
     vi.stubEnv('OWNER_REPO_GIT_REPOSITORY_PATH', '/tmp/repo');
 
-    evaluateMock = vi.fn().mockResolvedValue({
+    evaluateMock = vi.fn<EngineeringHealthOrchestrator['evaluate']>().mockResolvedValue({
       generatedAt: '2026-07-18T10:00:00.000Z',
       evaluations: [
         {
@@ -68,13 +72,12 @@ describe('cli: Engineering Health Commands', () => {
       ],
     });
 
-    vi.mocked(createEngineeringHealthOrchestrator).mockReturnValue({
-      evaluate: evaluateMock,
-      evaluateMetric: vi.fn(),
-    } as never);
+    const orchestrator = new EngineeringHealthOrchestrator(new EngineeringHealthRegistry());
+    vi.spyOn(orchestrator, 'evaluate').mockImplementation(evaluateMock);
+    vi.mocked(createEngineeringHealthOrchestrator).mockReturnValue(orchestrator);
 
     consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
-    exitSpy = vi.spyOn(process, 'exit').mockImplementation((code?: number) => {
+    exitSpy = vi.spyOn(process, 'exit').mockImplementation((code?: string | number | null) => {
       throw new Error(`process.exit(${code ?? 0})`);
     });
     program = commands();

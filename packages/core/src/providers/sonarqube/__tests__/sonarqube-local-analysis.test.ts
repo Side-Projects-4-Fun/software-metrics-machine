@@ -3,28 +3,55 @@ import * as os from 'os';
 import * as path from 'path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SonarqubeLocalAnalysis } from '../../..';
+import type { EnvironmentConfiguration } from '../../..';
+import type { ConfigurationRepository } from '../../../infrastructure/configuration-repository';
 import { MockLoggerBuilder } from '../../../test/infrastructure/mock-logger-builder';
+import { TestConfigurationBuilder } from '../../../test/domain/configuration-builder';
 
-type GetProjectKeyAccessor = {
-  getProjectKey(scannerOptions: string): string;
+type AnalysisConfigOverrides = {
+  sonarProject?: string;
+  githubRepository?: string;
+  sonarLocalRunnerToken?: string;
 };
 
-function buildAnalysis(
-  configOverrides: Record<string, unknown> = {},
-  sonarqubePath = '/tmp/unused-sonarqube-path',
-  configurationRepository: { save: () => void } = { save: () => {} }
-): SonarqubeLocalAnalysis {
-  const configuration = {
-    getSonarqubePath: (): string => sonarqubePath,
-    ...configOverrides,
+function createConfigurationRepository(save: () => void = (): void => {}): ConfigurationRepository {
+  const configuration = new TestConfigurationBuilder().build();
+  return {
+    getActiveConfiguration: (): EnvironmentConfiguration => configuration,
+    fromProjectConfig: (): EnvironmentConfiguration => configuration,
+    getAllProjects: () => [],
+    getAllProjectNames: () => [],
+    getProjectByRepository: () => undefined,
+    getProjectByName: () => undefined,
+    getProjectByIndex: () => undefined,
+    getDefaultGithubToken: () => undefined,
+    save,
   };
+}
+
+function buildAnalysis(
+  configOverrides: AnalysisConfigOverrides = {},
+  sonarqubePath = '/tmp/unused-sonarqube-path',
+  configurationRepository: ConfigurationRepository = createConfigurationRepository()
+): SonarqubeLocalAnalysis {
+  const configuration = new TestConfigurationBuilder()
+    .withSonarqubePath(sonarqubePath)
+    .withExtra('sonarProject', configOverrides.sonarProject)
+    .withExtra('githubRepository', configOverrides.githubRepository)
+    .withExtra('sonarLocalRunnerToken', configOverrides.sonarLocalRunnerToken)
+    .build();
   const logger = new MockLoggerBuilder().build();
 
-  return new SonarqubeLocalAnalysis(
-    configuration as never,
-    configurationRepository as never,
-    logger
-  );
+  return new SonarqubeLocalAnalysis(configuration, configurationRepository, logger);
+}
+
+function getProjectKey(analysis: SonarqubeLocalAnalysis, scannerOptions: string): string {
+  const method: ((this: SonarqubeLocalAnalysis, scannerOptions: string) => string) | undefined =
+    Reflect.get(analysis, 'getProjectKey');
+  if (!method) {
+    throw new Error('Expected SonarqubeLocalAnalysis to expose getProjectKey');
+  }
+  return method.call(analysis, scannerOptions);
 }
 
 describe('SonarqubeLocalAnalysis', () => {
@@ -32,9 +59,7 @@ describe('SonarqubeLocalAnalysis', () => {
     it('extracts a double-quoted -Dsonar.projectKey value', () => {
       const analysis = buildAnalysis();
 
-      const projectKey = (analysis as unknown as GetProjectKeyAccessor).getProjectKey(
-        '-Dsonar.projectKey="my-quoted-project"'
-      );
+      const projectKey = getProjectKey(analysis, '-Dsonar.projectKey="my-quoted-project"');
 
       expect(projectKey).toBe('my-quoted-project');
     });
@@ -42,9 +67,7 @@ describe('SonarqubeLocalAnalysis', () => {
     it('extracts a single-quoted -Dsonar.projectKey value', () => {
       const analysis = buildAnalysis();
 
-      const projectKey = (analysis as unknown as GetProjectKeyAccessor).getProjectKey(
-        "-Dsonar.projectKey='my-single-quoted-project'"
-      );
+      const projectKey = getProjectKey(analysis, "-Dsonar.projectKey='my-single-quoted-project'");
 
       expect(projectKey).toBe('my-single-quoted-project');
     });
@@ -52,9 +75,7 @@ describe('SonarqubeLocalAnalysis', () => {
     it('extracts a bare -Dsonar.projectKey value', () => {
       const analysis = buildAnalysis();
 
-      const projectKey = (analysis as unknown as GetProjectKeyAccessor).getProjectKey(
-        '-Dsonar.projectKey=my-bare-project'
-      );
+      const projectKey = getProjectKey(analysis, '-Dsonar.projectKey=my-bare-project');
 
       expect(projectKey).toBe('my-bare-project');
     });
@@ -62,7 +83,7 @@ describe('SonarqubeLocalAnalysis', () => {
     it('falls back to config.sonarProject when no match is found', () => {
       const analysis = buildAnalysis({ sonarProject: 'fallback-project' });
 
-      const projectKey = (analysis as unknown as GetProjectKeyAccessor).getProjectKey('');
+      const projectKey = getProjectKey(analysis, '');
 
       expect(projectKey).toBe('fallback-project');
     });
@@ -70,7 +91,7 @@ describe('SonarqubeLocalAnalysis', () => {
     it('falls back to a transformed config.githubRepository when sonarProject is absent', () => {
       const analysis = buildAnalysis({ githubRepository: 'owner/my.repo' });
 
-      const projectKey = (analysis as unknown as GetProjectKeyAccessor).getProjectKey('');
+      const projectKey = getProjectKey(analysis, '');
 
       expect(projectKey).toBe('owner_my_repo');
     });
@@ -78,7 +99,7 @@ describe('SonarqubeLocalAnalysis', () => {
     it('falls back to an empty string when nothing is configured', () => {
       const analysis = buildAnalysis();
 
-      const projectKey = (analysis as unknown as GetProjectKeyAccessor).getProjectKey('');
+      const projectKey = getProjectKey(analysis, '');
 
       expect(projectKey).toBe('');
     });
@@ -221,8 +242,7 @@ describe('SonarqubeLocalAnalysis', () => {
         });
         vi.stubGlobal('fetch', fetchMock);
         const save = vi.fn();
-        const config: Record<string, unknown> = {};
-        const analysis = buildAnalysis(config, sonarqubePath, { save });
+        const analysis = buildAnalysis({}, sonarqubePath, createConfigurationRepository(save));
 
         const token = await analysis.generateToken('http://localhost:9000', 'admin', 'password');
 

@@ -18,7 +18,7 @@ interface EngineeringHealthQuery {
   compare_start_date?: string;
   compare_end_date?: string;
   change_request_labels?: string;
-  raw_filters?: string;
+  raw_filters?: unknown;
   period?: 'day' | 'week' | 'month';
   weekends?: 'include' | 'exclude' | 'weekends_only';
   outlier_mode?: 'include' | 'flag' | 'exclude';

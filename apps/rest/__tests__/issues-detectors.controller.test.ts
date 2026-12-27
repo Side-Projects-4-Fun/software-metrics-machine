@@ -1,6 +1,11 @@
 import { BadRequestException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
-import { CommitTicketLinkageService, IssuesDetectorService, type Issue } from '@smmachine/core';
+import {
+  CommitTicketLinkageService,
+  IssuesDetectorService,
+  type Issue,
+  type IssuesRepository,
+} from '@smmachine/core';
 import { IssuesDetectorController } from '../src/controllers/issues-detectors.controller';
 
 const bddIssue: Issue = {
@@ -23,8 +28,8 @@ const plainIssue: Issue = {
 
 describe('IssuesDetectorController', () => {
   function createController(issues: Issue[]) {
-    const issuesRepository = {
-      provider: 'jira' as const,
+    const issuesRepository: IssuesRepository = {
+      provider: 'jira',
       getIssues: vi.fn().mockResolvedValue(issues),
       getComments: vi.fn().mockResolvedValue([]),
     };

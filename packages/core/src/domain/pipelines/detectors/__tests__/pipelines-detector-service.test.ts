@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { EnvironmentConfiguration } from '../../../../infrastructure/configuration';
+import {
+  EnvironmentConfiguration,
+  type ConfigurableTestTarget,
+} from '../../../../infrastructure/configuration';
 import {
   PipelineJobBuilder,
   PipelineRunBuilder,
@@ -9,7 +12,7 @@ import { PipelinesRepositoryBuilder } from '../../../../test/repositories/reposi
 import { PipelinesDetectorService } from '../pipelines-detector-service';
 
 const PIPELINE = '.github/workflows/ci.yml';
-const TARGET = { pipeline: PIPELINE, job: 'test', kind: 'unit' as const };
+const TARGET: ConfigurableTestTarget = { pipeline: PIPELINE, job: 'test', kind: 'unit' };
 
 describe('PipelinesDetectorService event filter', () => {
   it('assesses runs from every event when no event filter is provided', async () => {

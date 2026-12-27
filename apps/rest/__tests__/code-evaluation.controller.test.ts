@@ -1,35 +1,89 @@
 import { describe, it, expect, vi } from 'vitest';
+import {
+  BigOService,
+  EnvironmentConfiguration,
+  PairingService,
+  SonarqubeRepository,
+  type CodeMetricsRepository,
+  type SonarqubeComponentMeasure,
+  type SonarqubeComponentTreeMeasure,
+  type TimestampedStore,
+} from '@smmachine/core';
+import type { Commit } from '@smmachine/core/domain-types';
+import { TimeZoneProvider } from '@smmachine/core/infrastructure/timezone-provider';
+import { Logger } from '@smmachine/utils';
 import { CodeEvaluationController } from '../src/controllers/code-evaluation.controller';
-import type { BigOService, CodeMetricsRepository, SonarqubeRepository } from '@smmachine/core';
-import type { PairingService } from '@smmachine/core/domain/code/pairing/pairing-service';
+import { createEmptyRepository } from './helpers/empty-repository';
+import { createEntityOwnershipMock } from './helpers/entity-ownership-mock';
+
+class MockPairingService extends PairingService {
+  getPairingIndex = vi.fn<PairingService['getPairingIndex']>().mockResolvedValue({
+    pairingIndexPercentage: 50,
+    totalAnalyzedCommits: 10,
+    pairedCommits: 5,
+    topPairings: [{ author: 'alice', coAuthor: 'bob', pairedCommits: 5 }],
+    latestPairedCommits: [],
+  });
+
+  constructor() {
+    super(createEmptyRepository<Commit>(), new TimeZoneProvider('UTC'), new Logger('test'));
+  }
+}
+
+class MockBigOService extends BigOService {
+  listFiles = vi.fn<BigOService['listFiles']>().mockResolvedValue([]);
+  analyzeFile = vi.fn<BigOService['analyzeFile']>();
+
+  constructor() {
+    super(new EnvironmentConfiguration());
+  }
+}
+
+class MockSonarqubeRepository extends SonarqubeRepository {
+  loadComponentTree = vi.fn<SonarqubeRepository['loadComponentTree']>().mockResolvedValue([]);
+
+  constructor() {
+    super(
+      createEmptyRepository<TimestampedStore<SonarqubeComponentMeasure>>(),
+      createEmptyRepository<TimestampedStore<SonarqubeComponentTreeMeasure[]>>()
+    );
+  }
+}
 
 function makeEmptyController() {
+  const entityOwnership = createEntityOwnershipMock();
+  entityOwnership.mock.mockResolvedValue([]);
   const mockCodemaat = {
-    getEntityChurn: vi.fn().mockResolvedValue([]),
-    getFileCoupling: vi.fn().mockResolvedValue([]),
-    getEntityEffort: vi.fn().mockResolvedValue([]),
-    getCodeChurn: vi.fn().mockResolvedValue({ data: [] }),
-    getEntityOwnership: vi.fn().mockResolvedValue([]),
-  } as unknown as CodeMetricsRepository;
+    getEntityChurn: vi.fn<CodeMetricsRepository['getEntityChurn']>().mockResolvedValue([]),
+    getFileCoupling: vi.fn<CodeMetricsRepository['getFileCoupling']>().mockResolvedValue([]),
+    getEntityEffort: vi.fn<CodeMetricsRepository['getEntityEffort']>().mockResolvedValue([]),
+    getCodeChurn: vi.fn<CodeMetricsRepository['getCodeChurn']>().mockResolvedValue({ data: [] }),
+    getEntityOwnership: entityOwnership.fn,
+    getCodeChurnHistory: vi
+      .fn<CodeMetricsRepository['getCodeChurnHistory']>()
+      .mockResolvedValue([]),
+    getAuthorChurn: vi.fn<CodeMetricsRepository['getAuthorChurn']>().mockResolvedValue([]),
+    getFileCouplingHistory: vi
+      .fn<CodeMetricsRepository['getFileCouplingHistory']>()
+      .mockResolvedValue([]),
+    getLayeredCoupling: vi.fn<CodeMetricsRepository['getLayeredCoupling']>().mockResolvedValue([]),
+    getLayeredCouplingHistory: vi
+      .fn<CodeMetricsRepository['getLayeredCouplingHistory']>()
+      .mockResolvedValue([]),
+    getEntityChurnHistory: vi
+      .fn<CodeMetricsRepository['getEntityChurnHistory']>()
+      .mockResolvedValue([]),
+    getEntityEffortHistory: vi
+      .fn<CodeMetricsRepository['getEntityEffortHistory']>()
+      .mockResolvedValue([]),
+    getEntityOwnershipHistory: vi
+      .fn<CodeMetricsRepository['getEntityOwnershipHistory']>()
+      .mockResolvedValue([]),
+  } satisfies CodeMetricsRepository;
 
-  const mockPairingService = {
-    getPairingIndex: vi.fn().mockResolvedValue({
-      pairingIndexPercentage: 50,
-      totalAnalyzedCommits: 10,
-      pairedCommits: 5,
-      topPairings: [{ author: 'alice', coAuthor: 'bob', pairedCommits: 5 }],
-      latestPairedCommits: [],
-    }),
-  } as unknown as PairingService;
-
-  const mockBigOService = {
-    listFiles: vi.fn().mockResolvedValue([]),
-    analyzeFile: vi.fn(),
-  } as unknown as BigOService;
-
-  const mockSonarqubeRepository = {
-    loadComponentTree: vi.fn().mockResolvedValue([]),
-  } as unknown as SonarqubeRepository;
+  const mockPairingService = new MockPairingService();
+  const mockBigOService = new MockBigOService();
+  const mockSonarqubeRepository = new MockSonarqubeRepository();
 
   const controller = new CodeEvaluationController(
     mockPairingService,
@@ -97,7 +151,7 @@ describe('CodeEvaluationController', () => {
 
     it('handles SonarQube failure gracefully', async () => {
       const { controller, mockSonarqubeRepository } = makeEmptyController();
-      (mockSonarqubeRepository.loadComponentTree as ReturnType<typeof vi.fn>).mockRejectedValue(
+      mockSonarqubeRepository.loadComponentTree.mockRejectedValue(
         new Error('SonarQube unavailable')
       );
 
@@ -119,15 +173,27 @@ describe('CodeEvaluationController', () => {
 
     it('computes CRAP metrics from cached SonarQube component data', async () => {
       const { controller, mockSonarqubeRepository } = makeEmptyController();
-      (mockSonarqubeRepository.loadComponentTree as ReturnType<typeof vi.fn>).mockResolvedValue([
+      mockSonarqubeRepository.loadComponentTree.mockResolvedValue([
         {
           key: 'src/a.ts',
           name: 'src/a.ts',
           type: 'FIL',
           qualifier: 'FIL',
           measures: [
-            { metric: 'complexity', name: 'complexity', value: '10', formatter: 'INT' },
-            { metric: 'coverage', name: 'coverage', value: '50', formatter: 'PERCENT' },
+            {
+              key: 'complexity',
+              name: 'complexity',
+              metric: 'complexity',
+              value: '10',
+              formatter: 'INT',
+            },
+            {
+              key: 'coverage',
+              name: 'coverage',
+              metric: 'coverage',
+              value: '50',
+              formatter: 'PERCENT',
+            },
           ],
         },
       ]);
@@ -141,9 +207,7 @@ describe('CodeEvaluationController', () => {
 
     it('handles pairing service failure gracefully', async () => {
       const { controller, mockPairingService } = makeEmptyController();
-      (mockPairingService.getPairingIndex as ReturnType<typeof vi.fn>).mockRejectedValue(
-        new Error('No commits')
-      );
+      mockPairingService.getPairingIndex.mockRejectedValue(new Error('No commits'));
 
       const result = await controller.evaluate();
 

@@ -1,14 +1,101 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Command } from 'commander';
 import { commands } from '../../src';
-import { PipelineFactory, PipelineImplementation, DefaultPipelinesService } from '@smmachine/core';
+import {
+  DefaultPipelinesService,
+  EnvironmentConfiguration,
+  PipelineFactory,
+  PipelineImplementation,
+  TimeZoneProvider,
+  type PipelineDashboard,
+  type PipelinesRepository,
+} from '@smmachine/core';
 import { DeploymentFrequencyService } from '@smmachine/core/domain/pipelines/services/deployment-frequency-service';
+import { Logger } from '@smmachine/utils';
+
+type PipelineFactoryArtifacts = ReturnType<typeof PipelineFactory.create>;
+type LoadPipelines = PipelinesRepository['loadPipelines'];
+type FetchPipelines = PipelineFactoryArtifacts['workflowRepository']['fetchPipelines'];
+type FetchJobs = PipelineFactoryArtifacts['workflowJobRepository']['fetchJobs'];
+
+const realPipelineFactoryCreate = PipelineFactory.create.bind(PipelineFactory);
+
+function createPipelineFactoryArtifacts(
+  options: {
+    loadPipelines?: LoadPipelines;
+    fetchPipelines?: FetchPipelines;
+    fetchJobs?: FetchJobs;
+  } = {}
+): PipelineFactoryArtifacts {
+  const configuration = new EnvironmentConfiguration({
+    storeData: '/tmp',
+    gitProvider: 'github',
+    githubRepository: 'owner/repo',
+    githubToken: 'fake-token',
+    gitRepositoryLocation: '/tmp/repo',
+    timezone: 'UTC',
+  });
+  const artifacts = realPipelineFactoryCreate(
+    configuration,
+    new Logger('PipelinesTest', 'CRITICAL'),
+    new TimeZoneProvider('UTC')
+  );
+
+  if (options.loadPipelines) {
+    vi.spyOn(artifacts.pipelineRepository, 'loadPipelines').mockImplementation(
+      options.loadPipelines
+    );
+  }
+
+  if (options.fetchPipelines) {
+    vi.spyOn(artifacts.workflowRepository, 'fetchPipelines').mockImplementation(
+      options.fetchPipelines
+    );
+  }
+
+  if (options.fetchJobs) {
+    vi.spyOn(artifacts.workflowJobRepository, 'fetchJobs').mockImplementation(options.fetchJobs);
+  }
+
+  return artifacts;
+}
+
+function createPipelineDashboard(overrides: Partial<PipelineDashboard> = {}): PipelineDashboard {
+  return {
+    summary: {
+      total_runs: 0,
+      successful_runs: 0,
+      failed_runs: 0,
+      cancelled_runs: 0,
+      skipped_runs: 0,
+      timed_out_runs: 0,
+      success_rate: 0,
+      value: 0,
+      method: 'average',
+      first_run: null,
+      last_run: null,
+      in_progress: 0,
+      queued: 0,
+    },
+    runs_by: [],
+    runs_duration: [],
+    jobs_by_status: [],
+    jobs_time: [],
+    jobs_time_by_day: [],
+    jobs_duration_by_workflow: [],
+    jobs_reruns_by_day: [],
+    job_steps_time_by_day: [],
+    jobs_summary: [],
+    job_steps_time: [],
+    ...overrides,
+  };
+}
 
 describe('cli: Pipelines Commands', () => {
   let program: Command;
   let consoleSpy: ReturnType<typeof vi.spyOn>;
-  let fetchPipelinesMock: ReturnType<typeof vi.fn>;
-  let fetchJobsMock: ReturnType<typeof vi.fn>;
+  let fetchPipelinesMock: ReturnType<typeof vi.fn<FetchPipelines>>;
+  let fetchJobsMock: ReturnType<typeof vi.fn<FetchJobs>>;
   let dashboardMock: ReturnType<typeof vi.spyOn>;
   let runsByStatusMock: ReturnType<typeof vi.spyOn>;
   let getLeadTimeMock: ReturnType<typeof vi.spyOn>;
@@ -25,61 +112,51 @@ describe('cli: Pipelines Commands', () => {
     vi.stubEnv('OWNER_REPO_GITHUB_TOKEN', 'fake-token');
     vi.stubEnv('OWNER_REPO_GIT_REPOSITORY_PATH', '/tmp/repo');
 
-    fetchPipelinesMock = vi.fn().mockResolvedValue(undefined);
-    fetchJobsMock = vi.fn().mockResolvedValue(undefined);
+    fetchPipelinesMock = vi.fn<FetchPipelines>().mockResolvedValue([]);
+    fetchJobsMock = vi.fn<FetchJobs>().mockResolvedValue([]);
 
-    vi.spyOn(PipelineFactory, 'create').mockReturnValue({
-      pipelineRepository: {} as never,
-      pipelineFiltersRepository: {} as never,
-      workflowRepository: {
+    vi.spyOn(PipelineFactory, 'create').mockReturnValue(
+      createPipelineFactoryArtifacts({
         fetchPipelines: fetchPipelinesMock,
-      } as never,
-      workflowJobRepository: {
         fetchJobs: fetchJobsMock,
-      } as never,
-    });
+      })
+    );
 
-    dashboardMock = vi.spyOn(PipelineImplementation.prototype, 'dashboard').mockResolvedValue({
-      summary: {
-        total_runs: 10,
-        successful_runs: 7,
-        failed_runs: 2,
-        cancelled_runs: 1,
-        skipped_runs: 0,
-        timed_out_runs: 0,
-        success_rate: 70,
-        value: 42,
-        method: 'average',
-        first_run: null,
-        last_run: null,
-        in_progress: 0,
-        queued: 0,
-      },
-      runs_by: [
-        { period: '2026-07-01', workflow: 'ci.yml', runs: 2 },
-        { period: '2026-07-02', workflow: 'ci.yml', runs: 1 },
-        { period: '2026-07-02', workflow: 'release.yml', runs: 5 },
-        { period: '2026-08-01', workflow: 'ci.yml', runs: 4 },
-      ],
-      runs_duration: [
-        {
-          workflow: 'ci.yml',
+    dashboardMock = vi.spyOn(PipelineImplementation.prototype, 'dashboard').mockResolvedValue(
+      createPipelineDashboard({
+        summary: {
+          total_runs: 10,
+          successful_runs: 7,
+          failed_runs: 2,
+          cancelled_runs: 1,
+          skipped_runs: 0,
+          timed_out_runs: 0,
+          success_rate: 70,
           value: 42,
           method: 'average',
-          min_duration: 10,
-          max_duration: 90,
-          total_runs: 10,
+          first_run: null,
+          last_run: null,
+          in_progress: 0,
+          queued: 0,
         },
-      ],
-      jobs_by_status: [],
-      jobs_time: [],
-      jobs_time_by_day: [],
-      jobs_duration_by_workflow: [],
-      jobs_reruns_by_day: [],
-      job_steps_time_by_day: [],
-      jobs_summary: [],
-      job_steps_time: [],
-    } as never);
+        runs_by: [
+          { period: '2026-07-01', workflow: 'ci.yml', runs: 2 },
+          { period: '2026-07-02', workflow: 'ci.yml', runs: 1 },
+          { period: '2026-07-02', workflow: 'release.yml', runs: 5 },
+          { period: '2026-08-01', workflow: 'ci.yml', runs: 4 },
+        ],
+        runs_duration: [
+          {
+            workflow: 'ci.yml',
+            value: 42,
+            method: 'average',
+            min_duration: 10,
+            max_duration: 90,
+            total_runs: 10,
+          },
+        ],
+      })
+    );
 
     runsByStatusMock = vi
       .spyOn(DefaultPipelinesService.prototype, 'getRunsByStatus')
@@ -94,14 +171,18 @@ describe('cli: Pipelines Commands', () => {
       'getDeploymentFrequencyWithAllIntervals'
     ).mockResolvedValue([
       {
+        pipeline: '.github/workflows/deploy.yml',
+        job: 'deploy',
         days: '2026-07-01',
         weeks: '2026-W27',
         months: '2026-07',
         daily_counts: 1,
         weekly_counts: 3,
         monthly_counts: 10,
+        commits: '',
+        links: '',
       },
-    ] as never);
+    ]);
 
     getLeadTimeMock = vi.spyOn(PipelineImplementation.prototype, 'getLeadTime').mockResolvedValue([
       {
@@ -334,37 +415,23 @@ describe('cli: Pipelines Commands', () => {
 
   describe('pipelines jobs-summary', () => {
     it('prints jobs summary in text output', async () => {
-      dashboardMock.mockResolvedValueOnce({
-        summary: {
-          total_runs: 0,
-          successful_runs: 0,
-          failed_runs: 0,
-          cancelled_runs: 0,
-          skipped_runs: 0,
-          timed_out_runs: 0,
-          success_rate: 0,
-          value: 0,
-          method: 'average',
-          first_run: null,
-          last_run: null,
-          in_progress: 0,
-          queued: 0,
-        },
-        runs_by: [],
-        jobs_summary: [
-          {
-            job_name: 'build',
-            total_runs: 8,
-            rerun_count: 1,
-            success_rate: 75,
-            failure_rate: 25,
-            value: 12.5,
-            method: 'average',
-            failure_count: 2,
-          },
-        ],
-        job_steps_time: [],
-      } as never);
+      dashboardMock.mockResolvedValueOnce(
+        createPipelineDashboard({
+          jobs_summary: [
+            {
+              job_name: 'build',
+              total_runs: 8,
+              rerun_count: 1,
+              success_rate: 75,
+              failure_rate: 25,
+              value: 12.5,
+              method: 'average',
+              success_count: 6,
+              failure_count: 2,
+            },
+          ],
+        })
+      );
 
       await program.parseAsync(['pipelines', 'jobs-summary'], { from: 'user' });
 
@@ -383,34 +450,19 @@ describe('cli: Pipelines Commands', () => {
 
   describe('pipelines jobs-time-execution', () => {
     it('prints job execution time details', async () => {
-      dashboardMock.mockResolvedValueOnce({
-        summary: {
-          total_runs: 0,
-          successful_runs: 0,
-          failed_runs: 0,
-          cancelled_runs: 0,
-          skipped_runs: 0,
-          timed_out_runs: 0,
-          success_rate: 0,
-          value: 0,
-          method: 'average',
-          first_run: null,
-          last_run: null,
-          in_progress: 0,
-          queued: 0,
-        },
-        runs_by: [],
-        jobs_time: [
-          {
-            job_name: 'test',
-            workflow_name: 'ci.yml',
-            value: 30,
-            method: 'average',
-            count: 4,
-          },
-        ],
-        job_steps_time: [],
-      } as never);
+      dashboardMock.mockResolvedValueOnce(
+        createPipelineDashboard({
+          jobs_time: [
+            {
+              job_name: 'test',
+              workflow_name: 'ci.yml',
+              value: 30,
+              method: 'average',
+              count: 4,
+            },
+          ],
+        })
+      );
 
       await program.parseAsync(['pipelines', 'jobs-time-execution'], { from: 'user' });
 
@@ -423,34 +475,19 @@ describe('cli: Pipelines Commands', () => {
     });
 
     it('uses median method when --method=median is provided', async () => {
-      dashboardMock.mockResolvedValueOnce({
-        summary: {
-          total_runs: 0,
-          successful_runs: 0,
-          failed_runs: 0,
-          cancelled_runs: 0,
-          skipped_runs: 0,
-          timed_out_runs: 0,
-          success_rate: 0,
-          value: 0,
-          method: 'average',
-          first_run: null,
-          last_run: null,
-          in_progress: 0,
-          queued: 0,
-        },
-        runs_by: [],
-        jobs_time: [
-          {
-            job_name: 'test',
-            workflow_name: 'ci.yml',
-            value: 20,
-            method: 'median',
-            count: 4,
-          },
-        ],
-        job_steps_time: [],
-      } as never);
+      dashboardMock.mockResolvedValueOnce(
+        createPipelineDashboard({
+          jobs_time: [
+            {
+              job_name: 'test',
+              workflow_name: 'ci.yml',
+              value: 20,
+              method: 'median',
+              count: 4,
+            },
+          ],
+        })
+      );
 
       await program.parseAsync(['pipelines', 'jobs-time-execution', '--method', 'median'], {
         from: 'user',
@@ -473,29 +510,14 @@ describe('cli: Pipelines Commands', () => {
 
   describe('pipelines jobs-by-status', () => {
     it('prints jobs grouped by status', async () => {
-      dashboardMock.mockResolvedValueOnce({
-        summary: {
-          total_runs: 0,
-          successful_runs: 0,
-          failed_runs: 0,
-          cancelled_runs: 0,
-          skipped_runs: 0,
-          timed_out_runs: 0,
-          success_rate: 0,
-          value: 0,
-          method: 'average',
-          first_run: null,
-          last_run: null,
-          in_progress: 0,
-          queued: 0,
-        },
-        runs_by: [],
-        jobs_by_status: [
-          { Status: 'success', Count: 3 },
-          { Status: 'failure', Count: 1 },
-        ],
-        job_steps_time: [],
-      } as never);
+      dashboardMock.mockResolvedValueOnce(
+        createPipelineDashboard({
+          jobs_by_status: [
+            { Status: 'success', Count: 3 },
+            { Status: 'failure', Count: 1 },
+          ],
+        })
+      );
 
       await program.parseAsync(['pipelines', 'jobs-by-status'], { from: 'user' });
 
@@ -677,13 +699,14 @@ describe('cli: Pipelines Commands', () => {
 
   describe('pipelines detect test-suite-duration', () => {
     it('runs the suite duration detector and prints the report', async () => {
-      const loadPipelines = vi.fn().mockResolvedValue([]);
-      vi.spyOn(PipelineFactory, 'create').mockReturnValue({
-        pipelineRepository: { loadPipelines } as never,
-        pipelineFiltersRepository: {} as never,
-        workflowRepository: { fetchPipelines: fetchPipelinesMock } as never,
-        workflowJobRepository: { fetchJobs: fetchJobsMock } as never,
-      });
+      const loadPipelines = vi.fn<LoadPipelines>().mockResolvedValue([]);
+      vi.spyOn(PipelineFactory, 'create').mockReturnValue(
+        createPipelineFactoryArtifacts({
+          loadPipelines,
+          fetchPipelines: fetchPipelinesMock,
+          fetchJobs: fetchJobsMock,
+        })
+      );
 
       await program.parseAsync(['pipelines', 'detect', 'test-suite-duration'], { from: 'user' });
 
@@ -702,13 +725,14 @@ describe('cli: Pipelines Commands', () => {
 
   describe('pipelines detect test-suite-continuity', () => {
     it('runs the continuity detector and prints JSON with the configured threshold', async () => {
-      const loadPipelines = vi.fn().mockResolvedValue([]);
-      vi.spyOn(PipelineFactory, 'create').mockReturnValue({
-        pipelineRepository: { loadPipelines } as never,
-        pipelineFiltersRepository: {} as never,
-        workflowRepository: { fetchPipelines: fetchPipelinesMock } as never,
-        workflowJobRepository: { fetchJobs: fetchJobsMock } as never,
-      });
+      const loadPipelines = vi.fn<LoadPipelines>().mockResolvedValue([]);
+      vi.spyOn(PipelineFactory, 'create').mockReturnValue(
+        createPipelineFactoryArtifacts({
+          loadPipelines,
+          fetchPipelines: fetchPipelinesMock,
+          fetchJobs: fetchJobsMock,
+        })
+      );
 
       await program.parseAsync(
         [
@@ -738,13 +762,14 @@ describe('cli: Pipelines Commands', () => {
     });
 
     it('prints the continuity report in text output', async () => {
-      const loadPipelines = vi.fn().mockResolvedValue([]);
-      vi.spyOn(PipelineFactory, 'create').mockReturnValue({
-        pipelineRepository: { loadPipelines } as never,
-        pipelineFiltersRepository: {} as never,
-        workflowRepository: { fetchPipelines: fetchPipelinesMock } as never,
-        workflowJobRepository: { fetchJobs: fetchJobsMock } as never,
-      });
+      const loadPipelines = vi.fn<LoadPipelines>().mockResolvedValue([]);
+      vi.spyOn(PipelineFactory, 'create').mockReturnValue(
+        createPipelineFactoryArtifacts({
+          loadPipelines,
+          fetchPipelines: fetchPipelinesMock,
+          fetchJobs: fetchJobsMock,
+        })
+      );
 
       await program.parseAsync(['pipelines', 'detect', 'test-suite-continuity'], {
         from: 'user',
@@ -759,13 +784,14 @@ describe('cli: Pipelines Commands', () => {
 
   describe('pipelines detect integration-test-executions', () => {
     it('runs the integration execution detector and prints JSON with filters', async () => {
-      const loadPipelines = vi.fn().mockResolvedValue([]);
-      vi.spyOn(PipelineFactory, 'create').mockReturnValue({
-        pipelineRepository: { loadPipelines } as never,
-        pipelineFiltersRepository: {} as never,
-        workflowRepository: { fetchPipelines: fetchPipelinesMock } as never,
-        workflowJobRepository: { fetchJobs: fetchJobsMock } as never,
-      });
+      const loadPipelines = vi.fn<LoadPipelines>().mockResolvedValue([]);
+      vi.spyOn(PipelineFactory, 'create').mockReturnValue(
+        createPipelineFactoryArtifacts({
+          loadPipelines,
+          fetchPipelines: fetchPipelinesMock,
+          fetchJobs: fetchJobsMock,
+        })
+      );
 
       await program.parseAsync(
         [
@@ -798,13 +824,14 @@ describe('cli: Pipelines Commands', () => {
     });
 
     it('prints the integration execution report in text output', async () => {
-      const loadPipelines = vi.fn().mockResolvedValue([]);
-      vi.spyOn(PipelineFactory, 'create').mockReturnValue({
-        pipelineRepository: { loadPipelines } as never,
-        pipelineFiltersRepository: {} as never,
-        workflowRepository: { fetchPipelines: fetchPipelinesMock } as never,
-        workflowJobRepository: { fetchJobs: fetchJobsMock } as never,
-      });
+      const loadPipelines = vi.fn<LoadPipelines>().mockResolvedValue([]);
+      vi.spyOn(PipelineFactory, 'create').mockReturnValue(
+        createPipelineFactoryArtifacts({
+          loadPipelines,
+          fetchPipelines: fetchPipelinesMock,
+          fetchJobs: fetchJobsMock,
+        })
+      );
 
       await program.parseAsync(['pipelines', 'detect', 'integration-test-executions'], {
         from: 'user',
@@ -824,13 +851,14 @@ describe('cli: Pipelines Commands', () => {
     'test-suite-continuity',
     'integration-test-executions',
   ])('pipelines detect %s forwards --event to the pipeline repository', async (detector) => {
-    const loadPipelines = vi.fn().mockResolvedValue([]);
-    vi.spyOn(PipelineFactory, 'create').mockReturnValue({
-      pipelineRepository: { loadPipelines } as never,
-      pipelineFiltersRepository: {} as never,
-      workflowRepository: { fetchPipelines: fetchPipelinesMock } as never,
-      workflowJobRepository: { fetchJobs: fetchJobsMock } as never,
-    });
+    const loadPipelines = vi.fn<LoadPipelines>().mockResolvedValue([]);
+    vi.spyOn(PipelineFactory, 'create').mockReturnValue(
+      createPipelineFactoryArtifacts({
+        loadPipelines,
+        fetchPipelines: fetchPipelinesMock,
+        fetchJobs: fetchJobsMock,
+      })
+    );
 
     await program.parseAsync(['pipelines', 'detect', detector, '--event', 'push,pull_request'], {
       from: 'user',

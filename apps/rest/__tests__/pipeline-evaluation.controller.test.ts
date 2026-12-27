@@ -1,6 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
+import {
+  PipelineImplementation,
+  type PipelineDashboard,
+  type PipelinesRepository,
+} from '@smmachine/core';
+import { TimeZoneProvider } from '@smmachine/core/infrastructure/timezone-provider';
+import { Logger } from '@smmachine/utils';
 import { PipelineEvaluationController } from '../src/controllers/pipeline-evaluation.controller';
-import type { PipelineImplementation, PipelineDashboard } from '@smmachine/core';
 
 function makeDashboard(): PipelineDashboard {
   return {
@@ -59,9 +65,17 @@ function makeDashboard(): PipelineDashboard {
 
 function createController() {
   const mockDashboard = makeDashboard();
-  const mockPipelineImpl = {
-    dashboard: vi.fn().mockResolvedValue(mockDashboard),
-  } as unknown as PipelineImplementation;
+  const pipelinesRepo: PipelinesRepository = {
+    loadPipelines: vi.fn().mockResolvedValue([]),
+    loadPipelineJobs: vi.fn().mockResolvedValue([]),
+  };
+  const mockPipelineImpl = new PipelineImplementation(
+    pipelinesRepo,
+    [],
+    new Logger('test'),
+    new TimeZoneProvider('UTC')
+  );
+  vi.spyOn(mockPipelineImpl, 'dashboard').mockResolvedValue(mockDashboard);
 
   const controller = new PipelineEvaluationController(mockPipelineImpl);
   return { controller, mockPipelineImpl, mockDashboard };

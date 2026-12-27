@@ -44,7 +44,7 @@ describe('metric references', () => {
     expect(getMetricReference('cr-review-time')?.target.description).toBe(
       '< 1 day (SMM convention)'
     );
-    expect(getMetricReference('eh' as never)).toBeUndefined();
+    expect(getMetricReference('issue-total')).toBeUndefined();
   });
 
   it('leaves entries without evidence free of targets and sources', () => {

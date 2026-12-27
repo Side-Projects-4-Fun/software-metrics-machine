@@ -1,25 +1,18 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ReviewParticipationMetric, ReviewTimeMetric } from '../adapters/collaboration';
-import type { EngineeringHealthDependencies } from '../dependencies';
+import { buildEngineeringHealthDependencies } from './engineering-health-dependencies.builder';
 
 describe('collaboration engineering health metrics', () => {
   it('forwards changeRequestLabels to review time change request filters', async () => {
-    const getReviewTime = vi.fn().mockResolvedValue([
-      { author: 'alice', value: 1.5, method: 'average' as const },
-      { author: 'bob', value: 0.5, method: 'average' as const },
-    ]);
+    const dependencies = buildEngineeringHealthDependencies();
+    const getReviewTime = vi
+      .spyOn(dependencies.changeRequestsService, 'getReviewTime')
+      .mockResolvedValue([
+        { author: 'alice', value: 1.5, method: 'average' },
+        { author: 'bob', value: 0.5, method: 'average' },
+      ]);
 
-    const metric = new ReviewTimeMetric({
-      changeRequestsService: { getReviewTime } as never,
-      pipelinesService: {} as never,
-      deploymentFrequencyService: {} as never,
-      pipelineImplementation: {} as never,
-      deploymentTargets: [],
-      pairingService: {} as never,
-      codemaatService: {} as never,
-      sonarQubeService: {} as never,
-      architectureService: {} as never,
-    } as EngineeringHealthDependencies);
+    const metric = new ReviewTimeMetric(dependencies);
 
     await metric.calculate({
       startDate: '2026-07-01',
@@ -40,22 +33,15 @@ describe('collaboration engineering health metrics', () => {
   });
 
   it('forwards changeRequestLabels to review participation change request filters', async () => {
-    const getCommentsByAuthor = vi.fn().mockResolvedValue([
-      { author: 'alice', count: 3 },
-      { author: 'bob', count: 2 },
-    ]);
+    const dependencies = buildEngineeringHealthDependencies();
+    const getCommentsByAuthor = vi
+      .spyOn(dependencies.changeRequestsService, 'getCommentsByAuthor')
+      .mockResolvedValue([
+        { author: 'alice', count: 3 },
+        { author: 'bob', count: 2 },
+      ]);
 
-    const metric = new ReviewParticipationMetric({
-      changeRequestsService: { getCommentsByAuthor } as never,
-      pipelinesService: {} as never,
-      deploymentFrequencyService: {} as never,
-      pipelineImplementation: {} as never,
-      deploymentTargets: [],
-      pairingService: {} as never,
-      codemaatService: {} as never,
-      sonarQubeService: {} as never,
-      architectureService: {} as never,
-    } as EngineeringHealthDependencies);
+    const metric = new ReviewParticipationMetric(dependencies);
 
     await metric.calculate({
       startDate: '2026-07-01',
@@ -75,22 +61,15 @@ describe('collaboration engineering health metrics', () => {
   });
 
   it('requests every author for review time when no top limit is supplied', async () => {
-    const getReviewTime = vi.fn().mockResolvedValue([
-      { author: 'alice', value: 1.5, method: 'average' as const },
-      { author: 'bob', value: 0.5, method: 'average' as const },
-    ]);
+    const dependencies = buildEngineeringHealthDependencies();
+    const getReviewTime = vi
+      .spyOn(dependencies.changeRequestsService, 'getReviewTime')
+      .mockResolvedValue([
+        { author: 'alice', value: 1.5, method: 'average' },
+        { author: 'bob', value: 0.5, method: 'average' },
+      ]);
 
-    const metric = new ReviewTimeMetric({
-      changeRequestsService: { getReviewTime } as never,
-      pipelinesService: {} as never,
-      deploymentFrequencyService: {} as never,
-      pipelineImplementation: {} as never,
-      deploymentTargets: [],
-      pairingService: {} as never,
-      codemaatService: {} as never,
-      sonarQubeService: {} as never,
-      architectureService: {} as never,
-    } as EngineeringHealthDependencies);
+    const metric = new ReviewTimeMetric(dependencies);
 
     await metric.calculate({
       startDate: '2026-07-01',
@@ -108,22 +87,15 @@ describe('collaboration engineering health metrics', () => {
   });
 
   it('requests every reviewer for review participation when no top limit is supplied', async () => {
-    const getCommentsByAuthor = vi.fn().mockResolvedValue([
-      { author: 'alice', count: 3 },
-      { author: 'bob', count: 2 },
-    ]);
+    const dependencies = buildEngineeringHealthDependencies();
+    const getCommentsByAuthor = vi
+      .spyOn(dependencies.changeRequestsService, 'getCommentsByAuthor')
+      .mockResolvedValue([
+        { author: 'alice', count: 3 },
+        { author: 'bob', count: 2 },
+      ]);
 
-    const metric = new ReviewParticipationMetric({
-      changeRequestsService: { getCommentsByAuthor } as never,
-      pipelinesService: {} as never,
-      deploymentFrequencyService: {} as never,
-      pipelineImplementation: {} as never,
-      deploymentTargets: [],
-      pairingService: {} as never,
-      codemaatService: {} as never,
-      sonarQubeService: {} as never,
-      architectureService: {} as never,
-    } as EngineeringHealthDependencies);
+    const metric = new ReviewParticipationMetric(dependencies);
 
     await metric.calculate({
       startDate: '2026-07-01',

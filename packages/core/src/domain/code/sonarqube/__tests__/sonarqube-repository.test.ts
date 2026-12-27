@@ -8,6 +8,10 @@ import type {
   TimestampedStore,
 } from '../../../../providers/sonarqube/types';
 
+function parseStoredPayload<Payload>(fixture: object | string): Payload {
+  return JSON.parse(JSON.stringify(fixture));
+}
+
 describe('SonarqubeRepository', () => {
   it('filters component tree entries with shared include and ignore patterns', async () => {
     const componentTreeRepository = new InMemoryRepository<
@@ -156,11 +160,11 @@ describe('SonarqubeRepository', () => {
       const measurementRepository = new InMemoryRepository<
         TimestampedStore<SonarqubeComponentMeasure>
       >();
-      const measure = {
+      const measure = parseStoredPayload<SonarqubeComponentMeasure>({
         id: '1',
         key: 'project-a',
         name: 'Project A',
-      } as unknown as SonarqubeComponentMeasure;
+      });
       await measurementRepository.save({
         entries: [{ fetchedAt: '2024-03-01T00:00:00.000Z', data: measure }],
       });
@@ -191,7 +195,7 @@ describe('SonarqubeRepository', () => {
       const measurementRepository = new InMemoryRepository<
         TimestampedStore<SonarqubeComponentMeasure>
       >();
-      const measure = {
+      const measure = parseStoredPayload<SonarqubeComponentMeasure>({
         id: '1',
         key: 'project-a',
         name: 'Project A',
@@ -200,7 +204,7 @@ describe('SonarqubeRepository', () => {
           { key: 'bugs', value: '2' },
           { name: 'sqale_rating' },
         ],
-      } as unknown as SonarqubeComponentMeasure;
+      });
       await measurementRepository.save({
         entries: [{ fetchedAt: '2024-03-01T00:00:00.000Z', data: measure }],
       });
@@ -232,9 +236,11 @@ describe('SonarqubeRepository', () => {
       const measurementRepository = new InMemoryRepository<
         TimestampedStore<SonarqubeComponentMeasure>
       >();
-      await measurementRepository.save({
-        entries: 'not-an-array',
-      } as unknown as TimestampedStore<SonarqubeComponentMeasure>);
+      await measurementRepository.save(
+        parseStoredPayload<TimestampedStore<SonarqubeComponentMeasure>>({
+          entries: 'not-an-array',
+        })
+      );
 
       const repository = new SonarqubeRepository(
         measurementRepository,
@@ -252,20 +258,20 @@ describe('SonarqubeRepository', () => {
         entries: [
           {
             fetchedAt: '2024-01-01T00:00:00.000Z',
-            data: {
+            data: parseStoredPayload<SonarqubeComponentMeasure>({
               id: '1',
               key: 'project-a',
               name: 'Project A',
               measures: [{ metric: 'coverage', value: '50' }],
-            } as unknown as SonarqubeComponentMeasure,
+            }),
           },
           {
             fetchedAt: '2024-02-01T00:00:00.000Z',
-            data: {
+            data: parseStoredPayload<SonarqubeComponentMeasure>({
               id: '1',
               key: 'project-a',
               name: 'Project A',
-            } as unknown as SonarqubeComponentMeasure,
+            }),
           },
         ],
       });
@@ -527,10 +533,10 @@ describe('SonarqubeRepository', () => {
           { key: 'bugs', name: 'bugs', value: '1', formatter: 'NUMBER' },
         ],
       };
-      const withoutMeasures = {
+      const withoutMeasures = parseStoredPayload<SonarqubeComponentTreeMeasure>({
         key: 'src/other.ts',
         name: 'other.ts',
-      } as unknown as SonarqubeComponentTreeMeasure;
+      });
       await componentTreeRepository.save({
         entries: [{ fetchedAt: '2024-03-01T00:00:00.000Z', data: [withMeasures, withoutMeasures] }],
       });
@@ -553,9 +559,9 @@ describe('SonarqubeRepository', () => {
       const componentTreeRepository = new InMemoryRepository<
         TimestampedStore<SonarqubeComponentTreeMeasure[]>
       >();
-      const noKeyOrName = {
+      const noKeyOrName = parseStoredPayload<SonarqubeComponentTreeMeasure>({
         measures: [],
-      } as unknown as SonarqubeComponentTreeMeasure;
+      });
       await componentTreeRepository.save({
         entries: [{ fetchedAt: '2024-03-01T00:00:00.000Z', data: [noKeyOrName] }],
       });
@@ -589,7 +595,7 @@ describe('SonarqubeRepository', () => {
         entries: [
           {
             fetchedAt: '2024-03-01T00:00:00.000Z',
-            data: 'not-an-array' as unknown as SonarqubeComponentTreeMeasure[],
+            data: parseStoredPayload<SonarqubeComponentTreeMeasure[]>('not-an-array'),
           },
         ],
       });
@@ -845,12 +851,12 @@ describe('SonarqubeRepository', () => {
 
     it('falls back to the metric key prefix when metric is absent', async () => {
       const historicalRepository = new InMemoryRepository<TimestampedStore<CodeMetric[]>>();
-      const metricWithoutMetricField = {
+      const metricWithoutMetricField: CodeMetric = {
         key: 'coverage_2024-01-01T00:00:00+0000',
         name: 'coverage on 2024-01-01',
         value: '81.3',
         formatter: 'PERCENT',
-      } as unknown as CodeMetric;
+      };
       await historicalRepository.save({
         entries: [{ fetchedAt: '2024-03-01T00:00:00.000Z', data: [metricWithoutMetricField] }],
       });
@@ -883,7 +889,7 @@ describe('SonarqubeRepository', () => {
         entries: [
           {
             fetchedAt: '2024-03-01T00:00:00.000Z',
-            data: 'not-an-array' as unknown as CodeMetric[],
+            data: parseStoredPayload<CodeMetric[]>('not-an-array'),
           },
         ],
       });

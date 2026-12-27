@@ -410,12 +410,12 @@ describe('PipelinesService', () => {
 
     pipelinesService = new DefaultPipelinesService(
       mockPipelineRepo,
-      {
-        getDeploymentFrequencyTargets: () => [
+      new TestConfigurationBuilder()
+        .withDeploymentFrequencyTargets([
           { pipeline: '.github/workflows/release.yml', job: 'deploy-production' },
           { pipeline: '.github/workflows/mobile.yml', job: 'deploy-mobile' },
-        ],
-      } as any,
+        ])
+        .build(),
       logger,
       new TimeZoneProvider('UTC')
     );
@@ -660,11 +660,11 @@ describe('PipelinesService', () => {
 
       pipelinesService = new DefaultPipelinesService(
         mockPipelineRepo,
-        {
-          getDeploymentFrequencyTargets: () => [
+        new TestConfigurationBuilder()
+          .withDeploymentFrequencyTargets([
             { pipeline: '.github/workflows/release.yml', job: 'deploy-production' },
-          ],
-        } as any,
+          ])
+          .build(),
         logger,
         new TimeZoneProvider('UTC')
       );
@@ -720,11 +720,11 @@ describe('PipelinesService', () => {
       mockPipelineRepo = new PipelinesRepositoryBuilder().withPipelineRuns(deployRuns).build();
       pipelinesService = new DefaultPipelinesService(
         mockPipelineRepo,
-        {
-          getDeploymentFrequencyTargets: () => [
+        new TestConfigurationBuilder()
+          .withDeploymentFrequencyTargets([
             { pipeline: '.github/workflows/release.yml', job: 'deploy-production' },
-          ],
-        } as any,
+          ])
+          .build(),
         logger,
         new TimeZoneProvider('UTC')
       );
@@ -760,11 +760,11 @@ describe('PipelinesService', () => {
       mockPipelineRepo = new PipelinesRepositoryBuilder().withPipelineRuns(deployRuns).build();
       pipelinesService = new DefaultPipelinesService(
         mockPipelineRepo,
-        {
-          getDeploymentFrequencyTargets: () => [
+        new TestConfigurationBuilder()
+          .withDeploymentFrequencyTargets([
             { pipeline: '.github/workflows/release.yml', job: 'deploy-production' },
-          ],
-        } as any,
+          ])
+          .build(),
         logger,
         new TimeZoneProvider('UTC')
       );
@@ -803,11 +803,11 @@ describe('PipelinesService', () => {
       mockPipelineRepo = new PipelinesRepositoryBuilder().withPipelineRuns(deployRuns).build();
       pipelinesService = new DefaultPipelinesService(
         mockPipelineRepo,
-        {
-          getDeploymentFrequencyTargets: () => [
+        new TestConfigurationBuilder()
+          .withDeploymentFrequencyTargets([
             { pipeline: '.github/workflows/release.yml', job: 'deploy-production' },
-          ],
-        } as any,
+          ])
+          .build(),
         logger,
         new TimeZoneProvider('UTC')
       );
@@ -856,11 +856,11 @@ describe('PipelinesService', () => {
       mockPipelineRepo = new PipelinesRepositoryBuilder().withPipelineRuns(deployRuns).build();
       pipelinesService = new DefaultPipelinesService(
         mockPipelineRepo,
-        {
-          getDeploymentFrequencyTargets: () => [
+        new TestConfigurationBuilder()
+          .withDeploymentFrequencyTargets([
             { pipeline: '.github/workflows/release.yml', job: 'deploy-production' },
-          ],
-        } as any,
+          ])
+          .build(),
         logger,
         new TimeZoneProvider('UTC')
       );
@@ -946,7 +946,7 @@ describe('PipelinesService', () => {
       expect(jobMetrics[0].totalRuns).toBe(1);
     });
 
-    it('should count each job conclusion type, including an unrecognized value as unknown', async () => {
+    it('should count each job conclusion type, including an unrecognized value as an unknown outcome', async () => {
       const runs = [
         jobRun('run-success', 'test', 'success', { completedAt: '2025-01-01T08:05:00Z' }),
         jobRun('run-failure', 'test', 'failure', { completedAt: '2025-01-01T08:05:00Z' }),

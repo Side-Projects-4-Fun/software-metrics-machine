@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { ConfigurableTestTarget } from '../../../../infrastructure/configuration';
 import { TestSuiteContinuityDetector } from '../test-suite-continuity-detector';
 import { PipelineJobBuilder, PipelineRunBuilder } from '../../../../test/domain/domain-builders';
 
@@ -8,7 +9,7 @@ describe('TestSuiteContinuityDetector', () => {
   const detector = new TestSuiteContinuityDetector();
 
   it('marks a target continuous when its job runs in every matching workflow run', () => {
-    const target = { pipeline: PIPELINE, job: 'test', kind: 'unit' as const };
+    const target: ConfigurableTestTarget = { pipeline: PIPELINE, job: 'test', kind: 'unit' };
     const runOne = new PipelineRunBuilder()
       .withId('run-1')
       .withPath(PIPELINE)
@@ -73,7 +74,11 @@ describe('TestSuiteContinuityDetector', () => {
   });
 
   it('marks a target unmatched when the job is missing from some matching runs', () => {
-    const target = { pipeline: PIPELINE, job: 'test', kind: 'integration' as const };
+    const target: ConfigurableTestTarget = {
+      pipeline: PIPELINE,
+      job: 'test',
+      kind: 'integration',
+    };
     const runWithJob = new PipelineRunBuilder()
       .withId('run-1')
       .withPath(PIPELINE)
@@ -154,7 +159,7 @@ describe('TestSuiteContinuityDetector', () => {
   });
 
   it('honors a minCoverage threshold below 1', () => {
-    const target = { pipeline: PIPELINE, job: 'test', kind: 'smoke' as const };
+    const target: ConfigurableTestTarget = { pipeline: PIPELINE, job: 'test', kind: 'smoke' };
     const runWithJob = new PipelineRunBuilder()
       .withId('run-1')
       .withPath(PIPELINE)
@@ -186,9 +191,9 @@ describe('TestSuiteContinuityDetector', () => {
   });
 
   it('evaluates multiple targets and de-duplicates matching workflow runs in the summary', () => {
-    const targets = [
-      { pipeline: PIPELINE, job: 'test', kind: 'unit' as const },
-      { pipeline: PIPELINE, job: 'accessibility', kind: 'accessibility' as const },
+    const targets: ConfigurableTestTarget[] = [
+      { pipeline: PIPELINE, job: 'test', kind: 'unit' },
+      { pipeline: PIPELINE, job: 'accessibility', kind: 'accessibility' },
     ];
     const runOne = new PipelineRunBuilder()
       .withId('run-1')

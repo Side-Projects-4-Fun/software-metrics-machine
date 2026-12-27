@@ -44,8 +44,9 @@ describe('GitHubIssuesClient', () => {
   const logger = new MockLoggerBuilder().build();
 
   beforeEach(() => {
-    getMock = vi.fn();
-    vi.spyOn(axios, 'create').mockReturnValue({ get: getMock } as unknown as AxiosInstance);
+    const instance: AxiosInstance = axios.create();
+    getMock = vi.spyOn(instance, 'get');
+    vi.spyOn(axios, 'create').mockReturnValue(instance);
     client = new GitHubIssuesClient(
       'token',
       'owner',

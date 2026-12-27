@@ -1,8 +1,9 @@
 import { BadRequestException } from '@nestjs/common';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi, type MockInstance } from 'vitest';
 import {
   buildDetectionReport,
   ChangeRequestsDetectorService,
+  type ReadChangeRequestsRepository,
   type TestFileReviewComment,
 } from '@smmachine/core';
 import { ChangeRequestsDetectorController } from '../src/controllers/change-requests-detectors.controller';
@@ -51,13 +52,19 @@ const report = buildDetectionReport<TestFileReviewComment>({
 
 function createController(): {
   controller: ChangeRequestsDetectorController;
-  detectTestFileReviewComments: ReturnType<typeof vi.fn>;
+  detectTestFileReviewComments: MockInstance<
+    ChangeRequestsDetectorService['detectTestFileReviewComments']
+  >;
 } {
-  const detectTestFileReviewComments = vi.fn().mockResolvedValue(report);
-  const service = Object.create(
-    ChangeRequestsDetectorService.prototype
-  ) as ChangeRequestsDetectorService;
-  service.detectTestFileReviewComments = detectTestFileReviewComments;
+  const repository: ReadChangeRequestsRepository = {
+    loadChangeRequestsWithFilters: vi
+      .fn<ReadChangeRequestsRepository['loadChangeRequestsWithFilters']>()
+      .mockResolvedValue([]),
+  };
+  const service = new ChangeRequestsDetectorService(repository);
+  const detectTestFileReviewComments = vi
+    .spyOn(service, 'detectTestFileReviewComments')
+    .mockResolvedValue(report);
 
   return {
     controller: new ChangeRequestsDetectorController(service),
@@ -137,7 +144,7 @@ describe('ChangeRequestsDetectorController', () => {
         undefined,
         undefined,
         undefined,
-        ['state=merged'] as unknown as string
+        ['state=merged']
       )
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(detectTestFileReviewComments).not.toHaveBeenCalled();

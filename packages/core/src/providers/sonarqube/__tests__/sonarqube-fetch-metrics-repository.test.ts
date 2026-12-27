@@ -13,6 +13,7 @@ import {
   type SonarqubeComponentTreeMeasure,
 } from '../../..';
 import { MockLoggerBuilder } from '../../../test/infrastructure/mock-logger-builder';
+import { TestConfigurationBuilder } from '../../../test/domain/configuration-builder';
 
 function createSonarqubeClient(
   overrides: Partial<SonarqubeMeasuresClient> = {}
@@ -81,9 +82,10 @@ async function readHistoricalCache(cacheDir: string): Promise<{
 }
 
 function createConfiguration(cacheDir: string): EnvironmentConfiguration {
-  return {
-    getSonarqubePath: () => cacheDir,
-  } as never as EnvironmentConfiguration;
+  return new TestConfigurationBuilder()
+    .withBaseDirectory(cacheDir)
+    .withSonarqubePath(cacheDir)
+    .build();
 }
 
 function createSqliteRepo<Item>(
@@ -112,7 +114,7 @@ describe('SonarqubeFetchMetricsRepository', () => {
 
       const repository = new SonarqubeFetchMetricsRepository(
         sonarqubeClient,
-        configuration as never,
+        configuration,
         logger
       );
 
@@ -143,7 +145,7 @@ describe('SonarqubeFetchMetricsRepository', () => {
 
       const repository = new SonarqubeFetchMetricsRepository(
         sonarqubeClient,
-        configuration as never,
+        configuration,
         logger
       );
 
@@ -178,7 +180,7 @@ describe('SonarqubeFetchMetricsRepository', () => {
 
       const repository = new SonarqubeFetchMetricsRepository(
         sonarqubeClient,
-        configuration as never,
+        configuration,
         logger
       );
 
@@ -196,7 +198,7 @@ describe('SonarqubeFetchMetricsRepository', () => {
 
       const repository = new SonarqubeFetchMetricsRepository(
         sonarqubeClient,
-        configuration as never,
+        configuration,
         logger
       );
 
@@ -216,7 +218,7 @@ describe('SonarqubeFetchMetricsRepository', () => {
 
       const repository = new SonarqubeFetchMetricsRepository(
         sonarqubeClient,
-        configuration as never,
+        configuration,
         logger
       );
 
@@ -238,7 +240,7 @@ describe('SonarqubeFetchMetricsRepository', () => {
 
       const repository = new SonarqubeFetchMetricsRepository(
         sonarqubeClient,
-        configuration as never,
+        configuration,
         logger
       );
 
@@ -275,7 +277,7 @@ describe('SonarqubeFetchMetricsRepository', () => {
 
       const repository = new SonarqubeFetchMetricsRepository(
         sonarqubeClient,
-        configuration as never,
+        configuration,
         logger
       );
 
@@ -309,7 +311,7 @@ describe('SonarqubeFetchMetricsRepository', () => {
 
       const repository = new SonarqubeFetchMetricsRepository(
         sonarqubeClient,
-        configuration as never,
+        configuration,
         logger
       );
 
@@ -340,7 +342,7 @@ describe('SonarqubeFetchMetricsRepository', () => {
 
       const repository = new SonarqubeFetchMetricsRepository(
         sonarqubeClient,
-        configuration as never,
+        configuration,
         logger
       );
 
@@ -372,7 +374,7 @@ describe('SonarqubeFetchMetricsRepository', () => {
 
       const repository = new SonarqubeFetchMetricsRepository(
         sonarqubeClient,
-        configuration as never,
+        configuration,
         logger
       );
 
@@ -406,7 +408,7 @@ describe('SonarqubeFetchMetricsRepository', () => {
 
       const repository = new SonarqubeFetchMetricsRepository(
         sonarqubeClient,
-        configuration as never,
+        configuration,
         logger
       );
 
@@ -436,7 +438,7 @@ describe('SonarqubeFetchMetricsRepository', () => {
 
       const repository = new SonarqubeFetchMetricsRepository(
         sonarqubeClient,
-        configuration as never,
+        configuration,
         logger
       );
 
@@ -454,7 +456,7 @@ describe('SonarqubeFetchMetricsRepository', () => {
 
       const repository = new SonarqubeFetchMetricsRepository(
         sonarqubeClient,
-        configuration as never,
+        configuration,
         logger
       );
 
@@ -474,7 +476,7 @@ describe('SonarqubeFetchMetricsRepository', () => {
 
       const repository = new SonarqubeFetchMetricsRepository(
         sonarqubeClient,
-        configuration as never,
+        configuration,
         logger
       );
 

@@ -346,8 +346,8 @@ it('throws when used outside provider', () => {
 #### User flow tests
 User flow tests live in `apps/webapp/__tests__/dashboard-pages/` and test complete user journeys across multiple components (e.g. report creation, multi-window editing, dashboard navigation). They verify behavior at the journey level rather than implementation details, giving confidence to refactor components without breaking tests. Flow tests MUST use `renderWithProviders()` and builders for all test data.
 
-#### No `as never` or `as unknown` type casts
-Do NOT use `as never` or `as unknown` to bypass TypeScript when mocking API return values. If mock data shape doesn't match the API type, either adjust the mock data to match or add a properly typed builder. Type casts hide type mismatches and make refactoring harder.
+#### No `as never`, `as unknown`, or `as const` type casts
+Do NOT use `as never`, `as unknown`, or `as const` to bypass TypeScript when mocking API return values, unless the user explicitly asks for it. If mock data shape doesn't match the API type, either adjust the mock data to match, annotate the fixture with the real type, or add a properly typed builder. Type casts hide type mismatches and make refactoring harder.
 
 ## Coverage
 

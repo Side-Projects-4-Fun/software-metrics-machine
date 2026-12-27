@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { ConfigurableTestTarget } from '../../../../infrastructure/configuration';
 import { IntegrationTestExecutionsDetector } from '../integration-test-executions-detector';
 import { PipelineJobBuilder, PipelineRunBuilder } from '../../../../test/domain/domain-builders';
 
@@ -9,10 +10,10 @@ describe('IntegrationTestExecutionsDetector', () => {
   const detector = new IntegrationTestExecutionsDetector();
 
   it('counts matching job executions for integration targets only', () => {
-    const targets = [
-      { pipeline: PIPELINE, job: 'integration', kind: 'integration' as const },
-      { pipeline: PIPELINE, job: 'unit', kind: 'unit' as const },
-      { pipeline: PIPELINE, job: 'e2e', kind: 'e2e' as const },
+    const targets: ConfigurableTestTarget[] = [
+      { pipeline: PIPELINE, job: 'integration', kind: 'integration' },
+      { pipeline: PIPELINE, job: 'unit', kind: 'unit' },
+      { pipeline: PIPELINE, job: 'e2e', kind: 'e2e' },
       { pipeline: PIPELINE, job: 'untyped' },
     ];
     const runOne = new PipelineRunBuilder()
@@ -72,7 +73,11 @@ describe('IntegrationTestExecutionsDetector', () => {
   });
 
   it('marks an integration target unmatched when the job does not execute', () => {
-    const target = { pipeline: PIPELINE, job: 'integration', kind: 'integration' as const };
+    const target: ConfigurableTestTarget = {
+      pipeline: PIPELINE,
+      job: 'integration',
+      kind: 'integration',
+    };
     const run = new PipelineRunBuilder()
       .withId('run-1')
       .withPath(PIPELINE)
@@ -103,7 +108,11 @@ describe('IntegrationTestExecutionsDetector', () => {
   });
 
   it('marks an integration target unmatched when there are no matching runs', () => {
-    const target = { pipeline: PIPELINE, job: 'integration', kind: 'integration' as const };
+    const target: ConfigurableTestTarget = {
+      pipeline: PIPELINE,
+      job: 'integration',
+      kind: 'integration',
+    };
     const run = new PipelineRunBuilder()
       .withId('run-1')
       .withPath(OTHER_PIPELINE)
@@ -131,9 +140,9 @@ describe('IntegrationTestExecutionsDetector', () => {
   });
 
   it('aggregates multiple integration targets and de-duplicates matching runs', () => {
-    const targets = [
-      { pipeline: PIPELINE, job: 'integration-api', kind: 'integration' as const },
-      { pipeline: PIPELINE, job: 'integration-ui', kind: 'integration' as const },
+    const targets: ConfigurableTestTarget[] = [
+      { pipeline: PIPELINE, job: 'integration-api', kind: 'integration' },
+      { pipeline: PIPELINE, job: 'integration-ui', kind: 'integration' },
     ];
     const runOne = new PipelineRunBuilder()
       .withId('run-1')
@@ -176,7 +185,7 @@ describe('IntegrationTestExecutionsDetector', () => {
   });
 
   it('returns an empty report when no integration targets are configured', () => {
-    const target = { pipeline: PIPELINE, job: 'unit', kind: 'unit' as const };
+    const target: ConfigurableTestTarget = { pipeline: PIPELINE, job: 'unit', kind: 'unit' };
     const run = new PipelineRunBuilder()
       .withId('run-1')
       .withPath(PIPELINE)

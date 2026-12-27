@@ -1,42 +1,48 @@
 import { describe, it, expect, vi } from 'vitest';
+import {
+  ArchitectureService,
+  EnvironmentConfiguration,
+  type ArchitectureSnapshot,
+  type ArchitectureView,
+} from '@smmachine/core';
+import { Logger } from '@smmachine/utils';
 import { ArchitectureEvaluationController } from '../src/controllers/architecture-evaluation.controller';
-import type { ArchitectureService } from '@smmachine/core';
 
-function makeContainerView() {
+function makeContainerView(): ArchitectureView {
   return {
     id: 'view-1',
-    level: 'container' as const,
+    level: 'container',
     title: 'Container View',
     nodes: [
       {
         id: 'c:api',
-        kind: 'container' as const,
+        kind: 'container',
         name: 'API',
         technology: 'NestJS',
       },
       {
         id: 'c:web',
-        kind: 'container' as const,
+        kind: 'container',
         name: 'Web App',
         technology: 'Next.js',
       },
-      { id: 'c:db', kind: 'container' as const, name: 'Database' },
+      { id: 'c:db', kind: 'container', name: 'Database' },
       {
         id: 'p:dev',
-        kind: 'person' as const,
+        kind: 'person',
         name: 'Developer',
       },
-      { id: 's:sys', kind: 'system' as const, name: 'GitHub' },
+      { id: 's:sys', kind: 'system', name: 'GitHub' },
     ],
     edges: [
-      { id: 'e1', source: 'c:web', target: 'c:api', kind: 'uses' as const, confidence: 0.9 },
-      { id: 'e2', source: 'c:api', target: 'c:db', kind: 'uses' as const, confidence: 0.8 },
-      { id: 'e3', source: 'p:dev', target: 'c:web', kind: 'uses' as const, confidence: 1.0 },
+      { id: 'e1', source: 'c:web', target: 'c:api', kind: 'uses', confidence: 0.9 },
+      { id: 'e2', source: 'c:api', target: 'c:db', kind: 'uses', confidence: 0.8 },
+      { id: 'e3', source: 'p:dev', target: 'c:web', kind: 'uses', confidence: 1.0 },
     ],
   };
 }
 
-function makeSnapshot() {
+function makeSnapshot(): ArchitectureSnapshot {
   return {
     snapshotId: 'snap-1',
     generatedAt: '2025-01-01T00:00:00.000Z',
@@ -47,15 +53,15 @@ function makeSnapshot() {
 }
 
 function makeController() {
-  const mockService = {
-    getSnapshot: vi.fn().mockResolvedValue(makeSnapshot()),
-    getView: vi.fn().mockResolvedValue(makeContainerView()),
-    listSnapshots: vi.fn(),
-    generateSnapshot: vi.fn(),
-  } as unknown as ArchitectureService;
+  const mockService = new ArchitectureService(
+    new EnvironmentConfiguration({ storeData: 'tmp' }),
+    new Logger('test')
+  );
+  const getSnapshot = vi.spyOn(mockService, 'getSnapshot').mockResolvedValue(makeSnapshot());
+  vi.spyOn(mockService, 'getView').mockResolvedValue(makeContainerView());
 
   const controller = new ArchitectureEvaluationController(mockService);
-  return { controller, mockService };
+  return { controller, mockService, getSnapshot };
 }
 
 describe('ArchitectureEvaluationController', () => {
@@ -89,8 +95,8 @@ describe('ArchitectureEvaluationController', () => {
     });
 
     it('handles missing snapshot gracefully', async () => {
-      const { mockService } = makeController();
-      mockService.getSnapshot = vi.fn().mockResolvedValue(null);
+      const { mockService, getSnapshot } = makeController();
+      getSnapshot.mockResolvedValue(null);
       const controller = new ArchitectureEvaluationController(mockService);
 
       const result = await controller.evaluate();

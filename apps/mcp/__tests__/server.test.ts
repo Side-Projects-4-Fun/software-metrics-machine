@@ -338,6 +338,11 @@ describe('MCP server (SDK-based)', () => {
   });
 
   it('rejects logging/setLevel with an invalid level', async () => {
-    await expect(client.setLoggingLevel('verbose' as never)).rejects.toThrow();
+    await expect(
+      client.request({
+        method: 'logging/setLevel',
+        params: { level: 'verbose' },
+      })
+    ).rejects.toThrow();
   });
 });

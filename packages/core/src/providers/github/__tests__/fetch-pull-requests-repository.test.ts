@@ -15,6 +15,7 @@ import {
   PullRequestCommentJsonResponseBuilder,
 } from '../../../test/github/github-builders';
 import { MockLoggerBuilder } from '../../../test/infrastructure/mock-logger-builder';
+import { TestConfigurationBuilder } from '../../../test/domain/configuration-builder';
 
 const BUG_LABEL: PullRequestLabelJsonResponse = {
   id: '1',
@@ -36,14 +37,11 @@ const FEATURE_LABEL: PullRequestLabelJsonResponse = {
   description: '',
 };
 
-function createSqliteConfig(providerDir: string): {
-  getPathFromGitProvider: () => string;
-  getBaseDirectory: () => string;
-} {
-  return {
-    getPathFromGitProvider: () => providerDir,
-    getBaseDirectory: () => providerDir,
-  };
+function createSqliteConfig(providerDir: string): ReturnType<TestConfigurationBuilder['build']> {
+  return new TestConfigurationBuilder()
+    .withGetPathFromGitProvider(providerDir)
+    .withBaseDirectory(providerDir)
+    .build();
 }
 
 async function seedPullRequests(
@@ -54,7 +52,7 @@ async function seedPullRequests(
   const repository = RepositoryFactory.create<PullRequestJsonResponse>(
     `${providerDir}/prs.json`,
     new MockLoggerBuilder().build(),
-    config as never
+    config
   );
   await repository.saveAll(items);
 }
@@ -67,7 +65,7 @@ async function seedPullRequestComments(
   const repository = RepositoryFactory.create<PullRequestCommentJsonResponse>(
     `${providerDir}/pr-comments.json`,
     new MockLoggerBuilder().build(),
-    config as never
+    config
   );
   await repository.saveAll(items);
 }
@@ -79,7 +77,7 @@ async function loadPullRequestComments(
   const repository = RepositoryFactory.create<PullRequestCommentJsonResponse>(
     `${providerDir}/pr-comments.json`,
     new MockLoggerBuilder().build(),
-    config as never
+    config
   );
   return repository.loadAll();
 }
@@ -122,11 +120,7 @@ describe('GitHubPullRequestsFetchRepository', () => {
     };
     const config = createSqliteConfig(providerDir);
 
-    const repository = new GitHubPullRequestsFetchRepository(
-      githubPrsClient,
-      config as never,
-      logger
-    );
+    const repository = new GitHubPullRequestsFetchRepository(githubPrsClient, config, logger);
 
     const result = await repository.fetchPRs({ incrementalUpdate: true });
 
@@ -151,15 +145,9 @@ describe('GitHubPullRequestsFetchRepository', () => {
       fetchPRs,
       fetchPRComments: vi.fn(),
     };
-    const config = {
-      getPathFromGitProvider: (): string => providerDir,
-    };
+    const config = createSqliteConfig(providerDir);
 
-    const repository = new GitHubPullRequestsFetchRepository(
-      githubPrsClient,
-      config as never,
-      logger
-    );
+    const repository = new GitHubPullRequestsFetchRepository(githubPrsClient, config, logger);
 
     const result = await repository.fetchPRs({ incrementalUpdate: true });
 
@@ -190,11 +178,7 @@ describe('GitHubPullRequestsFetchRepository', () => {
     };
     const config = createSqliteConfig(providerDir);
 
-    const repository = new GitHubPullRequestsFetchRepository(
-      githubPrsClient,
-      config as never,
-      logger
-    );
+    const repository = new GitHubPullRequestsFetchRepository(githubPrsClient, config, logger);
 
     const result = await repository.fetchPRs({
       startDate: '2026-05-01T00:00:00Z',
@@ -222,11 +206,7 @@ describe('GitHubPullRequestsFetchRepository', () => {
     };
     const config = createSqliteConfig(providerDir);
 
-    const repository = new GitHubPullRequestsFetchRepository(
-      githubPrsClient,
-      config as never,
-      logger
-    );
+    const repository = new GitHubPullRequestsFetchRepository(githubPrsClient, config, logger);
 
     const result = await repository.fetchPRs({
       startDate: '2026-05-01T00:00:00Z',
@@ -255,11 +235,7 @@ describe('GitHubPullRequestsFetchRepository', () => {
     };
     const config = createSqliteConfig(providerDir);
 
-    const repository = new GitHubPullRequestsFetchRepository(
-      githubPrsClient,
-      config as never,
-      logger
-    );
+    const repository = new GitHubPullRequestsFetchRepository(githubPrsClient, config, logger);
 
     const result = await repository.fetchPRs();
 
@@ -269,7 +245,7 @@ describe('GitHubPullRequestsFetchRepository', () => {
     const optionsRepository = RepositoryFactory.create<{
       authors: string[];
       labels: string[];
-    }>(`${providerDir}/pull-request-filter-options.json`, logger, config as never);
+    }>(`${providerDir}/pull-request-filter-options.json`, logger, config);
     const options = await optionsRepository.load();
     expect(options).toBeNull();
   });
@@ -292,11 +268,7 @@ describe('GitHubPullRequestsFetchRepository', () => {
     };
     const config = createSqliteConfig(providerDir);
 
-    const repository = new GitHubPullRequestsFetchRepository(
-      githubPrsClient,
-      config as never,
-      logger
-    );
+    const repository = new GitHubPullRequestsFetchRepository(githubPrsClient, config, logger);
 
     const result = await repository.fetchPRs({ incrementalUpdate: true, forceRefresh: true });
 
@@ -330,18 +302,14 @@ describe('GitHubPullRequestsFetchRepository', () => {
     };
     const config = createSqliteConfig(providerDir);
 
-    const repository = new GitHubPullRequestsFetchRepository(
-      githubPrsClient,
-      config as never,
-      logger
-    );
+    const repository = new GitHubPullRequestsFetchRepository(githubPrsClient, config, logger);
 
     await repository.fetchPRs({ forceRefresh: true });
 
     const optionsRepository = RepositoryFactory.create<{
       authors: string[];
       labels: string[];
-    }>(`${providerDir}/pull-request-filter-options.json`, logger, config as never);
+    }>(`${providerDir}/pull-request-filter-options.json`, logger, config);
     const options = await optionsRepository.load();
     if (!options) {
       throw new Error('Expected pull-request filter options to be cached in repository');
@@ -383,9 +351,9 @@ describe('GitHubPullRequestsFetchRepository', () => {
       const noDateComment = new PullRequestCommentJsonResponseBuilder()
         .withId(3)
         .withPullRequestUrl('https://api.github.com/repos/org/repo/pulls/1')
-        .withUpdatedAt(undefined as unknown as string)
         .withBody('always included regardless of date')
         .build();
+      Reflect.deleteProperty(noDateComment, 'updated_at');
 
       const fetchPRComments = vi
         .fn()
@@ -396,11 +364,7 @@ describe('GitHubPullRequestsFetchRepository', () => {
       };
       const config = createSqliteConfig(providerDir);
 
-      const repository = new GitHubPullRequestsFetchRepository(
-        githubPrsClient,
-        config as never,
-        logger
-      );
+      const repository = new GitHubPullRequestsFetchRepository(githubPrsClient, config, logger);
 
       const result = await repository.fetchPRComments(1, { incrementalUpdate: true });
 
@@ -434,11 +398,7 @@ describe('GitHubPullRequestsFetchRepository', () => {
       };
       const config = createSqliteConfig(providerDir);
 
-      const repository = new GitHubPullRequestsFetchRepository(
-        githubPrsClient,
-        config as never,
-        logger
-      );
+      const repository = new GitHubPullRequestsFetchRepository(githubPrsClient, config, logger);
 
       const result = await repository.fetchPRComments(1, { incrementalUpdate: true });
 
@@ -461,11 +421,7 @@ describe('GitHubPullRequestsFetchRepository', () => {
       };
       const config = createSqliteConfig(providerDir);
 
-      const repository = new GitHubPullRequestsFetchRepository(
-        githubPrsClient,
-        config as never,
-        logger
-      );
+      const repository = new GitHubPullRequestsFetchRepository(githubPrsClient, config, logger);
 
       const result = await repository.fetchPRComments(1);
 
@@ -492,11 +448,7 @@ describe('GitHubPullRequestsFetchRepository', () => {
       };
       const config = createSqliteConfig(providerDir);
 
-      const repository = new GitHubPullRequestsFetchRepository(
-        githubPrsClient,
-        config as never,
-        logger
-      );
+      const repository = new GitHubPullRequestsFetchRepository(githubPrsClient, config, logger);
 
       const result = await repository.fetchPRComments(1);
 
@@ -529,11 +481,7 @@ describe('GitHubPullRequestsFetchRepository', () => {
       };
       const config = createSqliteConfig(providerDir);
 
-      const repository = new GitHubPullRequestsFetchRepository(
-        githubPrsClient,
-        config as never,
-        logger
-      );
+      const repository = new GitHubPullRequestsFetchRepository(githubPrsClient, config, logger);
 
       const result = await repository.fetchPRComments(1, {
         incrementalUpdate: true,

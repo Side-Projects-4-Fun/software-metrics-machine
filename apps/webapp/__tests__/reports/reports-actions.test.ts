@@ -68,11 +68,7 @@ describe('reports-actions', () => {
   describe('saveReport', () => {
     it('creates a new report and persists the document', async () => {
       const existingFilters = [
-        new SavedFilterBuilder()
-          .withId('f1')
-          .withName('CI Main')
-          .withSection('pipelines')
-          .build(),
+        new SavedFilterBuilder().withId('f1').withName('CI Main').withSection('pipelines').build(),
       ];
       mockFetchAPI.mockResolvedValue({
         version: 1,
@@ -84,14 +80,12 @@ describe('reports-actions', () => {
       const report = await saveReport(
         'Sprint 42',
         [{ section: 'pipelines', savedFilterId: 'f1' }],
-        'owner/repo',
+        'owner/repo'
       );
 
       expect(report.name).toBe('Sprint 42');
       expect(report.repository).toBe('owner/repo');
-      expect(report.sections).toEqual([
-        { section: 'pipelines', savedFilterId: 'f1' },
-      ]);
+      expect(report.sections).toEqual([{ section: 'pipelines', savedFilterId: 'f1' }]);
       expect(report.id).toBeTruthy();
       expect(report.createdAt).toBeTruthy();
 
@@ -106,9 +100,7 @@ describe('reports-actions', () => {
     it('throws when name is empty', async () => {
       mockFetchAPI.mockResolvedValue({ version: 1, filters: [], reports: [] });
 
-      await expect(
-        saveReport('  ', [], ''),
-      ).rejects.toThrow('Sprint report name is required.');
+      await expect(saveReport('  ', [], '')).rejects.toThrow('Sprint report name is required.');
     });
 
     it('preserves date overrides in the saved entry', async () => {
@@ -124,7 +116,7 @@ describe('reports-actions', () => {
         [{ section: 'pipelines', savedFilterId: 'f1' }],
         'owner/repo',
         '2026-06-01',
-        '2026-06-30',
+        '2026-06-30'
       );
 
       expect(report.startDateOverride).toBe('2026-06-01');
@@ -150,7 +142,7 @@ describe('reports-actions', () => {
         'owner/repo',
         undefined,
         undefined,
-        dateWindows,
+        dateWindows
       );
 
       expect(report.dateWindows).toEqual(dateWindows);
@@ -179,10 +171,10 @@ describe('reports-actions', () => {
       const updated = await updateReport(
         'r1',
         'Sprint 43',
-        [{ section: 'source-code' as const, savedFilterId: 'f2' }],
+        [{ section: 'source-code', savedFilterId: 'f2' }],
         'owner/repo',
         '2026-07-01',
-        '2026-07-31',
+        '2026-07-31'
       );
 
       expect(updated.name).toBe('Sprint 43');
@@ -203,9 +195,9 @@ describe('reports-actions', () => {
         reports: [],
       });
 
-      await expect(
-        updateReport('nonexistent', 'Name', [], 'owner/repo'),
-      ).rejects.toThrow('Report not found.');
+      await expect(updateReport('nonexistent', 'Name', [], 'owner/repo')).rejects.toThrow(
+        'Report not found.'
+      );
     });
 
     it('throws when name is empty', async () => {
@@ -215,9 +207,9 @@ describe('reports-actions', () => {
         reports: [existingReport],
       });
 
-      await expect(
-        updateReport('r1', '  ', [], 'owner/repo'),
-      ).rejects.toThrow('Sprint report name is required.');
+      await expect(updateReport('r1', '  ', [], 'owner/repo')).rejects.toThrow(
+        'Sprint report name is required.'
+      );
     });
   });
 
@@ -225,7 +217,11 @@ describe('reports-actions', () => {
     it('removes a report by id', async () => {
       const reports = [
         new ReportEntryBuilder().withId('r1').withName('Sprint 42').build(),
-        new ReportEntryBuilder().withId('r2').withName('Sprint 43').withCreatedAt('2026-01-02T00:00:00.000Z').build(),
+        new ReportEntryBuilder()
+          .withId('r2')
+          .withName('Sprint 43')
+          .withCreatedAt('2026-01-02T00:00:00.000Z')
+          .build(),
       ];
       mockFetchAPI.mockResolvedValue({
         version: 1,
@@ -253,9 +249,7 @@ describe('reports-actions', () => {
       .withSections([{ section: 'pipelines', savedFilterId: 'f1' }])
       .withStartDateOverride('2026-06-01')
       .withEndDateOverride('2026-06-30')
-      .withDateWindows([
-        { startDate: '2026-06-01', endDate: '2026-06-07', label: 'Week 1' },
-      ])
+      .withDateWindows([{ startDate: '2026-06-01', endDate: '2026-06-07', label: 'Week 1' }])
       .build();
 
     it('creates a new report copying all fields except id and createdAt with " (copy)" name', async () => {
@@ -274,9 +268,7 @@ describe('reports-actions', () => {
       expect(duplicate.createdAt).toBeTruthy();
       expect(duplicate.name).toBe('Sprint 42 (copy)');
       expect(duplicate.repository).toBe('owner/repo');
-      expect(duplicate.sections).toEqual([
-        { section: 'pipelines', savedFilterId: 'f1' },
-      ]);
+      expect(duplicate.sections).toEqual([{ section: 'pipelines', savedFilterId: 'f1' }]);
       expect(duplicate.startDateOverride).toBe('2026-06-01');
       expect(duplicate.endDateOverride).toBe('2026-06-30');
       expect(duplicate.dateWindows).toEqual([
@@ -332,9 +324,7 @@ describe('reports-actions', () => {
         reports: [],
       });
 
-      await expect(
-        duplicateReport('r-missing'),
-      ).rejects.toThrow('Report not found.');
+      await expect(duplicateReport('r-missing')).rejects.toThrow('Report not found.');
     });
   });
 });

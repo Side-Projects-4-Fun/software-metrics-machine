@@ -8,18 +8,19 @@ import type { WorkflowJobJsonResponse, WorkflowJsonResponse } from '../github-re
 import { PipelinesJobFetchRepository } from '../pipelines-job-fetch-repository';
 import type { GithubWorkflowJobClient } from '../workflow-types';
 import { MockLoggerBuilder } from '../../../test/infrastructure/mock-logger-builder';
+import { TestConfigurationBuilder } from '../../../test/domain/configuration-builder';
 
 const LARGE_DATASET_SIZE = 200_000;
 
 describe('Fetch jobs pipeline repository - large cached dataset', () => {
   let tempDir: string;
-  let configuration: { getPathFromGitProvider: () => string };
+  let configuration: ReturnType<TestConfigurationBuilder['build']>;
   let pipelineJobsRepository: InMemoryRepository<WorkflowJobJsonResponse>;
   const logger = new MockLoggerBuilder().build();
 
   beforeEach((): void => {
     tempDir = mkdtempSync(join(tmpdir(), 'smm-jobs-large-cache-'));
-    configuration = { getPathFromGitProvider: (): string => tempDir };
+    configuration = new TestConfigurationBuilder().withGetPathFromGitProvider(tempDir).build();
     pipelineJobsRepository = new InMemoryRepository<WorkflowJobJsonResponse>();
   });
 
@@ -31,7 +32,7 @@ describe('Fetch jobs pipeline repository - large cached dataset', () => {
     githubWorkflowClient: GithubWorkflowJobClient
   ): PipelinesJobFetchRepository => {
     return new PipelinesJobFetchRepository(
-      configuration as never,
+      configuration,
       githubWorkflowClient,
       new InMemoryRepository<WorkflowJsonResponse>(),
       pipelineJobsRepository,

@@ -1,48 +1,61 @@
-import type { EnvironmentConfiguration } from '../../infrastructure/configuration';
+import {
+  EnvironmentConfiguration,
+  type ConfigurableDeploymentFrequencyTarget,
+  type ConfigurableTestTarget,
+} from '../../infrastructure/configuration';
 
-/**
- * Builder for creating test configuration objects.
- * Replaces `{ getPathFromGitProvider: () => '/tmp' } as any` patterns in tests.
- *
- * Produces an object that is structurally compatible with the `Configuration`
- * class used by fetch repositories and services.
- *
- * Usage:
- *   const config = new TestConfigurationBuilder()
- *     .withGetPathFromGitProvider('/tmp')
- *     .build();
- *
- *   const repository = new PipelinesFetchRepository(config, client, store);
- *
- * If the test needs additional properties not covered by the builder methods,
- * use withExtra():
- *   const config = new TestConfigurationBuilder()
- *     .withGetPathFromGitProvider('/tmp')
- *     .withExtra('gitProvider', 'github')
- *     .build();
- */
 export class TestConfigurationBuilder {
-  private config: Record<string, unknown> = {
-    getPathFromGitProvider: (): string => '/tmp',
-  };
+  private getPathFromGitProviderValue = '/tmp';
+  private baseDirectoryValue?: string;
+  private sonarqubePathValue?: string;
+  private values: Partial<EnvironmentConfiguration> = {};
 
-  /** Sets the return value of `getPathFromGitProvider()` (default: `'/tmp'`). */
   withGetPathFromGitProvider(path: string): this {
-    this.config.getPathFromGitProvider = (): string => path;
+    this.getPathFromGitProviderValue = path;
     return this;
   }
 
-  /**
-   * Sets an arbitrary property on the configuration object.
-   * Use this when a test needs a property not covered by the dedicated builder methods.
-   */
-  withExtra(key: string, value: unknown): this {
-    this.config[key] = value;
+  withBaseDirectory(path: string): this {
+    this.baseDirectoryValue = path;
     return this;
   }
 
-  /** Returns a plain object cast to Configuration for use in constructor parameters. */
+  withSonarqubePath(path: string): this {
+    this.sonarqubePathValue = path;
+    return this;
+  }
+
+  withDeploymentFrequencyTargets(targets: ConfigurableDeploymentFrequencyTarget[]): this {
+    this.values.getDeploymentFrequencyTargets = (): ConfigurableDeploymentFrequencyTarget[] =>
+      targets;
+    return this;
+  }
+
+  withTestTargets(targets: ConfigurableTestTarget[]): this {
+    this.values.getTestTargets = (): ConfigurableTestTarget[] => targets;
+    return this;
+  }
+
+  withExtra<Key extends keyof EnvironmentConfiguration>(
+    key: Key,
+    value: EnvironmentConfiguration[Key]
+  ): this {
+    this.values[key] = value;
+    return this;
+  }
+
   build(): EnvironmentConfiguration {
-    return this.config as unknown as EnvironmentConfiguration;
+    const configuration = new EnvironmentConfiguration(this.values);
+    configuration.getPathFromGitProvider = (): string => this.getPathFromGitProviderValue;
+
+    if (this.baseDirectoryValue !== undefined) {
+      configuration.getBaseDirectory = (): string => this.baseDirectoryValue as string;
+    }
+
+    if (this.sonarqubePathValue !== undefined) {
+      configuration.getSonarqubePath = (): string => this.sonarqubePathValue as string;
+    }
+
+    return configuration;
   }
 }

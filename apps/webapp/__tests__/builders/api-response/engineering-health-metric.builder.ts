@@ -1,4 +1,8 @@
-import type { EngineeringHealthEvaluation, EngineeringHealthMetricId, EngineeringHealthMetricCategory } from '@/server/api/engineeringHealth';
+import type {
+  EngineeringHealthEvaluation,
+  EngineeringHealthMetricId,
+  EngineeringHealthMetricCategory,
+} from '@/server/api/engineeringHealth';
 
 export class EngineeringHealthMetricBuilder {
   private id: EngineeringHealthMetricId = 'deployment-frequency';
@@ -8,7 +12,7 @@ export class EngineeringHealthMetricBuilder {
     value: 10,
     value_formatted: '10',
     unit: 'deployments/day',
-    direction: 'higher_is_better' as const,
+    direction: 'higher_is_better',
     sampleSize: 30,
   };
   private comparison: EngineeringHealthEvaluation['evaluations'][number]['comparison'] = {
@@ -43,11 +47,20 @@ export class EngineeringHealthMetricBuilder {
     this.summary.title = id;
     return this;
   }
-  withCategory(category: EngineeringHealthMetricCategory): this { this.category = category; return this; }
-  withValue(value: number, formatted: string): this {
-    this.value.value = value; this.value.value_formatted = formatted; return this;
+  withCategory(category: EngineeringHealthMetricCategory): this {
+    this.category = category;
+    return this;
   }
-  withTrend(trend: 'improving' | 'stable' | 'degrading' | 'unknown', current: number, previous: number): this {
+  withValue(value: number, formatted: string): this {
+    this.value.value = value;
+    this.value.value_formatted = formatted;
+    return this;
+  }
+  withTrend(
+    trend: 'improving' | 'stable' | 'degrading' | 'unknown',
+    current: number,
+    previous: number
+  ): this {
     this.comparison.trend = trend;
     this.comparison.current = current;
     this.comparison.current_formatted = String(current);
@@ -58,7 +71,8 @@ export class EngineeringHealthMetricBuilder {
     return this;
   }
   withRecommendation(level: 'good' | 'watch' | 'critical'): this {
-    this.recommendation.level = level; return this;
+    this.recommendation.level = level;
+    return this;
   }
   withDeploymentTarget(pipeline: string, job: string): this {
     this.scope = {

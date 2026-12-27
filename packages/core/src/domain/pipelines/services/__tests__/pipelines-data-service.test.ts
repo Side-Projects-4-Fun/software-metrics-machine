@@ -874,7 +874,7 @@ describe('PipelinesDataService', () => {
       expect(jobMetrics[0].totalRuns).toBe(1);
     });
 
-    it('should count each job conclusion type, including an unrecognized value as unknown', async () => {
+    it('should count each job conclusion type, including an unrecognized value as an unknown outcome', async () => {
       const customRuns = [
         jobRun('run-success', 'test', 'success', { completedAt: '2025-01-01T08:05:00Z' }),
         jobRun('run-failure', 'test', 'failure', { completedAt: '2025-01-01T08:05:00Z' }),

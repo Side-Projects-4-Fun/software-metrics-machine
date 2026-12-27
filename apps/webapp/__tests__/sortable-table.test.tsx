@@ -1,7 +1,7 @@
 import React from 'react';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { SortableTable } from '@/components/ui/sortable-table';
+import { SortableTable, type SortableColumn } from '@/components/ui/sortable-table';
 import { renderWithProviders } from './utils/test-providers';
 
 interface TestRow {
@@ -10,9 +10,9 @@ interface TestRow {
   status: string;
 }
 
-const defaultColumns = [
+const defaultColumns: SortableColumn<TestRow>[] = [
   { key: 'name', label: 'Name' },
-  { key: 'count', label: 'Count', align: 'right' as const },
+  { key: 'count', label: 'Count', align: 'right' },
   { key: 'status', label: 'Status' },
 ];
 
@@ -34,7 +34,7 @@ function renderTable(overrides?: {
       rows={overrides?.rows ?? defaultRows}
       getRowKey={overrides?.getRowKey ?? ((row) => row.name)}
       defaultSort={overrides?.defaultSort}
-    />,
+    />
   );
 }
 
@@ -175,8 +175,12 @@ describe('SortableTable', () => {
         label: 'Status',
         compare: (a: TestRow, b: TestRow) => {
           // Sort active before inactive
-          if (a.status === 'active' && b.status !== 'active') {return -1;}
-          if (a.status !== 'active' && b.status === 'active') {return 1;}
+          if (a.status === 'active' && b.status !== 'active') {
+            return -1;
+          }
+          if (a.status !== 'active' && b.status === 'active') {
+            return 1;
+          }
           return 0;
         },
       },
@@ -191,9 +195,7 @@ describe('SortableTable', () => {
   });
 
   it('renders non-sortable column without TableSortLabel', () => {
-    const columns = [
-      { key: 'name', label: 'Name', sortable: false },
-    ];
+    const columns = [{ key: 'name', label: 'Name', sortable: false }];
     renderTable({ columns });
 
     const header = screen.getByText('Name').closest('th');

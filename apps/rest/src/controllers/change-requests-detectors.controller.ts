@@ -27,7 +27,7 @@ export class ChangeRequestsDetectorController {
     @Query('exclude_commenters') excludeCommenters?: string,
     @Query('labels') labels?: string,
     @Query('status') status?: string,
-    @Query('raw_filters') rawFilters?: string,
+    @Query('raw_filters') rawFilters?: unknown,
     @Query('weekends') weekends?: string,
     @Query('outlier_mode') outlierMode?: string
   ): Promise<DetectionReport<TestFileReviewComment>> {

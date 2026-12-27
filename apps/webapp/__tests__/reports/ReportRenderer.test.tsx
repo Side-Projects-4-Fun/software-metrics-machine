@@ -25,10 +25,10 @@ jest.mock('@/components/charts/sonarqube/SonarqubeEvaluationCard', () => ({
   default: () => <div data-testid="sonar-eval">SonarQube Eval</div>,
 }));
 
-const defaultProps = {
+const defaultProps: { effectiveStartDate: string; effectiveEndDate: string } = {
   effectiveStartDate: '',
   effectiveEndDate: '',
-} as const;
+};
 
 describe('ReportRenderer', () => {
   it('shows "No sections selected" when report has no sections', () => {
@@ -39,7 +39,7 @@ describe('ReportRenderer', () => {
         evaluations={{}}
         errors={{}}
         {...defaultProps}
-      />,
+      />
     );
 
     expect(screen.getByText(/No sections selected/)).toBeVisible();
@@ -47,21 +47,26 @@ describe('ReportRenderer', () => {
 
   it('renders evaluation card for a section with data', () => {
     const savedFiltersMap = new Map([
-      ['f1', new SavedFilterBuilder().withId('f1').withName('CI Filter').withSection('pipelines').build()],
+      [
+        'f1',
+        new SavedFilterBuilder()
+          .withId('f1')
+          .withName('CI Filter')
+          .withSection('pipelines')
+          .build(),
+      ],
     ]);
 
     renderWithProviders(
       <ReportRenderer
-        report={
-          new ReportEntryBuilder()
-            .withId('r1')
-            .withName('Report 42')
-            .withSections([
-              { section: 'pipelines', savedFilterId: 'f1' },
-              { section: 'change-requests', savedFilterId: 'f2' },
-            ])
-            .build()
-        }
+        report={new ReportEntryBuilder()
+          .withId('r1')
+          .withName('Report 42')
+          .withSections([
+            { section: 'pipelines', savedFilterId: 'f1' },
+            { section: 'change-requests', savedFilterId: 'f2' },
+          ])
+          .build()}
         savedFiltersMap={savedFiltersMap}
         evaluations={{
           'pipelines-f1': { generatedAt: '', signals: [], summary: {} },
@@ -69,7 +74,7 @@ describe('ReportRenderer', () => {
         }}
         errors={{}}
         {...defaultProps}
-      />,
+      />
     );
 
     expect(screen.getByTestId('pipeline-eval')).toBeVisible();
@@ -79,20 +84,16 @@ describe('ReportRenderer', () => {
   it('shows "filter missing" chip when saved filter reference is broken', () => {
     renderWithProviders(
       <ReportRenderer
-        report={
-          new ReportEntryBuilder()
-            .withId('r1')
-            .withName('Report 42')
-            .withSections([
-              { section: 'sonarqube', savedFilterId: 'missing-id' },
-            ])
-            .build()
-        }
+        report={new ReportEntryBuilder()
+          .withId('r1')
+          .withName('Report 42')
+          .withSections([{ section: 'sonarqube', savedFilterId: 'missing-id' }])
+          .build()}
         savedFiltersMap={new Map()}
         evaluations={{}}
         errors={{}}
         {...defaultProps}
-      />,
+      />
     );
 
     expect(screen.getByText(/missing/)).toBeVisible();
@@ -101,24 +102,29 @@ describe('ReportRenderer', () => {
   it('shows error message when evaluation fails', () => {
     renderWithProviders(
       <ReportRenderer
-        report={
-          new ReportEntryBuilder()
-            .withId('r1')
-            .withName('Report 42')
-            .withSections([
-              { section: 'architecture', savedFilterId: 'f1' },
-            ])
-            .build()
-        }
+        report={new ReportEntryBuilder()
+          .withId('r1')
+          .withName('Report 42')
+          .withSections([{ section: 'architecture', savedFilterId: 'f1' }])
+          .build()}
         savedFiltersMap={
-          new Map([['f1', new SavedFilterBuilder().withId('f1').withName('Arch Filter').withSection('architecture').build()]])
+          new Map([
+            [
+              'f1',
+              new SavedFilterBuilder()
+                .withId('f1')
+                .withName('Arch Filter')
+                .withSection('architecture')
+                .build(),
+            ],
+          ])
         }
         evaluations={{}}
         errors={{
           'architecture-f1': 'Evaluation API returned 500',
         }}
         {...defaultProps}
-      />,
+      />
     );
 
     expect(screen.getByText('Evaluation API returned 500')).toBeVisible();
@@ -127,22 +133,34 @@ describe('ReportRenderer', () => {
   describe('collapsible sections', () => {
     function renderWithTwoSections() {
       const savedFiltersMap = new Map([
-        ['f1', new SavedFilterBuilder().withId('f1').withName('CI Filter').withSection('pipelines').build()],
-        ['f2', new SavedFilterBuilder().withId('f2').withName('PR Filter').withSection('change-requests').build()],
+        [
+          'f1',
+          new SavedFilterBuilder()
+            .withId('f1')
+            .withName('CI Filter')
+            .withSection('pipelines')
+            .build(),
+        ],
+        [
+          'f2',
+          new SavedFilterBuilder()
+            .withId('f2')
+            .withName('PR Filter')
+            .withSection('change-requests')
+            .build(),
+        ],
       ]);
 
       return renderWithProviders(
         <ReportRenderer
-          report={
-            new ReportEntryBuilder()
-              .withId('r1')
-              .withName('Report 42')
-              .withSections([
-                { section: 'pipelines', savedFilterId: 'f1' },
-                { section: 'change-requests', savedFilterId: 'f2' },
-              ])
-              .build()
-          }
+          report={new ReportEntryBuilder()
+            .withId('r1')
+            .withName('Report 42')
+            .withSections([
+              { section: 'pipelines', savedFilterId: 'f1' },
+              { section: 'change-requests', savedFilterId: 'f2' },
+            ])
+            .build()}
           savedFiltersMap={savedFiltersMap}
           evaluations={{
             'pipelines-f1': { generatedAt: '', signals: [], summary: {} },
@@ -150,7 +168,7 @@ describe('ReportRenderer', () => {
           }}
           errors={{}}
           {...defaultProps}
-        />,
+        />
       );
     }
 
@@ -209,28 +227,29 @@ describe('ReportRenderer', () => {
   describe('dashboard links', () => {
     it('renders a dashboard link for sections with a saved filter', () => {
       const savedFiltersMap = new Map([
-        ['f1', new SavedFilterBuilder()
-          .withId('f1')
-          .withName('CI Filter')
-          .withSection('pipelines')
-          .withFilters({ startDate: '2026-01-01', endDate: '2026-01-31' })
-          .build()],
+        [
+          'f1',
+          new SavedFilterBuilder()
+            .withId('f1')
+            .withName('CI Filter')
+            .withSection('pipelines')
+            .withFilters({ startDate: '2026-01-01', endDate: '2026-01-31' })
+            .build(),
+        ],
       ]);
 
       renderWithProviders(
         <ReportRenderer
-          report={
-            new ReportEntryBuilder()
-              .withId('r1')
-              .withName('Report 42')
-              .withSections([{ section: 'pipelines', savedFilterId: 'f1' }])
-              .build()
-          }
+          report={new ReportEntryBuilder()
+            .withId('r1')
+            .withName('Report 42')
+            .withSections([{ section: 'pipelines', savedFilterId: 'f1' }])
+            .build()}
           savedFiltersMap={savedFiltersMap}
           evaluations={{ 'pipelines-f1': { generatedAt: '', signals: [], summary: {} } }}
           errors={{}}
           {...defaultProps}
-        />,
+        />
       );
 
       const link = screen.getByRole('link', { name: /Open Pipelines in dashboard/ });
@@ -244,18 +263,16 @@ describe('ReportRenderer', () => {
     it('does not render a dashboard link for sections with missing saved filter', () => {
       renderWithProviders(
         <ReportRenderer
-          report={
-            new ReportEntryBuilder()
-              .withId('r1')
-              .withName('Report 42')
-              .withSections([{ section: 'architecture', savedFilterId: 'missing-id' }])
-              .build()
-          }
+          report={new ReportEntryBuilder()
+            .withId('r1')
+            .withName('Report 42')
+            .withSections([{ section: 'architecture', savedFilterId: 'missing-id' }])
+            .build()}
           savedFiltersMap={new Map()}
           evaluations={{}}
           errors={{}}
           {...defaultProps}
-        />,
+        />
       );
 
       expect(screen.queryByRole('link', { name: /Open.*dashboard/ })).not.toBeInTheDocument();
@@ -263,28 +280,29 @@ describe('ReportRenderer', () => {
 
     it('renders dashboard links for each section with a saved filter', () => {
       const savedFiltersMap = new Map([
-        ['f1', new SavedFilterBuilder()
-          .withId('f1')
-          .withName('CI Filter')
-          .withSection('pipelines')
-          .withFilters({ startDate: '2026-01-01', endDate: '2026-01-31' })
-          .build()],
+        [
+          'f1',
+          new SavedFilterBuilder()
+            .withId('f1')
+            .withName('CI Filter')
+            .withSection('pipelines')
+            .withFilters({ startDate: '2026-01-01', endDate: '2026-01-31' })
+            .build(),
+        ],
       ]);
 
       renderWithProviders(
         <ReportRenderer
-          report={
-            new ReportEntryBuilder()
-              .withId('r1')
-              .withName('Report 42')
-              .withSections([{ section: 'pipelines', savedFilterId: 'f1' }])
-              .build()
-          }
+          report={new ReportEntryBuilder()
+            .withId('r1')
+            .withName('Report 42')
+            .withSections([{ section: 'pipelines', savedFilterId: 'f1' }])
+            .build()}
           savedFiltersMap={savedFiltersMap}
           evaluations={{ 'pipelines-f1': { generatedAt: '', signals: [], summary: {} } }}
           errors={{}}
           {...defaultProps}
-        />,
+        />
       );
 
       expect(screen.getByTestId('pipeline-eval')).toBeVisible();
@@ -292,27 +310,28 @@ describe('ReportRenderer', () => {
 
     it('dashboard link opens in a new tab', () => {
       const savedFiltersMap = new Map([
-        ['f1', new SavedFilterBuilder()
-          .withId('f1')
-          .withName('Sonar Filter')
-          .withSection('sonarqube')
-          .build()],
+        [
+          'f1',
+          new SavedFilterBuilder()
+            .withId('f1')
+            .withName('Sonar Filter')
+            .withSection('sonarqube')
+            .build(),
+        ],
       ]);
 
       renderWithProviders(
         <ReportRenderer
-          report={
-            new ReportEntryBuilder()
-              .withId('r1')
-              .withName('Report 42')
-              .withSections([{ section: 'sonarqube', savedFilterId: 'f1' }])
-              .build()
-          }
+          report={new ReportEntryBuilder()
+            .withId('r1')
+            .withName('Report 42')
+            .withSections([{ section: 'sonarqube', savedFilterId: 'f1' }])
+            .build()}
           savedFiltersMap={savedFiltersMap}
           evaluations={{ 'sonarqube-f1': { generatedAt: '', signals: [], summary: {} } }}
           errors={{}}
           {...defaultProps}
-        />,
+        />
       );
 
       const link = screen.getByRole('link', { name: /Open SonarQube in dashboard/ });
@@ -322,30 +341,31 @@ describe('ReportRenderer', () => {
 
     it('uses effective dates instead of saved filter dates in the link', () => {
       const savedFiltersMap = new Map([
-        ['f1', new SavedFilterBuilder()
-          .withId('f1')
-          .withName('CI Filter')
-          .withSection('pipelines')
-          .withFilters({ startDate: '2026-01-01', endDate: '2026-01-31' })
-          .build()],
+        [
+          'f1',
+          new SavedFilterBuilder()
+            .withId('f1')
+            .withName('CI Filter')
+            .withSection('pipelines')
+            .withFilters({ startDate: '2026-01-01', endDate: '2026-01-31' })
+            .build(),
+        ],
       ]);
 
       renderWithProviders(
         <ReportRenderer
-          report={
-            new ReportEntryBuilder()
-              .withId('r1')
-              .withName('Report 42')
-              .withSections([{ section: 'pipelines', savedFilterId: 'f1' }])
-              .build()
-          }
+          report={new ReportEntryBuilder()
+            .withId('r1')
+            .withName('Report 42')
+            .withSections([{ section: 'pipelines', savedFilterId: 'f1' }])
+            .build()}
           savedFiltersMap={savedFiltersMap}
           evaluations={{ 'pipelines-f1': { generatedAt: '', signals: [], summary: {} } }}
           errors={{}}
           {...defaultProps}
           effectiveStartDate="2026-03-15"
           effectiveEndDate="2026-04-15"
-        />,
+        />
       );
 
       const link = screen.getByRole('link', { name: /Open Pipelines in dashboard/ });

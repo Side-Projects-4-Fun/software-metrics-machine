@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { TestFailureRateDetector } from '../test-failure-rate-detector';
+import type { ConfigurableTestTarget } from '../../../../infrastructure/configuration';
 import {
   PipelineJobBuilder,
   PipelineRunBuilder,
   PipelineStepBuilder,
 } from '../../../../test/domain/domain-builders';
 
-const TARGET = { pipeline: '.github/workflows/ci.yml', job: 'test' };
+const TARGET: ConfigurableTestTarget = { pipeline: '.github/workflows/ci.yml', job: 'test' };
 
 describe('TestFailureRateDetector', () => {
   it('reports the failure rate for a failing step', () => {
@@ -215,7 +216,7 @@ describe('TestFailureRateDetector', () => {
 
   it('labels the target with the configured kind in evidence', () => {
     const detector = new TestFailureRateDetector();
-    const target = { ...TARGET, kind: 'integration' as const };
+    const target: ConfigurableTestTarget = { ...TARGET, kind: 'integration' };
     const runOne = new PipelineRunBuilder()
       .withId('run-1')
       .withNumber(1)

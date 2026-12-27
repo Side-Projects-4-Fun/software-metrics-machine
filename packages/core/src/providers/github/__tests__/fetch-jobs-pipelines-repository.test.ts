@@ -8,11 +8,11 @@ import type { WorkflowJobJsonResponse, WorkflowJsonResponse } from '../github-re
 import { PipelinesJobFetchRepository } from '../pipelines-job-fetch-repository';
 import type { GithubWorkflowJobClient } from '../workflow-types';
 import { MockLoggerBuilder } from '../../../test/infrastructure/mock-logger-builder';
+import { TestConfigurationBuilder } from '../../../test/domain/configuration-builder';
+import type { PipelineFiltersRepository } from '../../../domain/pipelines/repositories/pipeline-filters-repository';
 
 describe('Fetch jobs pipeline repository', () => {
-  const configuration = {
-    getPathFromGitProvider: () => '/tmp',
-  } as any;
+  const configuration = new TestConfigurationBuilder().withGetPathFromGitProvider('/tmp').build();
 
   const pipelineRunRepository = new InMemoryRepository<WorkflowJsonResponse>();
   const pipelineJobsRepository = new InMemoryRepository<WorkflowJobJsonResponse>();
@@ -25,14 +25,14 @@ describe('Fetch jobs pipeline repository', () => {
 
   const createRepository = async (
     githubWorkflowClient: GithubWorkflowJobClient,
-    pipelineFiltersRepository?: { refreshOptions: ReturnType<typeof vi.fn> }
+    pipelineFiltersRepository?: PipelineFiltersRepository
   ): Promise<{ repository: PipelinesJobFetchRepository }> => {
     const repository = new PipelinesJobFetchRepository(
       configuration,
       githubWorkflowClient,
       pipelineRunRepository,
       pipelineJobsRepository,
-      pipelineFiltersRepository as never,
+      pipelineFiltersRepository,
       logger
     );
 
@@ -150,8 +150,12 @@ describe('Fetch jobs pipeline repository', () => {
     const githubWorkflowClient: GithubWorkflowJobClient = {
       fetchJobsPage,
     };
+    const pipelineFiltersRepository: PipelineFiltersRepository = {
+      loadOptions: vi.fn(),
+      refreshOptions,
+    };
 
-    const { repository } = await createRepository(githubWorkflowClient, { refreshOptions });
+    const { repository } = await createRepository(githubWorkflowClient, pipelineFiltersRepository);
 
     await repository.fetchJobs({ forceRefresh: true });
 
@@ -317,19 +321,17 @@ describe('Fetch jobs pipeline repository', () => {
 
   it('should ignore workflows with empty created_at', async () => {
     const existingRuns = [
-      {
-        ...new PipelineGitHubRunBuilder()
-          .id('invalid-run')
-          .number('1')
-          .name('CI')
-          .status('completed')
-          .createdAt('')
-          .updatedAt('2026-05-05T00:05:00Z')
-          .startedAt('2026-05-05T01:00:00Z')
-          .branch('main')
-          .path('.github/workflows/ci.yml')
-          .build(),
-      } as any,
+      new PipelineGitHubRunBuilder()
+        .id('invalid-run')
+        .number('1')
+        .name('CI')
+        .status('completed')
+        .createdAt('')
+        .updatedAt('2026-05-05T00:05:00Z')
+        .startedAt('2026-05-05T01:00:00Z')
+        .branch('main')
+        .path('.github/workflows/ci.yml')
+        .build(),
       new PipelineGitHubRunBuilder()
         .id('valid-run')
         .number('2')

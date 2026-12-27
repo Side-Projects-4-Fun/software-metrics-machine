@@ -2,6 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { createDefaultEngineeringHealthRegistry, EngineeringHealthRegistry } from '../registry';
 import type { EngineeringHealthDependencies } from '../dependencies';
 import type { Metric } from '../metric';
+import type {
+  EngineeringHealthMetricComparison,
+  EngineeringHealthMetricRecommendation,
+  EngineeringHealthMetricTarget,
+  EngineeringHealthMetricValue,
+} from '../types';
 
 describe('engineering health registry', () => {
   it('registers and retrieves a metric', () => {
@@ -9,9 +15,13 @@ describe('engineering health registry', () => {
     const metric: Metric = {
       id: 'coverage',
       category: 'quality',
-      calculate: async () => ({ value: 80, unit: '%', direction: 'higher_is_better' as const }),
-      compare: () => ({
-        trend: 'stable' as const,
+      calculate: async (): Promise<EngineeringHealthMetricValue> => ({
+        value: 80,
+        unit: '%',
+        direction: 'higher_is_better',
+      }),
+      compare: (): EngineeringHealthMetricComparison => ({
+        trend: 'stable',
         delta: 0,
         deltaPercentage: 0,
         current: 80,
@@ -19,9 +29,13 @@ describe('engineering health registry', () => {
         summary: 'stable',
       }),
       summarize: () => ({ title: 'coverage', valueLabel: '80%', notes: [] }),
-      target: () => ({ operator: 'gte' as const, value: 80, description: 'Coverage target' }),
-      recommendation: () => ({
-        level: 'good' as const,
+      target: (): EngineeringHealthMetricTarget => ({
+        operator: 'gte',
+        value: 80,
+        description: 'Coverage target',
+      }),
+      recommendation: (): EngineeringHealthMetricRecommendation => ({
+        level: 'good',
         summary: 'good',
         actions: ['keep it'],
       }),

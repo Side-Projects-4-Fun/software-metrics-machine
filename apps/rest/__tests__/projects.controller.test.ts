@@ -1,12 +1,17 @@
 import { describe, expect, it, vi } from 'vitest';
+import { FileConfigurationRepository, type SmmProjectConfig } from '@smmachine/core';
+import { Logger } from '@smmachine/utils';
 import { ProjectsController } from '../src/controllers/projects.controller';
 
 describe('ProjectsController', () => {
-  function createController(projects: Array<{ github_repository?: string }>) {
-    const configRepo = {
-      getAllProjects: vi.fn().mockReturnValue(projects),
-    };
-    const controller = new ProjectsController(configRepo as never);
+  function createController(projects: SmmProjectConfig[]) {
+    const configRepo = new FileConfigurationRepository(
+      { SMM_STORE_DATA_AT: 'tmp/projects-controller-test' },
+      undefined,
+      new Logger('test')
+    );
+    vi.spyOn(configRepo, 'getAllProjects').mockReturnValue(projects);
+    const controller = new ProjectsController(configRepo);
 
     return { controller, configRepo };
   }

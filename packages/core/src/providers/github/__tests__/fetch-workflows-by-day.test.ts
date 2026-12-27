@@ -5,11 +5,10 @@ import type { GithubWorkflowClient } from '../../..';
 import type { WorkflowJsonResponse } from '../github-response-types';
 import { PipelinesFetchRepository } from '../pipelines-fetch-repository';
 import { MockLoggerBuilder } from '../../../test/infrastructure/mock-logger-builder';
+import { TestConfigurationBuilder } from '../../../test/domain/configuration-builder';
 
 describe('PipelinesFetchRepository - Fetch workflows by day', () => {
-  const configuration = {
-    getPathFromGitProvider: () => '/tmp',
-  } as any;
+  const configuration = new TestConfigurationBuilder().withGetPathFromGitProvider('/tmp').build();
 
   const pipelineRunRepository = new InMemoryRepository<WorkflowJsonResponse>();
   const logger = new MockLoggerBuilder().build();

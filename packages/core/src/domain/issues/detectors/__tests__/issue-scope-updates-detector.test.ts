@@ -76,7 +76,7 @@ describe('IssueScopeUpdatesDetector', () => {
     });
   });
 
-  it('counts issues without updatedAt as unknown status', () => {
+  it('counts issues without updatedAt as an unknown status', () => {
     const detector = new IssueScopeUpdatesDetector();
     const issue = new IssueBuilder()
       .withCreatedAt('2026-01-01T00:00:00.000Z')
@@ -94,7 +94,7 @@ describe('IssueScopeUpdatesDetector', () => {
     });
   });
 
-  it('counts issues with invalid timestamps as unknown status', () => {
+  it('counts issues with invalid timestamps as an unknown status', () => {
     const detector = new IssueScopeUpdatesDetector();
     const invalidCreated = new IssueBuilder()
       .withId('1')

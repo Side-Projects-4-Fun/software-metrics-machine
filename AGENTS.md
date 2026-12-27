@@ -167,6 +167,8 @@ The root `tsup.config.ts` bundles the published launcher: `dist/index.cjs` (CLI)
 - Write test-first tests or add tests solely to lock documentation prose, citation metadata, links, static catalog copy, generated content, or other content-only data — test behavior, not content snapshots
 - Disable or weaken ESLint rules (`eslint-disable`, config changes) — fix the underlying issue instead
 - Use `unknown` as a return type when the real type is knowable; use `as unknown`/`as never` casts to bypass TypeScript
+- Use `as never`, `as any`, or chained casts such as `as unknown as Foo` in tests or source to silence type errors — implement the real interface, provide a typed test double, or use/extend a builder instead
+- Use `as const` in tests or source unless the user explicitly asks for it — annotate the value with the real type (for example `Awaited<ReturnType<Service['method']>>`) or use/extend a builder instead
 - Use loops, conditionals, filters, or maps inside test bodies — tests must be explicit and self-contained
 - Write integration tests that call real external services, require network access, or are gated behind `RUN_*_INTEGRATION_TESTS` / credential environment variables — mock the provider with MSW instead
 - Leave lint warnings or errors unresolved — `pnpm lint` must be zero errors and zero warnings

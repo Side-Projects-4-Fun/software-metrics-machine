@@ -9,16 +9,17 @@ import type { GithubWorkflowClient } from '../../..';
 import type { WorkflowJsonResponse } from '../github-response-types';
 import { PipelinesFetchRepository } from '../pipelines-fetch-repository';
 import { MockLoggerBuilder } from '../../../test/infrastructure/mock-logger-builder';
+import { TestConfigurationBuilder } from '../../../test/domain/configuration-builder';
 
 describe('PipelinesFetchRepository - pagination error handling and resume', () => {
   let tempDir: string;
-  let configuration: { getPathFromGitProvider: () => string };
+  let configuration: ReturnType<TestConfigurationBuilder['build']>;
   let pipelineRunRepository: InMemoryRepository<WorkflowJsonResponse>;
   const logger = new MockLoggerBuilder().build();
 
   beforeEach((): void => {
     tempDir = mkdtempSync(join(tmpdir(), 'smm-pipelines-resume-'));
-    configuration = { getPathFromGitProvider: (): string => tempDir };
+    configuration = new TestConfigurationBuilder().withGetPathFromGitProvider(tempDir).build();
     pipelineRunRepository = new InMemoryRepository<WorkflowJsonResponse>();
   });
 
@@ -28,7 +29,7 @@ describe('PipelinesFetchRepository - pagination error handling and resume', () =
 
   const createRepository = (githubWorkflowClient: GithubWorkflowClient): PipelinesFetchRepository =>
     new PipelinesFetchRepository(
-      configuration as never,
+      configuration,
       githubWorkflowClient,
       pipelineRunRepository,
       undefined,
@@ -151,13 +152,13 @@ describe('PipelinesFetchRepository - pagination error handling and resume', () =
 
 describe('PipelinesFetchRepository - resume from existing partial progress', () => {
   let tempDir: string;
-  let configuration: { getPathFromGitProvider: () => string };
+  let configuration: ReturnType<TestConfigurationBuilder['build']>;
   let pipelineRunRepository: InMemoryRepository<WorkflowJsonResponse>;
   const logger = new MockLoggerBuilder().build();
 
   beforeEach(() => {
     tempDir = mkdtempSync(join(tmpdir(), 'smm-pipelines-resume-progress-'));
-    configuration = { getPathFromGitProvider: (): string => tempDir };
+    configuration = new TestConfigurationBuilder().withGetPathFromGitProvider(tempDir).build();
     pipelineRunRepository = new InMemoryRepository<WorkflowJsonResponse>();
   });
 
@@ -167,7 +168,7 @@ describe('PipelinesFetchRepository - resume from existing partial progress', () 
 
   const createRepository = (githubWorkflowClient: GithubWorkflowClient): PipelinesFetchRepository =>
     new PipelinesFetchRepository(
-      configuration as never,
+      configuration,
       githubWorkflowClient,
       pipelineRunRepository,
       undefined,
@@ -243,13 +244,13 @@ describe('PipelinesFetchRepository - resume from existing partial progress', () 
 
 describe('PipelinesFetchRepository - empty and missing runs branches', () => {
   let tempDir: string;
-  let configuration: { getPathFromGitProvider: () => string };
+  let configuration: ReturnType<TestConfigurationBuilder['build']>;
   let pipelineRunRepository: InMemoryRepository<WorkflowJsonResponse>;
   const logger = new MockLoggerBuilder().build();
 
   beforeEach(() => {
     tempDir = mkdtempSync(join(tmpdir(), 'smm-pipelines-empty-runs-'));
-    configuration = { getPathFromGitProvider: (): string => tempDir };
+    configuration = new TestConfigurationBuilder().withGetPathFromGitProvider(tempDir).build();
     pipelineRunRepository = new InMemoryRepository<WorkflowJsonResponse>();
   });
 
@@ -259,7 +260,7 @@ describe('PipelinesFetchRepository - empty and missing runs branches', () => {
 
   const createRepository = (githubWorkflowClient: GithubWorkflowClient): PipelinesFetchRepository =>
     new PipelinesFetchRepository(
-      configuration as never,
+      configuration,
       githubWorkflowClient,
       pipelineRunRepository,
       undefined,
@@ -306,13 +307,13 @@ describe('PipelinesFetchRepository - empty and missing runs branches', () => {
 
 describe('PipelinesFetchRepository - readJson malformed content', () => {
   let tempDir: string;
-  let configuration: { getPathFromGitProvider: () => string };
+  let configuration: ReturnType<TestConfigurationBuilder['build']>;
   let pipelineRunRepository: InMemoryRepository<WorkflowJsonResponse>;
   const logger = new MockLoggerBuilder().build();
 
   beforeEach(() => {
     tempDir = mkdtempSync(join(tmpdir(), 'smm-pipelines-malformed-'));
-    configuration = { getPathFromGitProvider: (): string => tempDir };
+    configuration = new TestConfigurationBuilder().withGetPathFromGitProvider(tempDir).build();
     pipelineRunRepository = new InMemoryRepository<WorkflowJsonResponse>();
   });
 
@@ -328,7 +329,7 @@ describe('PipelinesFetchRepository - readJson malformed content', () => {
       fetchWorkflowRunsPage: vi.fn(),
     };
     const repository = new PipelinesFetchRepository(
-      configuration as never,
+      configuration,
       githubWorkflowClient,
       pipelineRunRepository,
       undefined,
@@ -349,7 +350,7 @@ describe('PipelinesFetchRepository - readJson malformed content', () => {
       fetchWorkflowRunsPage: vi.fn(),
     };
     const repository = new PipelinesFetchRepository(
-      configuration as never,
+      configuration,
       githubWorkflowClient,
       pipelineRunRepository,
       undefined,

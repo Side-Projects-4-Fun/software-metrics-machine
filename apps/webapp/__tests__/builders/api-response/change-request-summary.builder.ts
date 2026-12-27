@@ -16,7 +16,14 @@ export class ChangeRequestSummaryBuilder {
 
   withTotal(total: number): this { this.data.total = total; return this; }
   withMerged(merged: number): this { this.data.merged = merged; return this; }
+  withClosed(closed: number): this { this.data.closed = closed; return this; }
   withOpen(open: number): this { this.data.open = open; return this; }
+  withFirstChangeRequest(value: ChangeRequestSummaryResponse['first_change_request']): this {
+    this.data.first_change_request = value; return this;
+  }
+  withLastChangeRequest(value: ChangeRequestSummaryResponse['last_change_request']): this {
+    this.data.last_change_request = value; return this;
+  }
   withLabels(labels: Array<{ label: string; change_requests: number }>): this {
     this.data.labels = labels; return this;
   }

@@ -11,6 +11,7 @@ import {
   EnvironmentConfiguration,
   CodemaatFactory,
 } from '../../../..';
+import { TestConfigurationBuilder } from '../../../../test/domain/configuration-builder';
 import { MockLoggerBuilder } from '../../../../test/infrastructure/mock-logger-builder';
 
 describe('CodeMaatMetricsRepository', () => {
@@ -20,7 +21,7 @@ describe('CodeMaatMetricsRepository', () => {
   beforeEach(() => {
     dataDir = mkdtempSync(path.join(tmpdir(), 'smm-codemaat-regression-'));
     repository = new CodeMaatMetricsCsvRepository(
-      { getCodeMaatPath: () => dataDir } as unknown as EnvironmentConfiguration,
+      new TestConfigurationBuilder().withExtra('getCodeMaatPath', () => dataDir).build(),
       new MockLoggerBuilder().build()
     );
   });

@@ -1,9 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ChangeRequestsController } from '../src/controllers/change-requests.controller';
-import type {
+import {
+  ChangeRequestFiltersRepository,
   DefaultChangeRequestsService,
-  ChangeRequestDescriptionQuality,
+  type ChangeRequestDescriptionQuality,
 } from '@smmachine/core';
+import { TimeZoneProvider } from '@smmachine/core/infrastructure/timezone-provider';
+import { Logger } from '@smmachine/utils';
+import { ChangeRequestsController } from '../src/controllers/change-requests.controller';
+import { createEmptyRepository } from './helpers/empty-repository';
 
 const descriptionQualityFixture: ChangeRequestDescriptionQuality = {
   totalChangeRequests: 2,
@@ -21,23 +25,41 @@ const descriptionQualityFixture: ChangeRequestDescriptionQuality = {
 
 const createMockChangeRequestsService = (
   methods: Partial<DefaultChangeRequestsService> = {}
-): DefaultChangeRequestsService =>
-  ({
-    getSummary: vi.fn(),
-    getThroughTime: vi.fn(),
-    getByAuthor: vi.fn(),
-    getReviewTime: vi.fn(),
-    getOpenTimeBy: vi.fn(),
-    getMetrics: vi.fn(),
-    getCommentsByAuthor: vi.fn(),
-    getFirstCommentTime: vi.fn(),
-    getDescriptionQuality: vi.fn(),
-    ...methods,
-  }) as DefaultChangeRequestsService;
+): DefaultChangeRequestsService => {
+  const service = new DefaultChangeRequestsService(
+    { loadChangeRequestsWithFilters: vi.fn().mockResolvedValue([]) },
+    new TimeZoneProvider('UTC'),
+    new Logger('test')
+  );
+  service.getSummary = vi.fn();
+  service.getThroughTime = vi.fn();
+  service.getByAuthor = vi.fn();
+  service.getReviewTime = vi.fn();
+  service.getOpenTimeBy = vi.fn();
+  service.getMetrics = vi.fn();
+  service.getCommentsByAuthor = vi.fn();
+  service.getFirstCommentTime = vi.fn();
+  service.getDescriptionQuality = vi.fn();
+  service.getMetricsByMonth = vi.fn();
+  service.getMetricsByWeek = vi.fn();
+  service.getLabelSummaries = vi.fn();
+  Object.assign(service, methods);
+  return service;
+};
 
-const createMockChangeRequestFiltersRepository = () => ({
-  loadOptions: vi.fn().mockResolvedValue({ authors: [], labels: [] }),
-});
+const createMockChangeRequestFiltersRepository = (): ChangeRequestFiltersRepository => {
+  const repository = new ChangeRequestFiltersRepository(
+    createEmptyRepository(),
+    createEmptyRepository(),
+    createEmptyRepository()
+  );
+  repository.loadOptions = vi.fn().mockResolvedValue({
+    authors: [],
+    labels: [],
+    commenters: [],
+  });
+  return repository;
+};
 
 const createController = (changeRequestsService?: Partial<DefaultChangeRequestsService>) => {
   const mockChangeRequestsService = createMockChangeRequestsService(changeRequestsService);
@@ -46,7 +68,7 @@ const createController = (changeRequestsService?: Partial<DefaultChangeRequestsS
   return {
     controller: new ChangeRequestsController(
       mockChangeRequestsService,
-      changeRequestFiltersRepository as any
+      changeRequestFiltersRepository
     ),
     mockChangeRequestsService,
     changeRequestFiltersRepository,
@@ -347,7 +369,7 @@ describe('ChangeRequestsController', () => {
 
       expect(changeRequestFiltersRepository.loadOptions).toHaveBeenCalled();
 
-      expect(response).toEqual({ authors: [], labels: [] });
+      expect(response).toEqual({ authors: [], labels: [], commenters: [] });
     });
   });
 

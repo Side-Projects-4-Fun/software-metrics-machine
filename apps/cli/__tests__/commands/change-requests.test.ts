@@ -11,22 +11,53 @@ import {
   DefaultChangeRequestsService,
   ChangeRequestFactory,
 } from '@smmachine/core';
-import type { ChangeRequestFilters, ChangeRequestSummaryResponse } from '@smmachine/core';
+import type {
+  ChangeRequestDetails,
+  ChangeRequestFilters,
+  ChangeRequestSummaryResponse,
+} from '@smmachine/core';
+
+function createChangeRequestDetails(
+  overrides: Partial<ChangeRequestDetails> = {}
+): ChangeRequestDetails {
+  return {
+    id: 1,
+    number: 1,
+    title: 'Change request',
+    createdAt: '2026-01-01T00:00:00Z',
+    updatedAt: '2026-01-01T00:00:00Z',
+    author: { login: 'alice', id: 1 },
+    labels: [],
+    state: 'open',
+    url: 'https://github.com/acme/widgets/pull/1',
+    totalComments: 0,
+    comments: [],
+    ...overrides,
+  };
+}
 
 describe('cli: Change Request Commands', () => {
   let program: Command;
   let consoleSpy: ReturnType<typeof vi.spyOn>;
   let exitSpy: ReturnType<typeof vi.spyOn>;
 
-  let fetchPRsMock: ReturnType<typeof vi.fn>;
-  let fetchPRCommentsMock: ReturnType<typeof vi.fn>;
-  let loadChangeRequestsWithFiltersMock: ReturnType<typeof vi.fn>;
-  let getSummaryMock: ReturnType<typeof vi.fn>;
-  let getMetricsMock: ReturnType<typeof vi.fn>;
-  let getMetricsByMonthMock: ReturnType<typeof vi.fn>;
-  let getMetricsByWeekMock: ReturnType<typeof vi.fn>;
-  let getThroughTimeMock: ReturnType<typeof vi.fn>;
-  let getByAuthorMock: ReturnType<typeof vi.fn>;
+  let fetchPRsMock: ReturnType<typeof vi.fn<GitHubPullRequestsFetchRepository['fetchPRs']>>;
+  let fetchPRCommentsMock: ReturnType<
+    typeof vi.fn<GitHubPullRequestsFetchRepository['fetchPRComments']>
+  >;
+  let loadChangeRequestsWithFiltersMock: ReturnType<
+    typeof vi.fn<ReturnType<typeof ChangeRequestFactory.create>['loadChangeRequestsWithFilters']>
+  >;
+  let getSummaryMock: ReturnType<typeof vi.fn<DefaultChangeRequestsService['getSummary']>>;
+  let getMetricsMock: ReturnType<typeof vi.fn<DefaultChangeRequestsService['getMetrics']>>;
+  let getMetricsByMonthMock: ReturnType<
+    typeof vi.fn<DefaultChangeRequestsService['getMetricsByMonth']>
+  >;
+  let getMetricsByWeekMock: ReturnType<
+    typeof vi.fn<DefaultChangeRequestsService['getMetricsByWeek']>
+  >;
+  let getThroughTimeMock: ReturnType<typeof vi.fn<DefaultChangeRequestsService['getThroughTime']>>;
+  let getByAuthorMock: ReturnType<typeof vi.fn<DefaultChangeRequestsService['getByAuthor']>>;
 
   const summaryResponse: ChangeRequestSummaryResponse = {
     result: {
@@ -97,39 +128,71 @@ describe('cli: Change Request Commands', () => {
     vi.stubEnv('OWNER_REPO_GITHUB_TOKEN', 'fake-token');
     vi.stubEnv('OWNER_REPO_GIT_REPOSITORY_PATH', '/tmp/repo');
 
-    fetchPRsMock = vi.fn().mockResolvedValue([]);
-    fetchPRCommentsMock = vi.fn().mockResolvedValue([]);
-    loadChangeRequestsWithFiltersMock = vi.fn().mockResolvedValue([]);
-    getSummaryMock = vi.fn().mockResolvedValue(summaryResponse);
-    getMetricsMock = vi.fn().mockResolvedValue({ comments: 1.5, method: 'average' });
-    getMetricsByMonthMock = vi.fn().mockResolvedValue([
-      {
-        period: '2026-01',
-        count: 5,
-        comments: 1.5,
-        openDays: 2.5,
-        method: 'average',
-      },
-    ]);
-    getMetricsByWeekMock = vi.fn().mockResolvedValue([
-      {
-        period: '2026-W01',
-        count: 3,
-        comments: 2,
-        openDays: 1.5,
-        method: 'average',
-      },
-    ]);
-    getThroughTimeMock = vi.fn().mockResolvedValue([
+    fetchPRsMock = vi.fn<GitHubPullRequestsFetchRepository['fetchPRs']>().mockResolvedValue([]);
+    fetchPRCommentsMock = vi
+      .fn<GitHubPullRequestsFetchRepository['fetchPRComments']>()
+      .mockResolvedValue([]);
+    loadChangeRequestsWithFiltersMock = vi
+      .fn<ReturnType<typeof ChangeRequestFactory.create>['loadChangeRequestsWithFilters']>()
+      .mockResolvedValue([]);
+    getSummaryMock = vi
+      .fn<DefaultChangeRequestsService['getSummary']>()
+      .mockResolvedValue(summaryResponse);
+    getMetricsMock = vi.fn<DefaultChangeRequestsService['getMetrics']>().mockResolvedValue({
+      openDays: 2.5,
+      totalChangeRequests: 5,
+      mergedChangeRequests: 3,
+      closedChangeRequests: 1,
+      openChangeRequests: 1,
+      comments: 1.5,
+      most_commented_change_requests: [],
+      leadTime: 2.5,
+      method: 'average',
+      commentSummary: [],
+      labelSummary: [],
+    });
+    getMetricsByMonthMock = vi
+      .fn<DefaultChangeRequestsService['getMetricsByMonth']>()
+      .mockResolvedValue([
+        {
+          period: '2026-01',
+          count: 5,
+          merged: 3,
+          closed: 1,
+          open: 1,
+          comments: 1.5,
+          openDays: 2.5,
+          leadTime: 2.5,
+          method: 'average',
+        },
+      ]);
+    getMetricsByWeekMock = vi
+      .fn<DefaultChangeRequestsService['getMetricsByWeek']>()
+      .mockResolvedValue([
+        {
+          period: '2026-W01',
+          count: 3,
+          merged: 2,
+          closed: 1,
+          open: 0,
+          comments: 2,
+          openDays: 1.5,
+          leadTime: 2,
+          method: 'average',
+        },
+      ]);
+    getThroughTimeMock = vi.fn<DefaultChangeRequestsService['getThroughTime']>().mockResolvedValue([
       { date: '2026-01', kind: 'Opened', count: 5 },
       { date: '2026-01', kind: 'Closed', count: 4 },
     ]);
-    getByAuthorMock = vi.fn().mockResolvedValue([{ author: 'alice', count: 5 }]);
+    getByAuthorMock = vi
+      .fn<DefaultChangeRequestsService['getByAuthor']>()
+      .mockResolvedValue([{ author: 'alice', count: 5 }]);
 
     // Read-side factory: return a stubbed repository so no SQLite access happens.
     vi.spyOn(ChangeRequestFactory, 'create').mockReturnValue({
       loadChangeRequestsWithFilters: loadChangeRequestsWithFiltersMock,
-    } as never);
+    });
 
     // Fetch-side repository: stub prototype methods so the real fetch never runs.
     vi.spyOn(GitHubPullRequestsFetchRepository.prototype, 'fetchPRs').mockImplementation(
@@ -160,7 +223,7 @@ describe('cli: Change Request Commands', () => {
     );
 
     consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
-    exitSpy = vi.spyOn(process, 'exit').mockImplementation((code?: number) => {
+    exitSpy = vi.spyOn(process, 'exit').mockImplementation((code?: string | number | null) => {
       throw new Error(`process.exit(${code ?? 0})`);
     });
 
@@ -261,9 +324,9 @@ describe('cli: Change Request Commands', () => {
 
     it('loads change requests and calls fetchPRComments for each change request number', async () => {
       loadChangeRequestsWithFiltersMock.mockResolvedValueOnce([
-        { number: 1 },
-        { number: 2 },
-        { number: 3 },
+        createChangeRequestDetails({ number: 1 }),
+        createChangeRequestDetails({ number: 2 }),
+        createChangeRequestDetails({ number: 3 }),
       ]);
 
       await program.parseAsync(
@@ -324,7 +387,9 @@ describe('cli: Change Request Commands', () => {
     });
 
     it('defaults force and update to undefined when not provided', async () => {
-      loadChangeRequestsWithFiltersMock.mockResolvedValueOnce([{ number: 42 }]);
+      loadChangeRequestsWithFiltersMock.mockResolvedValueOnce([
+        createChangeRequestDetails({ number: 42 }),
+      ]);
 
       await program.parseAsync([...projectArgs, 'change-requests', 'fetch-comments'], {
         from: 'user',
@@ -632,13 +697,14 @@ describe('cli: Change Request Commands', () => {
 
     function seedCommentedChangeRequest(): void {
       loadChangeRequestsWithFiltersMock.mockResolvedValueOnce([
-        {
+        createChangeRequestDetails({
           id: 101,
           number: 7,
           title: 'Add checkout flow',
           url: 'https://github.com/acme/widgets/pull/7',
+          totalComments: comments.length,
           comments,
-        },
+        }),
       ]);
     }
 

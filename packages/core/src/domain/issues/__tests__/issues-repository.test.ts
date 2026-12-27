@@ -4,6 +4,7 @@ import * as path from 'path';
 import { describe, expect, it, vi } from 'vitest';
 import { CachedIssuesRepository } from '../../../domain/issues/issues-repository';
 import { MockLoggerBuilder } from '../../../test/infrastructure/mock-logger-builder';
+import { TestConfigurationBuilder } from '../../../test/domain/configuration-builder';
 import { TimeZoneProvider } from '../../../infrastructure/timezone-provider';
 import type { Issue, IssueComment } from '../../../domain-types';
 import type { IssuesClient } from '../../../providers';
@@ -41,9 +42,7 @@ function createIssuesClient(overrides: Partial<IssuesClient> = {}): IssuesClient
 }
 
 function createSqliteConfig(baseDir: string): EnvironmentConfiguration {
-  return {
-    getBaseDirectory: () => baseDir,
-  } as never as EnvironmentConfiguration;
+  return new TestConfigurationBuilder().withBaseDirectory(baseDir).build();
 }
 
 async function seedIssues(baseDir: string, issues: Issue[]): Promise<void> {

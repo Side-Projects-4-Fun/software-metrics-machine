@@ -1,16 +1,17 @@
 import { describe, expect, it, vi } from 'vitest';
-import { DeploymentFrequencyService } from '@smmachine/core';
+import { DeploymentFrequencyService, type PipelinesRepository } from '@smmachine/core';
 import { TimeZoneProvider } from '@smmachine/core/infrastructure/timezone-provider';
 import { Logger } from '@smmachine/utils';
 import { DoraController } from '../src/controllers/dora.controller';
 
 describe('DoraController', () => {
   function createController(runs: unknown[]) {
-    const pipelinesRepo = {
+    const pipelinesRepo: PipelinesRepository = {
       loadPipelines: vi.fn().mockResolvedValue(runs),
+      loadPipelineJobs: vi.fn().mockResolvedValue([]),
     };
     const deploymentService = new DeploymentFrequencyService(
-      pipelinesRepo as never,
+      pipelinesRepo,
       [],
       new Logger('test'),
       new TimeZoneProvider('UTC')

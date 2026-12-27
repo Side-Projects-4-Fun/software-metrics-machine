@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Command } from 'commander';
+import type { ChildProcess } from 'child_process';
+import type * as Fs from 'fs';
+import { EventEmitter } from 'events';
 import { commands } from '../../src';
 
 const mocks = vi.hoisted(() => ({
@@ -12,26 +15,41 @@ vi.mock('child_process', () => ({
 }));
 
 vi.mock('fs', async (importActual) => {
-  const actual = await importActual();
+  const actual = await importActual<typeof Fs>();
   return {
     ...actual,
     existsSync: mocks.existsSync,
   };
 });
 
+class FakeChildProcess extends EventEmitter implements ChildProcess {
+  stdin: ChildProcess['stdin'] = null;
+  stdout: ChildProcess['stdout'] = null;
+  stderr: ChildProcess['stderr'] = null;
+  readonly stdio: ChildProcess['stdio'] = [null, null, null, null, null];
+  readonly killed = false;
+  readonly pid = 12345;
+  readonly connected = false;
+  readonly exitCode = null;
+  readonly signalCode = null;
+  readonly spawnargs: string[] = [];
+  readonly spawnfile = '';
+  kill = vi.fn<(signal?: NodeJS.Signals | number) => boolean>().mockReturnValue(true);
+  send = vi.fn();
+  disconnect(): void {}
+  unref(): void {}
+  ref(): void {}
+  [Symbol.dispose](): void {}
+}
+
 describe('cli: Dashboard Commands', () => {
   let program: Command;
   let consoleSpy: ReturnType<typeof vi.spyOn>;
   let exitSpy: ReturnType<typeof vi.spyOn>;
-  let originalSigintListeners: NodeJS.SignalsListener[];
-  let originalSigtermListeners: NodeJS.SignalsListener[];
+  let originalSigintListeners: ReturnType<typeof process.listeners<'SIGINT'>>;
+  let originalSigtermListeners: ReturnType<typeof process.listeners<'SIGTERM'>>;
 
-  const fakeChildProcess = () => ({
-    on: vi.fn(),
-    kill: vi.fn(),
-    killed: false,
-    pid: 12345,
-  });
+  const fakeChildProcess = (): ChildProcess => new FakeChildProcess();
 
   const getOutput = () =>
     consoleSpy.mock.calls
@@ -46,10 +64,10 @@ describe('cli: Dashboard Commands', () => {
     vi.stubEnv('OWNER_REPO_GIT_REPOSITORY_PATH', '/tmp/repo');
 
     mocks.existsSync.mockReturnValue(true);
-    mocks.spawn.mockImplementation(() => fakeChildProcess() as never);
+    mocks.spawn.mockImplementation(() => fakeChildProcess());
 
     consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
-    exitSpy = vi.spyOn(process, 'exit').mockImplementation((code?: number) => {
+    exitSpy = vi.spyOn(process, 'exit').mockImplementation((code?: string | number | null) => {
       throw new Error(`process.exit(${code ?? 0})`);
     });
 

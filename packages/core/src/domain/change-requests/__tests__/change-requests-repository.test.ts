@@ -1,33 +1,36 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { ChangeRequestsRepository } from '../../../domain';
 import {
   PullRequestJsonResponseBuilder,
   PullRequestCommentJsonResponseBuilder,
 } from '../../../test/github/github-builders';
 import { TimeZoneProvider } from '../../../infrastructure/timezone-provider';
+import { RepositoryBuilder } from '../../../test/repositories/repository-builders';
+import type {
+  PullRequestCommentJsonResponse,
+  PullRequestJsonResponse,
+} from '../../../providers/github/github-response-types';
 
 const timeZoneProvider = new TimeZoneProvider('UTC');
 
 describe('ChangeRequestsRepository filters', () => {
   it('excludes change request authors from loaded results', async () => {
     const repository = new ChangeRequestsRepository(
-      {
-        loadAll: vi
-          .fn()
-          .mockResolvedValue([
-            new PullRequestJsonResponseBuilder()
-              .withId('1')
-              .withNumber('1')
-              .withAuthor('alice')
-              .build(),
-            new PullRequestJsonResponseBuilder()
-              .withId('2')
-              .withNumber('2')
-              .withAuthor('bot')
-              .build(),
-          ]),
-      } as any,
-      { loadAll: vi.fn().mockResolvedValue([]) } as any,
+      new RepositoryBuilder<PullRequestJsonResponse>()
+        .withLoadAll([
+          new PullRequestJsonResponseBuilder()
+            .withId('1')
+            .withNumber('1')
+            .withAuthor('alice')
+            .build(),
+          new PullRequestJsonResponseBuilder()
+            .withId('2')
+            .withNumber('2')
+            .withAuthor('bot')
+            .build(),
+        ])
+        .build(),
+      new RepositoryBuilder<PullRequestCommentJsonResponse>().withLoadAll([]).build(),
       timeZoneProvider
     );
 
@@ -40,31 +43,25 @@ describe('ChangeRequestsRepository filters', () => {
 
   it('excludes commenters from change request comments without removing the change request', async () => {
     const repository = new ChangeRequestsRepository(
-      {
-        loadAll: vi
-          .fn()
-          .mockResolvedValue([
-            new PullRequestJsonResponseBuilder().withId('1').withAuthor('alice').build(),
-          ]),
-      } as any,
-      {
-        loadAll: vi
-          .fn()
-          .mockResolvedValue([
-            new PullRequestCommentJsonResponseBuilder()
-              .withId(1)
-              .withReviewId(1)
-              .withAuthor('reviewer')
-              .withPullRequestUrl('https://api.github.com/repos/acme/app/pulls/1')
-              .build(),
-            new PullRequestCommentJsonResponseBuilder()
-              .withId(2)
-              .withReviewId(2)
-              .withAuthor('bot')
-              .withPullRequestUrl('https://api.github.com/repos/acme/app/pulls/1')
-              .build(),
-          ]),
-      } as any,
+      new RepositoryBuilder<PullRequestJsonResponse>()
+        .withLoadAll([new PullRequestJsonResponseBuilder().withId('1').withAuthor('alice').build()])
+        .build(),
+      new RepositoryBuilder<PullRequestCommentJsonResponse>()
+        .withLoadAll([
+          new PullRequestCommentJsonResponseBuilder()
+            .withId(1)
+            .withReviewId(1)
+            .withAuthor('reviewer')
+            .withPullRequestUrl('https://api.github.com/repos/acme/app/pulls/1')
+            .build(),
+          new PullRequestCommentJsonResponseBuilder()
+            .withId(2)
+            .withReviewId(2)
+            .withAuthor('bot')
+            .withPullRequestUrl('https://api.github.com/repos/acme/app/pulls/1')
+            .build(),
+        ])
+        .build(),
       timeZoneProvider
     );
 
@@ -79,25 +76,23 @@ describe('ChangeRequestsRepository filters', () => {
 
   it('applies raw filters as a final generic filter over loaded change requests', async () => {
     const repository = new ChangeRequestsRepository(
-      {
-        loadAll: vi
-          .fn()
-          .mockResolvedValue([
-            new PullRequestJsonResponseBuilder()
-              .withId('1')
-              .withNumber('1')
-              .withAuthor('alice')
-              .withTitle('Keep this change request')
-              .build(),
-            new PullRequestJsonResponseBuilder()
-              .withId('2')
-              .withNumber('2')
-              .withAuthor('bob')
-              .withTitle('Ignore this change request')
-              .build(),
-          ]),
-      } as any,
-      { loadAll: vi.fn().mockResolvedValue([]) } as any,
+      new RepositoryBuilder<PullRequestJsonResponse>()
+        .withLoadAll([
+          new PullRequestJsonResponseBuilder()
+            .withId('1')
+            .withNumber('1')
+            .withAuthor('alice')
+            .withTitle('Keep this change request')
+            .build(),
+          new PullRequestJsonResponseBuilder()
+            .withId('2')
+            .withNumber('2')
+            .withAuthor('bob')
+            .withTitle('Ignore this change request')
+            .build(),
+        ])
+        .build(),
+      new RepositoryBuilder<PullRequestCommentJsonResponse>().withLoadAll([]).build(),
       timeZoneProvider
     );
 
@@ -110,23 +105,21 @@ describe('ChangeRequestsRepository filters', () => {
 
   it('excludes change requests created before the startDate', async () => {
     const repository = new ChangeRequestsRepository(
-      {
-        loadAll: vi
-          .fn()
-          .mockResolvedValue([
-            new PullRequestJsonResponseBuilder()
-              .withId('1')
-              .withNumber('1')
-              .withCreatedAt('2026-01-01T00:00:00Z')
-              .build(),
-            new PullRequestJsonResponseBuilder()
-              .withId('2')
-              .withNumber('2')
-              .withCreatedAt('2026-02-01T00:00:00Z')
-              .build(),
-          ]),
-      } as any,
-      { loadAll: vi.fn().mockResolvedValue([]) } as any,
+      new RepositoryBuilder<PullRequestJsonResponse>()
+        .withLoadAll([
+          new PullRequestJsonResponseBuilder()
+            .withId('1')
+            .withNumber('1')
+            .withCreatedAt('2026-01-01T00:00:00Z')
+            .build(),
+          new PullRequestJsonResponseBuilder()
+            .withId('2')
+            .withNumber('2')
+            .withCreatedAt('2026-02-01T00:00:00Z')
+            .build(),
+        ])
+        .build(),
+      new RepositoryBuilder<PullRequestCommentJsonResponse>().withLoadAll([]).build(),
       timeZoneProvider
     );
 
@@ -139,23 +132,21 @@ describe('ChangeRequestsRepository filters', () => {
 
   it('excludes change requests created after the endDate', async () => {
     const repository = new ChangeRequestsRepository(
-      {
-        loadAll: vi
-          .fn()
-          .mockResolvedValue([
-            new PullRequestJsonResponseBuilder()
-              .withId('1')
-              .withNumber('1')
-              .withCreatedAt('2026-01-01T00:00:00Z')
-              .build(),
-            new PullRequestJsonResponseBuilder()
-              .withId('2')
-              .withNumber('2')
-              .withCreatedAt('2026-02-01T00:00:00Z')
-              .build(),
-          ]),
-      } as any,
-      { loadAll: vi.fn().mockResolvedValue([]) } as any,
+      new RepositoryBuilder<PullRequestJsonResponse>()
+        .withLoadAll([
+          new PullRequestJsonResponseBuilder()
+            .withId('1')
+            .withNumber('1')
+            .withCreatedAt('2026-01-01T00:00:00Z')
+            .build(),
+          new PullRequestJsonResponseBuilder()
+            .withId('2')
+            .withNumber('2')
+            .withCreatedAt('2026-02-01T00:00:00Z')
+            .build(),
+        ])
+        .build(),
+      new RepositoryBuilder<PullRequestCommentJsonResponse>().withLoadAll([]).build(),
       timeZoneProvider
     );
 
@@ -168,28 +159,26 @@ describe('ChangeRequestsRepository filters', () => {
 
   it('includes change requests created within both the startDate and endDate bounds', async () => {
     const repository = new ChangeRequestsRepository(
-      {
-        loadAll: vi
-          .fn()
-          .mockResolvedValue([
-            new PullRequestJsonResponseBuilder()
-              .withId('1')
-              .withNumber('1')
-              .withCreatedAt('2026-01-01T00:00:00Z')
-              .build(),
-            new PullRequestJsonResponseBuilder()
-              .withId('2')
-              .withNumber('2')
-              .withCreatedAt('2026-01-15T00:00:00Z')
-              .build(),
-            new PullRequestJsonResponseBuilder()
-              .withId('3')
-              .withNumber('3')
-              .withCreatedAt('2026-02-01T00:00:00Z')
-              .build(),
-          ]),
-      } as any,
-      { loadAll: vi.fn().mockResolvedValue([]) } as any,
+      new RepositoryBuilder<PullRequestJsonResponse>()
+        .withLoadAll([
+          new PullRequestJsonResponseBuilder()
+            .withId('1')
+            .withNumber('1')
+            .withCreatedAt('2026-01-01T00:00:00Z')
+            .build(),
+          new PullRequestJsonResponseBuilder()
+            .withId('2')
+            .withNumber('2')
+            .withCreatedAt('2026-01-15T00:00:00Z')
+            .build(),
+          new PullRequestJsonResponseBuilder()
+            .withId('3')
+            .withNumber('3')
+            .withCreatedAt('2026-02-01T00:00:00Z')
+            .build(),
+        ])
+        .build(),
+      new RepositoryBuilder<PullRequestCommentJsonResponse>().withLoadAll([]).build(),
       timeZoneProvider
     );
 
@@ -203,23 +192,21 @@ describe('ChangeRequestsRepository filters', () => {
 
   it('excludes weekend change requests when cleaning.weekends is set to exclude', async () => {
     const repository = new ChangeRequestsRepository(
-      {
-        loadAll: vi
-          .fn()
-          .mockResolvedValue([
-            new PullRequestJsonResponseBuilder()
-              .withId('1')
-              .withNumber('1')
-              .withCreatedAt('2026-06-06T10:00:00Z')
-              .build(),
-            new PullRequestJsonResponseBuilder()
-              .withId('2')
-              .withNumber('2')
-              .withCreatedAt('2026-06-08T10:00:00Z')
-              .build(),
-          ]),
-      } as any,
-      { loadAll: vi.fn().mockResolvedValue([]) } as any,
+      new RepositoryBuilder<PullRequestJsonResponse>()
+        .withLoadAll([
+          new PullRequestJsonResponseBuilder()
+            .withId('1')
+            .withNumber('1')
+            .withCreatedAt('2026-06-06T10:00:00Z')
+            .build(),
+          new PullRequestJsonResponseBuilder()
+            .withId('2')
+            .withNumber('2')
+            .withCreatedAt('2026-06-08T10:00:00Z')
+            .build(),
+        ])
+        .build(),
+      new RepositoryBuilder<PullRequestCommentJsonResponse>().withLoadAll([]).build(),
       timeZoneProvider
     );
 
@@ -232,23 +219,21 @@ describe('ChangeRequestsRepository filters', () => {
 
   it('keeps only weekend change requests when cleaning.weekends is set to weekends_only', async () => {
     const repository = new ChangeRequestsRepository(
-      {
-        loadAll: vi
-          .fn()
-          .mockResolvedValue([
-            new PullRequestJsonResponseBuilder()
-              .withId('1')
-              .withNumber('1')
-              .withCreatedAt('2026-06-06T10:00:00Z')
-              .build(),
-            new PullRequestJsonResponseBuilder()
-              .withId('2')
-              .withNumber('2')
-              .withCreatedAt('2026-06-08T10:00:00Z')
-              .build(),
-          ]),
-      } as any,
-      { loadAll: vi.fn().mockResolvedValue([]) } as any,
+      new RepositoryBuilder<PullRequestJsonResponse>()
+        .withLoadAll([
+          new PullRequestJsonResponseBuilder()
+            .withId('1')
+            .withNumber('1')
+            .withCreatedAt('2026-06-06T10:00:00Z')
+            .build(),
+          new PullRequestJsonResponseBuilder()
+            .withId('2')
+            .withNumber('2')
+            .withCreatedAt('2026-06-08T10:00:00Z')
+            .build(),
+        ])
+        .build(),
+      new RepositoryBuilder<PullRequestCommentJsonResponse>().withLoadAll([]).build(),
       timeZoneProvider
     );
 
@@ -261,23 +246,21 @@ describe('ChangeRequestsRepository filters', () => {
 
   it('keeps only change requests whose author matches the authors filter, case-insensitively', async () => {
     const repository = new ChangeRequestsRepository(
-      {
-        loadAll: vi
-          .fn()
-          .mockResolvedValue([
-            new PullRequestJsonResponseBuilder()
-              .withId('1')
-              .withNumber('1')
-              .withAuthor('Alice')
-              .build(),
-            new PullRequestJsonResponseBuilder()
-              .withId('2')
-              .withNumber('2')
-              .withAuthor('bob')
-              .build(),
-          ]),
-      } as any,
-      { loadAll: vi.fn().mockResolvedValue([]) } as any,
+      new RepositoryBuilder<PullRequestJsonResponse>()
+        .withLoadAll([
+          new PullRequestJsonResponseBuilder()
+            .withId('1')
+            .withNumber('1')
+            .withAuthor('Alice')
+            .build(),
+          new PullRequestJsonResponseBuilder()
+            .withId('2')
+            .withNumber('2')
+            .withAuthor('bob')
+            .build(),
+        ])
+        .build(),
+      new RepositoryBuilder<PullRequestCommentJsonResponse>().withLoadAll([]).build(),
       timeZoneProvider
     );
 
@@ -297,8 +280,8 @@ describe('ChangeRequestsRepository filters', () => {
     };
 
     const repository = new ChangeRequestsRepository(
-      {
-        loadAll: vi.fn().mockResolvedValue([
+      new RepositoryBuilder<PullRequestJsonResponse>()
+        .withLoadAll([
           new PullRequestJsonResponseBuilder()
             .withId('1')
             .withNumber('1')
@@ -310,9 +293,9 @@ describe('ChangeRequestsRepository filters', () => {
             .withLabels([{ ...labelFixture, name: 'enhancement' }])
             .build(),
           new PullRequestJsonResponseBuilder().withId('3').withNumber('3').withLabels([]).build(),
-        ]),
-      } as any,
-      { loadAll: vi.fn().mockResolvedValue([]) } as any,
+        ])
+        .build(),
+      new RepositoryBuilder<PullRequestCommentJsonResponse>().withLoadAll([]).build(),
       timeZoneProvider
     );
 
@@ -323,19 +306,17 @@ describe('ChangeRequestsRepository filters', () => {
 
   it('keeps only merged change requests when filters.state is "merged"', async () => {
     const repository = new ChangeRequestsRepository(
-      {
-        loadAll: vi
-          .fn()
-          .mockResolvedValue([
-            new PullRequestJsonResponseBuilder()
-              .withId('1')
-              .withNumber('1')
-              .withMergedAt('2026-01-02T00:00:00Z')
-              .build(),
-            new PullRequestJsonResponseBuilder().withId('2').withNumber('2').build(),
-          ]),
-      } as any,
-      { loadAll: vi.fn().mockResolvedValue([]) } as any,
+      new RepositoryBuilder<PullRequestJsonResponse>()
+        .withLoadAll([
+          new PullRequestJsonResponseBuilder()
+            .withId('1')
+            .withNumber('1')
+            .withMergedAt('2026-01-02T00:00:00Z')
+            .build(),
+          new PullRequestJsonResponseBuilder().withId('2').withNumber('2').build(),
+        ])
+        .build(),
+      new RepositoryBuilder<PullRequestCommentJsonResponse>().withLoadAll([]).build(),
       timeZoneProvider
     );
 
@@ -346,24 +327,22 @@ describe('ChangeRequestsRepository filters', () => {
 
   it('excludes a change request that is both merged and closed when filters.state is "closed"', async () => {
     const repository = new ChangeRequestsRepository(
-      {
-        loadAll: vi
-          .fn()
-          .mockResolvedValue([
-            new PullRequestJsonResponseBuilder()
-              .withId('1')
-              .withNumber('1')
-              .withClosedAt('2026-01-02T00:00:00Z')
-              .build(),
-            new PullRequestJsonResponseBuilder()
-              .withId('2')
-              .withNumber('2')
-              .withClosedAt('2026-01-03T00:00:00Z')
-              .withMergedAt('2026-01-03T00:00:00Z')
-              .build(),
-          ]),
-      } as any,
-      { loadAll: vi.fn().mockResolvedValue([]) } as any,
+      new RepositoryBuilder<PullRequestJsonResponse>()
+        .withLoadAll([
+          new PullRequestJsonResponseBuilder()
+            .withId('1')
+            .withNumber('1')
+            .withClosedAt('2026-01-02T00:00:00Z')
+            .build(),
+          new PullRequestJsonResponseBuilder()
+            .withId('2')
+            .withNumber('2')
+            .withClosedAt('2026-01-03T00:00:00Z')
+            .withMergedAt('2026-01-03T00:00:00Z')
+            .build(),
+        ])
+        .build(),
+      new RepositoryBuilder<PullRequestCommentJsonResponse>().withLoadAll([]).build(),
       timeZoneProvider
     );
 
@@ -374,19 +353,17 @@ describe('ChangeRequestsRepository filters', () => {
 
   it('keeps only change requests with neither closedAt nor mergedAt when filters.state is "open"', async () => {
     const repository = new ChangeRequestsRepository(
-      {
-        loadAll: vi
-          .fn()
-          .mockResolvedValue([
-            new PullRequestJsonResponseBuilder().withId('1').withNumber('1').build(),
-            new PullRequestJsonResponseBuilder()
-              .withId('2')
-              .withNumber('2')
-              .withClosedAt('2026-01-03T00:00:00Z')
-              .build(),
-          ]),
-      } as any,
-      { loadAll: vi.fn().mockResolvedValue([]) } as any,
+      new RepositoryBuilder<PullRequestJsonResponse>()
+        .withLoadAll([
+          new PullRequestJsonResponseBuilder().withId('1').withNumber('1').build(),
+          new PullRequestJsonResponseBuilder()
+            .withId('2')
+            .withNumber('2')
+            .withClosedAt('2026-01-03T00:00:00Z')
+            .build(),
+        ])
+        .build(),
+      new RepositoryBuilder<PullRequestCommentJsonResponse>().withLoadAll([]).build(),
       timeZoneProvider
     );
 
@@ -396,17 +373,20 @@ describe('ChangeRequestsRepository filters', () => {
   });
 
   it('keeps only change requests with a truthy draft field when filters.state is "draft"', async () => {
+    const draftChangeRequest = Object.assign(
+      new PullRequestJsonResponseBuilder().withId('1').withNumber('1').build(),
+      { draft: true }
+    );
+    const regularChangeRequest = new PullRequestJsonResponseBuilder()
+      .withId('2')
+      .withNumber('2')
+      .build();
+
     const repository = new ChangeRequestsRepository(
-      {
-        loadAll: vi.fn().mockResolvedValue([
-          {
-            ...new PullRequestJsonResponseBuilder().withId('1').withNumber('1').build(),
-            draft: true,
-          },
-          new PullRequestJsonResponseBuilder().withId('2').withNumber('2').build(),
-        ]),
-      } as any,
-      { loadAll: vi.fn().mockResolvedValue([]) } as any,
+      new RepositoryBuilder<PullRequestJsonResponse>()
+        .withLoadAll([draftChangeRequest, regularChangeRequest])
+        .build(),
+      new RepositoryBuilder<PullRequestCommentJsonResponse>().withLoadAll([]).build(),
       timeZoneProvider
     );
 
@@ -417,15 +397,13 @@ describe('ChangeRequestsRepository filters', () => {
 
   it('returns all cached change requests mapped, unfiltered, when no filters argument is passed', async () => {
     const repository = new ChangeRequestsRepository(
-      {
-        loadAll: vi
-          .fn()
-          .mockResolvedValue([
-            new PullRequestJsonResponseBuilder().withId('1').withNumber('1').build(),
-            new PullRequestJsonResponseBuilder().withId('2').withNumber('2').build(),
-          ]),
-      } as any,
-      { loadAll: vi.fn().mockResolvedValue([]) } as any,
+      new RepositoryBuilder<PullRequestJsonResponse>()
+        .withLoadAll([
+          new PullRequestJsonResponseBuilder().withId('1').withNumber('1').build(),
+          new PullRequestJsonResponseBuilder().withId('2').withNumber('2').build(),
+        ])
+        .build(),
+      new RepositoryBuilder<PullRequestCommentJsonResponse>().withLoadAll([]).build(),
       timeZoneProvider
     );
 
@@ -439,30 +417,18 @@ describe('ChangeRequestsRepository filters', () => {
       .withId('1')
       .withNumber('1')
       .build();
-    delete (
-      changeRequestWithoutOptionalFields as Partial<typeof changeRequestWithoutOptionalFields>
-    ).body;
-    delete (
-      changeRequestWithoutOptionalFields as Partial<typeof changeRequestWithoutOptionalFields>
-    ).merged_at;
-    delete (
-      changeRequestWithoutOptionalFields as Partial<typeof changeRequestWithoutOptionalFields>
-    ).closed_at;
-    delete (
-      changeRequestWithoutOptionalFields as Partial<typeof changeRequestWithoutOptionalFields>
-    ).user;
-    delete (
-      changeRequestWithoutOptionalFields as Partial<typeof changeRequestWithoutOptionalFields>
-    ).labels;
-    delete (
-      changeRequestWithoutOptionalFields as Partial<typeof changeRequestWithoutOptionalFields>
-    ).html_url;
+    Reflect.deleteProperty(changeRequestWithoutOptionalFields, 'body');
+    Reflect.deleteProperty(changeRequestWithoutOptionalFields, 'merged_at');
+    Reflect.deleteProperty(changeRequestWithoutOptionalFields, 'closed_at');
+    Reflect.deleteProperty(changeRequestWithoutOptionalFields, 'user');
+    Reflect.deleteProperty(changeRequestWithoutOptionalFields, 'labels');
+    Reflect.deleteProperty(changeRequestWithoutOptionalFields, 'html_url');
 
     const repository = new ChangeRequestsRepository(
-      {
-        loadAll: vi.fn().mockResolvedValue([changeRequestWithoutOptionalFields]),
-      } as any,
-      { loadAll: vi.fn().mockResolvedValue([]) } as any,
+      new RepositoryBuilder<PullRequestJsonResponse>()
+        .withLoadAll([changeRequestWithoutOptionalFields])
+        .build(),
+      new RepositoryBuilder<PullRequestCommentJsonResponse>().withLoadAll([]).build(),
       timeZoneProvider
     );
 
@@ -487,8 +453,8 @@ describe('ChangeRequestsRepository filters', () => {
       .build();
 
     const repository = new ChangeRequestsRepository(
-      { loadAll: vi.fn().mockResolvedValue([changeRequest]) } as any,
-      { loadAll: vi.fn().mockResolvedValue([comment]) } as any,
+      new RepositoryBuilder<PullRequestJsonResponse>().withLoadAll([changeRequest]).build(),
+      new RepositoryBuilder<PullRequestCommentJsonResponse>().withLoadAll([comment]).build(),
       timeZoneProvider
     );
 
@@ -505,14 +471,15 @@ describe('ChangeRequestsRepository filters', () => {
       .withPullRequestUrl(`https://api.github.com/repos/acme/app/pulls/${changeRequest.number}`)
       .build();
     const commentWithoutOptionalFields = { ...comment };
-    delete (commentWithoutOptionalFields as Partial<typeof commentWithoutOptionalFields>)
-      .pull_request_review_id;
-    delete (commentWithoutOptionalFields as Partial<typeof commentWithoutOptionalFields>).user;
-    delete (commentWithoutOptionalFields as Partial<typeof commentWithoutOptionalFields>).reactions;
+    Reflect.deleteProperty(commentWithoutOptionalFields, 'pull_request_review_id');
+    Reflect.deleteProperty(commentWithoutOptionalFields, 'user');
+    Reflect.deleteProperty(commentWithoutOptionalFields, 'reactions');
 
     const repository = new ChangeRequestsRepository(
-      { loadAll: vi.fn().mockResolvedValue([changeRequest]) } as any,
-      { loadAll: vi.fn().mockResolvedValue([commentWithoutOptionalFields]) } as any,
+      new RepositoryBuilder<PullRequestJsonResponse>().withLoadAll([changeRequest]).build(),
+      new RepositoryBuilder<PullRequestCommentJsonResponse>()
+        .withLoadAll([commentWithoutOptionalFields])
+        .build(),
       timeZoneProvider
     );
 

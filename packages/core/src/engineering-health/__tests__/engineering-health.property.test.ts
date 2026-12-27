@@ -1,15 +1,18 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { FailureRateMetric } from '../adapters/delivery';
 import { OwnershipMetric } from '../adapters/architecture';
 import { KnowledgeDistributionMetric } from '../adapters/collaboration';
-import type { EngineeringHealthDependencies } from '../dependencies';
 import { DefaultPipelinesService } from '../../domain/pipelines/services/pipelines-service';
 import type { PipelineRun } from '../../domain/pipelines/pipeline-types';
 import { PipelineRunBuilder } from '../../test/domain/domain-builders';
 import { PipelinesRepositoryBuilder } from '../../test/repositories/repository-builders';
 import { MockLoggerBuilder } from '../../test/infrastructure/mock-logger-builder';
 import { TimeZoneProvider } from '../../infrastructure/timezone-provider';
+import {
+  buildCodemaatService,
+  buildEngineeringHealthDependencies,
+} from './engineering-health-dependencies.builder';
 
 /**
  * Property-based tests for the engineering-health adapters that reduce a set
@@ -69,23 +72,6 @@ function toOwnershipRows(models: OwnershipModel[]): OwnershipRow[] {
   return models.map((model, index) => ({ entity: `file-${index}`, ...model }));
 }
 
-function buildDependencies(
-  overrides: Partial<EngineeringHealthDependencies>
-): EngineeringHealthDependencies {
-  return {
-    deploymentTargets: [],
-    pipelinesService: {} as never,
-    deploymentFrequencyService: {} as never,
-    pipelineImplementation: {} as never,
-    changeRequestsService: {} as never,
-    pairingService: {} as never,
-    codemaatService: {} as never,
-    sonarQubeService: {} as never,
-    architectureService: {} as never,
-    ...overrides,
-  } as EngineeringHealthDependencies;
-}
-
 function buildFailureRateMetric(models: RunModel[]): FailureRateMetric {
   const repo = new PipelinesRepositoryBuilder().withPipelineRuns(models.map(toRun)).build();
   const pipelinesService = new DefaultPipelinesService(
@@ -94,17 +80,17 @@ function buildFailureRateMetric(models: RunModel[]): FailureRateMetric {
     logger,
     new TimeZoneProvider('UTC')
   );
-  return new FailureRateMetric(buildDependencies({ pipelinesService }));
+  return new FailureRateMetric(buildEngineeringHealthDependencies({ pipelinesService }));
 }
 
 function buildOwnershipMetric(rows: OwnershipRow[]): OwnershipMetric {
-  const codemaatService = { getEntityOwnership: vi.fn(async () => rows) } as never;
-  return new OwnershipMetric(buildDependencies({ codemaatService }));
+  const codemaatService = buildCodemaatService(rows);
+  return new OwnershipMetric(buildEngineeringHealthDependencies({ codemaatService }));
 }
 
 function buildKnowledgeDistributionMetric(rows: OwnershipRow[]): KnowledgeDistributionMetric {
-  const codemaatService = { getEntityOwnership: vi.fn(async () => rows) } as never;
-  return new KnowledgeDistributionMetric(buildDependencies({ codemaatService }));
+  const codemaatService = buildCodemaatService(rows);
+  return new KnowledgeDistributionMetric(buildEngineeringHealthDependencies({ codemaatService }));
 }
 
 function failedCount(models: RunModel[]): number {

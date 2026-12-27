@@ -38,6 +38,36 @@ const eslintConfig = defineConfig([
   },
 
   {
+    files: ['**/__tests__/**/*.{ts,tsx}', '**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'TSAsExpression[typeAnnotation.type="TSAnyKeyword"]',
+          message:
+            'Do not use `as any`; use a proper type, typed test double, or builder instead.',
+        },
+        {
+          selector: 'TSAsExpression[typeAnnotation.type="TSNeverKeyword"]',
+          message:
+            'Do not use `as never`; implement the interface or use a typed test double/builder instead.',
+        },
+        {
+          selector: 'TSAsExpression[typeAnnotation.type="TSUnknownKeyword"]',
+          message:
+            'Do not use `as unknown` casts; use a proper type, typed test double, or builder instead.',
+        },
+        {
+          selector:
+            'TSAsExpression[typeAnnotation.type="TSTypeReference"][typeAnnotation.typeName.name="const"]',
+          message:
+            'Do not use `as const` assertions; annotate values with the real type or use a builder instead.',
+        },
+      ],
+    },
+  },
+
+  {
     files: ['cypress/**/*.mjs'],
     languageOptions: {
       ecmaVersion: 2023,

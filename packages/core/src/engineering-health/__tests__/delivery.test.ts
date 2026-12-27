@@ -6,9 +6,10 @@ import {
   PipelineDurationMetric,
 } from '../adapters/delivery';
 import type { EngineeringHealthDependencies } from '../dependencies';
+import { buildEngineeringHealthDependencies } from './engineering-health-dependencies.builder';
 
 function buildDependencies(): EngineeringHealthDependencies {
-  return {
+  const dependencies = buildEngineeringHealthDependencies({
     deploymentTargets: [
       {
         pipeline: '.github/workflows/release.yml',
@@ -19,96 +20,96 @@ function buildDependencies(): EngineeringHealthDependencies {
         job: 'deploy-mobile',
       },
     ],
-    pipelinesService: {
-      getMetrics: vi.fn(async (filters) => {
-        if (filters?.jobName === 'deploy-production') {
-          return {
-            totalRuns: 3,
-            successfulRuns: 3,
-            failedRuns: 0,
-            successRate: 100,
-            value: 14,
-            outliers: [],
-          };
-        }
+  });
 
-        return {
-          totalRuns: 2,
-          successfulRuns: 1,
-          failedRuns: 1,
-          successRate: 50,
-          value: 9,
-          outliers: [],
-        };
-      }),
-    } as never,
-    deploymentFrequencyService: {
-      getDeploymentFrequencyWithAllIntervals: vi.fn(async (filters) => {
-        if (filters?.jobName === 'deploy-production') {
-          return [
-            {
-              pipeline: '.github/workflows/release.yml',
-              job: 'deploy-production',
-              days: '2026-07-01',
-              weeks: '2026-W27',
-              months: '2026-07',
-              daily_counts: 2,
-              weekly_counts: 3,
-              monthly_counts: 3,
-              commits: '',
-              links: '',
-            },
-          ];
-        }
+  vi.spyOn(dependencies.pipelinesService, 'getMetrics').mockImplementation(async (filters) => {
+    if (filters?.jobName === 'deploy-production') {
+      return {
+        totalRuns: 3,
+        successfulRuns: 3,
+        failedRuns: 0,
+        successRate: 100,
+        value: 14,
+        method: 'average',
+        outliers: [],
+      };
+    }
 
+    return {
+      totalRuns: 2,
+      successfulRuns: 1,
+      failedRuns: 1,
+      successRate: 50,
+      value: 9,
+      method: 'average',
+      outliers: [],
+    };
+  });
+
+  vi.spyOn(
+    dependencies.deploymentFrequencyService,
+    'getDeploymentFrequencyWithAllIntervals'
+  ).mockImplementation(async (filters) => {
+    if (filters?.jobName === 'deploy-production') {
+      return [
+        {
+          pipeline: '.github/workflows/release.yml',
+          job: 'deploy-production',
+          days: '2026-07-01',
+          weeks: '2026-W27',
+          months: '2026-07',
+          daily_counts: 2,
+          weekly_counts: 3,
+          monthly_counts: 3,
+          commits: '',
+          links: '',
+        },
+      ];
+    }
+
+    return [
+      {
+        pipeline: '.github/workflows/mobile.yml',
+        job: 'deploy-mobile',
+        days: '2026-07-01',
+        weeks: '2026-W27',
+        months: '2026-07',
+        daily_counts: 1,
+        weekly_counts: 1,
+        monthly_counts: 1,
+        commits: '',
+        links: '',
+      },
+    ];
+  });
+
+  vi.spyOn(dependencies.pipelineImplementation, 'getLeadTime').mockImplementation(
+    async (filters) => {
+      if (filters?.jobName === 'deploy-production') {
         return [
           {
-            pipeline: '.github/workflows/mobile.yml',
-            job: 'deploy-mobile',
-            days: '2026-07-01',
-            weeks: '2026-W27',
-            months: '2026-07',
-            daily_counts: 1,
-            weekly_counts: 1,
-            monthly_counts: 1,
-            commits: '',
-            links: '',
-          },
-        ];
-      }),
-    } as never,
-    pipelineImplementation: {
-      dashboard: vi.fn(),
-      getLeadTime: vi.fn(async (filters) => {
-        if (filters?.jobName === 'deploy-production') {
-          return [
-            {
-              pipeline: '.github/workflows/release.yml',
-              job: 'deploy-production',
-              value: 45,
-              method: 'average',
-              count: 2,
-            },
-          ];
-        }
-
-        return [
-          {
-            pipeline: '.github/workflows/mobile.yml',
-            job: 'deploy-mobile',
-            value: 90,
+            pipeline: '.github/workflows/release.yml',
+            job: 'deploy-production',
+            value: 45,
             method: 'average',
-            count: 1,
+            count: 2,
           },
         ];
-      }),
-    } as never,
-    changeRequestsService: {} as never,
-    pairingService: {} as never,
-    codemaatService: {} as never,
-    sonarQubeService: {} as never,
-    architectureService: {} as never,
-  };
+      }
+
+      return [
+        {
+          pipeline: '.github/workflows/mobile.yml',
+          job: 'deploy-mobile',
+          value: 90,
+          method: 'average',
+          count: 1,
+        },
+      ];
+    }
+  );
+
+  return dependencies;
 }
 
 describe('delivery engineering health metrics', () => {

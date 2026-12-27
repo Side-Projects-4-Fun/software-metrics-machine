@@ -551,7 +551,7 @@ MUI major versions commonly move or rename props. Always verify with `next build
 - **userEvent over fireEvent:** Prefer `userEvent` over `fireEvent` for all user interactions. Keep `fireEvent` only when `userEvent` cannot simulate the scenario.
 - **userEvent timeout:** `userEvent.type()` is slow under jsdom. Set per-test timeouts (e.g. `}, 15000)`) for tests with multiple sequential `userEvent.type()` calls to avoid flaky timeouts.
 - **No meaningless assertions:** Never use `expect(container).toBeInTheDocument()` or `expect(document.body).toBeInTheDocument()` — they verify nothing. Assert actual rendered content, element state, or role.
-- **No `as never` / `as unknown` casts:** Do NOT use `as never` or `as unknown` to bypass TypeScript when mocking API return values. Match the actual type shape or add a typed builder.
+- **No `as never` / `as unknown` / `as const` casts:** Do NOT use `as never`, `as unknown`, or `as const` to bypass TypeScript when mocking API return values, unless the user explicitly asks for it. Match the actual type shape, annotate the fixture with the real type, or add a typed builder. Type casts hide type mismatches and make refactoring harder.
 - **Console suppression:** Use `suppressConsoleError()` from `apps/webapp/__tests__/utils/suppress-console.ts` instead of inline `jest.spyOn(console, 'error')`.
 - **User flow tests:** Flow tests in `apps/webapp/__tests__/dashboard-pages/` test complete user journeys (report creation, multi-window editing, dashboard navigation). Prioritize user flow tests over granular component tests for refactoring confidence.
 - Keyboard navigation: focus the element, then `await userEvent.keyboard('{ArrowRight}')` and assert handler called

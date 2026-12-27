@@ -12,17 +12,18 @@ import type { WorkflowJobJsonResponse, WorkflowJsonResponse } from '../github-re
 import { PipelinesJobFetchRepository } from '../pipelines-job-fetch-repository';
 import type { GithubWorkflowJobClient } from '../workflow-types';
 import { MockLoggerBuilder } from '../../../test/infrastructure/mock-logger-builder';
+import { TestConfigurationBuilder } from '../../../test/domain/configuration-builder';
 
 describe('Fetch jobs pipeline repository - pagination error handling and resume', () => {
   let tempDir: string;
-  let configuration: { getPathFromGitProvider: () => string };
+  let configuration: ReturnType<TestConfigurationBuilder['build']>;
   let pipelineRunRepository: InMemoryRepository<WorkflowJsonResponse>;
   let pipelineJobsRepository: InMemoryRepository<WorkflowJobJsonResponse>;
   const logger = new MockLoggerBuilder().build();
 
   beforeEach((): void => {
     tempDir = mkdtempSync(join(tmpdir(), 'smm-jobs-resume-'));
-    configuration = { getPathFromGitProvider: (): string => tempDir };
+    configuration = new TestConfigurationBuilder().withGetPathFromGitProvider(tempDir).build();
     pipelineRunRepository = new InMemoryRepository<WorkflowJsonResponse>();
     pipelineJobsRepository = new InMemoryRepository<WorkflowJobJsonResponse>();
   });
@@ -35,7 +36,7 @@ describe('Fetch jobs pipeline repository - pagination error handling and resume'
     githubWorkflowClient: GithubWorkflowJobClient
   ): PipelinesJobFetchRepository => {
     return new PipelinesJobFetchRepository(
-      configuration as never,
+      configuration,
       githubWorkflowClient,
       pipelineRunRepository,
       pipelineJobsRepository,
@@ -170,14 +171,14 @@ describe('Fetch jobs pipeline repository - pagination error handling and resume'
 
 describe('Fetch jobs pipeline repository - resume from existing partial progress', () => {
   let tempDir: string;
-  let configuration: { getPathFromGitProvider: () => string };
+  let configuration: ReturnType<TestConfigurationBuilder['build']>;
   let pipelineRunRepository: InMemoryRepository<WorkflowJsonResponse>;
   let pipelineJobsRepository: InMemoryRepository<WorkflowJobJsonResponse>;
   const logger = new MockLoggerBuilder().build();
 
   beforeEach(() => {
     tempDir = mkdtempSync(join(tmpdir(), 'smm-jobs-resume-progress-'));
-    configuration = { getPathFromGitProvider: (): string => tempDir };
+    configuration = new TestConfigurationBuilder().withGetPathFromGitProvider(tempDir).build();
     pipelineRunRepository = new InMemoryRepository<WorkflowJsonResponse>();
     pipelineJobsRepository = new InMemoryRepository<WorkflowJobJsonResponse>();
   });
@@ -190,7 +191,7 @@ describe('Fetch jobs pipeline repository - resume from existing partial progress
     githubWorkflowClient: GithubWorkflowJobClient
   ): PipelinesJobFetchRepository => {
     return new PipelinesJobFetchRepository(
-      configuration as never,
+      configuration,
       githubWorkflowClient,
       pipelineRunRepository,
       pipelineJobsRepository,
@@ -293,14 +294,14 @@ describe('Fetch jobs pipeline repository - resume from existing partial progress
 
 describe('Fetch jobs pipeline repository - readJson malformed content', () => {
   let tempDir: string;
-  let configuration: { getPathFromGitProvider: () => string };
+  let configuration: ReturnType<TestConfigurationBuilder['build']>;
   let pipelineRunRepository: InMemoryRepository<WorkflowJsonResponse>;
   let pipelineJobsRepository: InMemoryRepository<WorkflowJobJsonResponse>;
   const logger = new MockLoggerBuilder().build();
 
   beforeEach(() => {
     tempDir = mkdtempSync(join(tmpdir(), 'smm-jobs-malformed-'));
-    configuration = { getPathFromGitProvider: (): string => tempDir };
+    configuration = new TestConfigurationBuilder().withGetPathFromGitProvider(tempDir).build();
     pipelineRunRepository = new InMemoryRepository<WorkflowJsonResponse>();
     pipelineJobsRepository = new InMemoryRepository<WorkflowJobJsonResponse>();
   });
@@ -325,7 +326,7 @@ describe('Fetch jobs pipeline repository - readJson malformed content', () => {
 
     const githubWorkflowClient: GithubWorkflowJobClient = { fetchJobsPage: vi.fn() };
     const repository = new PipelinesJobFetchRepository(
-      configuration as never,
+      configuration,
       githubWorkflowClient,
       pipelineRunRepository,
       pipelineJobsRepository,

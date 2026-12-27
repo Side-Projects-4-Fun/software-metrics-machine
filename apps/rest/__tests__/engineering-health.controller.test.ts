@@ -1,14 +1,27 @@
 import { BadRequestException } from '@nestjs/common';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi, type MockInstance } from 'vitest';
+import { EngineeringHealthOrchestrator, EngineeringHealthRegistry } from '@smmachine/core';
 import { EngineeringHealthController } from '../src/controllers/engineering-health.controller';
+
+function createController(): {
+  controller: EngineeringHealthController;
+  evaluate: MockInstance<EngineeringHealthOrchestrator['evaluate']>;
+} {
+  const orchestrator = new EngineeringHealthOrchestrator(new EngineeringHealthRegistry());
+  const evaluate = vi.spyOn(orchestrator, 'evaluate').mockResolvedValue({
+    generatedAt: '2026-07-18T00:00:00.000Z',
+    evaluations: [],
+  });
+
+  return {
+    controller: new EngineeringHealthController(orchestrator),
+    evaluate,
+  };
+}
 
 describe('EngineeringHealthController', () => {
   it('maps query parameters to orchestrator evaluate input', async () => {
-    const evaluate = vi.fn().mockResolvedValue({
-      generatedAt: '2026-07-18T00:00:00.000Z',
-      evaluations: [],
-    });
-    const controller = new EngineeringHealthController({ evaluate } as never);
+    const { controller, evaluate } = createController();
 
     await controller.evaluate({
       metric: 'coverage,pipeline-duration',
@@ -49,21 +62,16 @@ describe('EngineeringHealthController', () => {
   });
 
   it('rejects a raw_filters query parameter that is not a single string', async () => {
-    const evaluate = vi.fn().mockResolvedValue({ generatedAt: '', evaluations: [] });
-    const controller = new EngineeringHealthController({ evaluate } as never);
+    const { controller, evaluate } = createController();
 
-    await expect(
-      controller.evaluate({ raw_filters: ['status=success'] as unknown as string })
-    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(controller.evaluate({ raw_filters: ['status=success'] })).rejects.toBeInstanceOf(
+      BadRequestException
+    );
     expect(evaluate).not.toHaveBeenCalled();
   });
 
   it('omits previous block when comparison dates are absent', async () => {
-    const evaluate = vi.fn().mockResolvedValue({
-      generatedAt: '2026-07-18T00:00:00.000Z',
-      evaluations: [],
-    });
-    const controller = new EngineeringHealthController({ evaluate } as never);
+    const { controller, evaluate } = createController();
 
     await controller.evaluate({
       metric: 'pipeline-duration',

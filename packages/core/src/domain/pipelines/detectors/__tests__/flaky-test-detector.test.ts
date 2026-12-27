@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { FlakyTestDetector } from '../flaky-test-detector';
+import type { ConfigurableTestTarget } from '../../../../infrastructure/configuration';
 import {
   PipelineJobBuilder,
   PipelineRunBuilder,
   PipelineStepBuilder,
 } from '../../../../test/domain/domain-builders';
 
-const TARGET = { pipeline: '.github/workflows/ci.yml', job: 'test' };
+const TARGET: ConfigurableTestTarget = { pipeline: '.github/workflows/ci.yml', job: 'test' };
 
 describe('FlakyTestDetector', () => {
   it('classifies a step that passes and fails across runs as flaky', () => {
@@ -381,7 +382,7 @@ describe('FlakyTestDetector', () => {
 
   it('labels the flaky step with the configured target kind', () => {
     const detector = new FlakyTestDetector();
-    const target = { ...TARGET, kind: 'integration' as const };
+    const target: ConfigurableTestTarget = { ...TARGET, kind: 'integration' };
     const runOne = new PipelineRunBuilder()
       .withId('run-1')
       .withNumber(1)
