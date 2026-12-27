@@ -549,6 +549,22 @@ Key rules (from `eslint.config.mjs`):
 - `no-console`: warn (only `console.warn` and `console.error` allowed)
 - `@typescript-eslint/no-floating-promises`: error
 
+### Readability guardrails
+
+`eslint.config.mjs` and `apps/webapp/eslint.config.mjs` enforce ratchet limits on cyclomatic complexity, function
+length, file length, statement count, nesting depth, and parameter count. The current limits sit just above the
+largest existing offenders so the tree starts green; they exist to prevent new code from getting worse while the
+existing hotspots are refactored down.
+
+Lower these limits as the codebase shrinks (for example after each readability refactor) until they reach the
+steady-state targets:
+
+| Scope | complexity | max-depth | max-params | max-statements | max-lines-per-function | max-lines |
+| --- | --- | --- | --- | --- | --- | --- |
+| root `src/**/*.ts` | 50 | 4 | 12 | 120 | 900 | 2400 |
+| `apps/webapp` app/components/server/lib | 60 | 4 | 7 | 75 | 500 | 1000 |
+| steady-state target | 15 | 3 | 5 | 40 | 60 | 500 |
+
 ### Prettier
 
 ```bash

@@ -42,6 +42,21 @@ export default [
     },
   },
   {
+    files: ['**/src/**/*.ts'],
+    ignores: ['**/__tests__/**/*.ts', '**/*.test.ts', '**/*.d.ts'],
+    rules: {
+      complexity: ['error', 50],
+      'max-depth': ['error', 4],
+      'max-params': ['error', 12],
+      'max-statements': ['error', 120],
+      'max-lines-per-function': [
+        'error',
+        { max: 900, skipBlankLines: true, skipComments: true, IIFEs: false },
+      ],
+      'max-lines': ['error', { max: 2400, skipBlankLines: true, skipComments: true }],
+    },
+  },
+  {
     files: ['**/__tests__/**/*.ts', '**/*.test.ts', '**/*.config.ts'],
     languageOptions: {
       parser: tsParser,

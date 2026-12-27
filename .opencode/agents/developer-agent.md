@@ -151,6 +151,8 @@ Documentation is part of every change by default. Never wait for the user to ask
 - Maintain CI/CD workflows under `.github/workflows/`
 - Keep Docker configurations current (`docker-compose.yml`, `Dockerfile`s)
 - Manage dependency-cruiser rules (`.dependency-cruiser.cjs` — run `pnpm lint:arch` to verify)
+- Ratchet the readability guardrail limits down in `eslint.config.mjs` and `apps/webapp/eslint.config.mjs` as large
+  functions and files shrink (current limits and targets are documented in `CONTRIBUTING.md`)
 - Review and update SonarQube properties (`sonar-project.properties`)
 - Ensure the npm publish package (`files` field in root `package.json`) includes all required artifacts
 - Maintain the `pnpm-workspace.yaml` catalog — add/remove entries when dependencies change
