@@ -197,6 +197,7 @@ The MCP server exposes these tools:
 | `smm_get_change_request_comments`           | Comments per change request (overall or by-period when `aggregateBy` is set).                                                                                 |
 | `smm_get_change_request_comments_by_author` | Comment counts grouped by author, with optional top-N limit.                                                                                                  |
 | `smm_get_change_request_first_comment_time` | Time to first comment (hours) by author with selectable statistical method.                                                                                   |
+| `smm_get_change_request_description_quality` | Scores change request descriptions (average/median score, grade distribution, signal coverage, author averages, lowest/highest scoring change requests).   |
 | `smm_get_change_request_metrics_by_month`   | Change request metrics (comments, review time, open time) grouped by month.                                                                                   |
 | `smm_get_change_request_metrics_by_week`    | Change request metrics (comments, review time, open time) grouped by week.                                                                                    |
 | `smm_get_pipeline_dashboard`                | Full pipeline dashboard (summary, runs duration, runs by, jobs time, jobs summary, job steps time, jobs duration by workflow).                                |
@@ -287,6 +288,8 @@ repository.
 `themeWords` is the number of words to group comment themes by (n-gram size, defaults to `1`), used by `smm_get_change_request_summary` only.
 `rawFilters` is a raw provider filter string passed through to the Git provider (e.g. `status=draft,author=john`).
 `filter` is a saved filter name or id. When set, missing filter fields are filled from the saved filter.
+`smm_get_change_request_description_quality` uses the same filters and `top` (defaults to `10`) to list the lowest and
+highest scoring change requests; `weekends` does not alter description scores.
 
 ### Pipeline dashboard filters
 

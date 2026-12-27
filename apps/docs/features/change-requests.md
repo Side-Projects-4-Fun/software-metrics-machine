@@ -650,6 +650,9 @@ applies the same date, author, commenter, and label filters plus `top`, and wrap
 GET /change-requests/description-quality?start_date=2025-01-01&end_date=2025-01-31&top=3
 ```
 
+The MCP tool `smm_get_change_request_description_quality` exposes the same analysis with the shared change request
+filters and `top`.
+
 :::
 
 ### How It Computes and Filters

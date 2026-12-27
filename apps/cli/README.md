@@ -76,6 +76,7 @@ smm project list
       "dashboard_start_date": "2025-01-01",
       "dashboard_end_date": "2025-12-31",
       "deployment_frequency_targets": [{ "pipeline": ".github/workflows/ci.yml", "job": "deploy" }],
+      "test_targets": [{ "pipeline": ".github/workflows/ci.yml", "job": "test", "kind": "unit" }],
       "log_level": "INFO",
       "store_logs": true,
       "timezone": "Europe/Madrid",
@@ -333,6 +334,43 @@ View change request open time (days) aggregated by period.
 
 View number of comments per change request. Same options as `open-time`.
 
+#### `smm change-requests description-quality`
+
+Analyse the quality of change request descriptions (length, structure, testing evidence, issue references, links, code blocks, and screenshots).
+
+```
+--start-date <date>
+--end-date <date>
+--authors <list>
+--exclude-authors <list>
+--exclude-commenters <list>
+--labels <list>
+--raw-filters <filters>
+--top <number>                number of lowest/highest scoring change requests  (default: 10)
+--weekends <mode>             include|exclude|weekends_only  (default: include)
+--output <format>             text|json  (default: text)
+--filter <name>               apply a saved filter
+```
+
+#### `smm change-requests detect test-file-review-comments`
+
+Show the share of change request review comments attached to test files.
+
+```
+--start-date <date>
+--end-date <date>
+--authors <list>
+--exclude-authors <list>
+--exclude-commenters <list>
+--labels <list>
+--status <status>             open|closed|merged|draft
+--raw-filters <filters>
+--weekends <mode>             include|exclude|weekends_only  (default: include)
+--outlier-mode <mode>         include|flag|exclude  (default: include)
+--output <format>             text|json  (default: text)
+--filter <name>               apply a saved filter
+```
+
 ---
 
 ### `smm pipelines` — Pipeline/workflow operations
@@ -489,12 +527,62 @@ Calculate lead time for changes (DORA metric).
 --filter <name>        apply a saved filter
 ```
 
+#### `smm pipelines detect <detector>`
+
+Run a read-only pipeline detector over cached pipeline history. Supported detectors:
+
+| Detector | Description |
+| --- | --- |
+| `flaky-tests` | Test steps that passed in some runs and failed in others (including rerun flakes). |
+| `test-failure-rate` | Failure rate of test steps, optionally filtered by a minimum rate. |
+| `test-suite-duration` | Execution time of the configured test-suite jobs. |
+| `test-suite-continuity` | Whether configured `test_targets` jobs run in every matching pipeline run. |
+| `integration-test-executions` | Counts executions of `test_targets` entries whose `kind` is `integration`. |
+
+Shared options:
+
+```
+--start-date <date>
+--end-date <date>
+--event <events>              comma-separated events, e.g. push,pull_request
+--output <format>             text|json  (default: text)
+```
+
+Detector-specific options:
+
+```
+--min-runs <number>           flaky-tests (default: 2), test-failure-rate (default: 2), test-suite-duration (default: 1)
+--min-failure-rate <rate>     test-failure-rate: 0 to 1  (default: 0)
+--min-coverage <ratio>        test-suite-continuity: 0 to 1  (default: 1)
+```
+
+Examples:
+
+```bash
+smm pipelines detect flaky-tests --start-date 2026-01-01 --end-date 2026-01-31
+smm pipelines detect test-suite-continuity --min-coverage 0.8
+smm pipelines detect integration-test-executions --event push,pull_request
+```
+
 ---
 
 ### `smm code` — Code analysis operations
 
 > Code analysis requires a local git clone of the repository (`git_repository_location` in config).
 > `smm code codemaat-fetch` additionally requires **Java** to be installed.
+
+#### `smm code big-o`
+
+List Big O complexity classification for source files, or show line-level analysis for one file.
+
+```
+--search <text>               filter files by repository-relative path
+--ignore-files <patterns>     comma-separated repository-relative patterns to ignore
+--include-only <patterns>     comma-separated repository-relative patterns to include
+--file <path>                 show line-level analysis for a repository-relative file
+--limit <number>              maximum files to analyze when listing summaries  (default: 200)
+--output <format>             text|json|csv  (default: text)
+```
 
 #### `smm code fetch-commits`
 
@@ -580,6 +668,46 @@ Analyze entity ownership by developer.
 --output <format>     text|json|csv  (default: text)
 ```
 
+#### `smm code detect test-smells`
+
+Count test smells in the local test suite. Reads cached AromaDr analysis unless `--refresh` is set.
+
+```
+--language <language>         filter test files by language
+--framework <framework>       filter test files by framework
+--include <patterns>          comma-separated repository-relative include patterns
+--ignore <patterns>           comma-separated repository-relative ignore patterns
+--limit <number>              maximum test files to analyze  (default: 500)
+--refresh                     re-run analysis instead of using cached results
+--output <format>             text|json  (default: text)
+```
+
+#### `smm code detect one-to-one-test-files`
+
+Show the proportion of production files with exactly one test file.
+
+```
+--include <patterns>          comma-separated repository-relative include patterns
+--ignore <patterns>           comma-separated repository-relative ignore patterns
+--output <format>             text|json  (default: text)
+```
+
+#### `smm code test-smells run`
+
+Start the AromaDr container and analyze the local test suite.
+
+```
+--container-name <name>       AromaDr container name  (default: aromadr)
+--container-image <image>     AromaDr Docker image  (default: publioblenilio/aromadr)
+--port <port>                 host port mapped to the AromaDr backend  (default: 3000)
+--language <language>
+--framework <framework>
+--include <patterns>
+--ignore <patterns>
+--limit <number>              maximum test files to analyze  (default: 500)
+--output <format>             text|json  (default: text)
+```
+
 #### `smm code pairing-index`
 
 Calculate developer pairing index.
@@ -624,6 +752,31 @@ Fetch comments for one issue, or every comment created inside a window.
 --output <format>     text|json  (default: text)
 ```
 
+#### `smm issues detect <detector>`
+
+Run a read-only issue detector over cached issues. Supported detectors:
+
+| Detector | Description |
+| --- | --- |
+| `bdd-style` | Share of issues whose description or title follows Given/When/Then. |
+| `author-proportion` | Share of tickets created by each author. |
+| `spike-proportion` | Share of tickets whose title marks them as spikes. |
+| `bug-ratio` | Share of tickets classified as bugs by title or label. |
+| `scope-updates` | Share of tickets updated after creation. |
+| `commit-ticket-linkage` | Share of commits whose message references a ticket. |
+
+Shared options for `bdd-style`, `author-proportion`, `spike-proportion`, `bug-ratio`, and `scope-updates`:
+
+```
+--start-date <date>
+--end-date <date>
+--status <status>
+--label <labels>
+--output <format>     text|json  (default: text)
+```
+
+`commit-ticket-linkage` accepts only `--output <format>` and runs over all cached commits (`smm code fetch-commits`) and issues (`smm issues fetch`).
+
 ---
 
 ### `smm sonarqube` — SonarQube integration operations
@@ -635,7 +788,7 @@ Start a local SonarQube instance (if needed) and run sonar-scanner via Docker.
 ```
 --container-server-name <name>     (default: sonarqube)
 --scanner-container-name <name>    (default: sonarqube-scanner)
---container-server-image <image>   (default: sonarqube:community)
+--container-server-image <image>   (default: sonarqube:26.12.0.136340-community)
 --scanner-image <image>            (default: sonarsource/sonar-scanner-cli)
 --data-dir <path>                  host path mounted to /opt/sonarqube/data  (default: ./sonarqube_data)
 --server-port <port>               host port mapped to SonarQube 9000  (default: 9000)
@@ -939,7 +1092,7 @@ Delete a project from `smm_config.json`.
 
 ## Development
 
-Requires **Node.js ≥ 26.4.0** and **pnpm ≥ 10.0.0**.
+Requires **Node.js ≥ 26.13.1** and **pnpm ≥ 12.23.0**.
 
 ```bash
 # Install dependencies from repo root

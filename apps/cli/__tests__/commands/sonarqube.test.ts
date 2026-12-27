@@ -385,7 +385,7 @@ describe('cli: SonarQube Commands', () => {
       expect(runAnalysisMock).toHaveBeenCalledWith({
         containerName: 'sonarqube',
         scannerContainerName: 'sonarqube-scanner',
-        containerImage: 'sonarqube:community',
+        containerImage: 'sonarqube:26.12.0.136340-community',
         scannerImage: 'sonarsource/sonar-scanner-cli',
         dataDirectory: expect.stringContaining('sonarqube_data'),
         sourceDirectory: expect.any(String),

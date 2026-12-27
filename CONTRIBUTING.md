@@ -23,8 +23,8 @@ Thanks for contributing. This repository is a **pnpm TypeScript monorepo** with 
 
 | Tool    | Version    | Notes                                          |
 | ------- | ---------- | ---------------------------------------------- |
-| Node.js | `>=26.4.0` | Exact: `26.13.1` — see `.nvmrc`, use `nvm use` |
-| pnpm    | `>=10.0.0` | Exact: `12.31.0` (`packageManager`)            |
+| Node.js | `>=26.13.1` | Exact: `26.15.1` — see `.nvmrc`, use `nvm use` |
+| pnpm    | `>=12.23.0` | Exact: `12.31.0` (`packageManager`)            |
 | Git     | any        |                                                |
 
 ### TypeScript toolchain
@@ -44,8 +44,8 @@ Both packages come from the pnpm catalog in `pnpm-workspace.yaml`:
 | `typescript`         | `npm:@typescript/typescript6` | `tsc6` |
 | `@typescript/native` | `npm:typescript@^7`           | `tsc`  |
 
-Never point `typescript` straight at 7.x — the API consumers above will break. See
-[ADR 0009](internal-docs/adrs/0009-typescript-7-native-compiler.md).
+Never point `typescript` straight at 7.x — the API consumers above will break. See `AGENTS.md` for the full
+technology stack.
 
 Optional:
 
@@ -55,8 +55,8 @@ Optional:
 ### Quick environment check
 
 ```bash
-node --version   # should be >=26.4.0
-pnpm --version   # should be >=10.0.0
+node --version   # should be >=26.13.1
+pnpm --version   # should be >=12.23.0
 nvm use          # if using nvm, reads .nvmrc
 ```
 
@@ -305,8 +305,8 @@ files.
 ### Building a released documentation version locally
 
 To inspect the docs of an older release, check out the commit tagged for that release and build its docs project. Each
-row lists the commit from `chore: tagged version <version>`; its `docs/vitepress` directory is the documentation for
-that version. Releases before `0.2.0` have no documentation site.
+row lists the commit from `chore: tagged version <version>`; releases up to `0.11.0` kept their documentation in
+`docs/vitepress`, while current development uses `apps/docs`. Releases before `0.2.0` have no documentation site.
 
 ```bash
 git worktree add ../smm-docs-v0.9.0 7ee45963
@@ -322,6 +322,7 @@ does not touch the monorepo install. Remove the worktree afterwards with `git wo
 
 | Version | Commit |
 | --- | --- |
+| 0.11.0 | 70604bd0 |
 | 0.10.0 | df3ed977 |
 | 0.9.0 | 7ee45963 |
 | 0.8.2 | 96b67a83 |
@@ -595,7 +596,7 @@ docker compose up sonarqube
 
 Services:
 
-- **SonarQube** — port 9000, `sonarqube:10-community`
+- **SonarQube** — port 9000, `sonarqube:26.12.0.136340-community`
 - **API** — port 8000, `node:26-slim`
 - **Webapp** — port 3000, `node:26-slim`
 

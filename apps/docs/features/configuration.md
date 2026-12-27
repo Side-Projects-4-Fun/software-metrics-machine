@@ -210,6 +210,7 @@ Offset-aware date-time values such as `2026-01-01T09:00:00+01:00` are treated as
 | `jira_email` | Jira account email | No |
 | `jira_token` | Jira API token | No |
 | `jira_project` | Jira project key | No |
+| `issues_provider` | Issue tracker provider: `jira` (default), `github`, or `jira-csv` | No |
 | `sonar_url` | SonarQube server URL | No |
 | `sonar_token` | SonarQube token | No |
 | `sonar_project` | SonarQube project key | No |

@@ -116,7 +116,7 @@ Options:
 
 - `--container-server-name`: SonarQube container name (default: `sonarqube`)
 - `--scanner-container-name`: Scanner container name (default: `sonarqube-scanner`)
-- `--container-server-image`: SonarQube Docker image (default: `sonarqube:community`)
+- `--container-server-image`: SonarQube Docker image (default: `sonarqube:26.12.0.136340-community`)
 - `--scanner-image`: Scanner Docker image (default: `sonarsource/sonar-scanner-cli`)
 - `--data-dir`: Host path for SonarQube data (default: `./sonarqube_data`)
 - `--server-port`: Host port for SonarQube (default: `9000`)

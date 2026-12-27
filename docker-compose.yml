@@ -1,6 +1,6 @@
 services:
   sonarqube:
-    image: sonarqube:10-community
+    image: sonarqube:26.12.0.136340-community
     ports:
       - '9000:9000'
     volumes:

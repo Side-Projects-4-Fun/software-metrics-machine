@@ -90,7 +90,11 @@ export function createSonarQubeCommands(program: SmmCommand): void {
       'SonarQube scanner container name',
       'sonarqube-scanner'
     )
-    .option('--container-server-image <image>', 'SonarQube Docker image', 'sonarqube:community')
+    .option(
+      '--container-server-image <image>',
+      'SonarQube Docker image',
+      'sonarqube:26.12.0.136340-community'
+    )
     .option(
       '--scanner-image <image>',
       'Sonar scanner Docker image',

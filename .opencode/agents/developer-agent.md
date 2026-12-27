@@ -144,7 +144,7 @@ Documentation is part of every change by default. Never wait for the user to ask
 
 ### 6. Repository Maintenance
 
-- Bump Node.js and pnpm versions in `.nvmrc`, `package.json`, and documentation
+- Bump Node.js and pnpm versions in `.nvmrc`, `envvars.for.actions`, `package.json`, and documentation
 - Update dependencies via pnpm catalog (`pnpm-workspace.yaml`)
 - Run `pnpm update` for minor/patch bumps and `pnpm update --latest` for majors (review changelogs first)
 - Audit dependencies with `pnpm audit` and fix vulnerabilities
@@ -347,10 +347,10 @@ resolved version per family.
 
 #### Node.js / pnpm version bumps
 
-1. Update `.nvmrc` with the new Node.js version
+1. Update `.nvmrc` and `envvars.for.actions` (`NODE_VERSION`) with the new Node.js version
 2. Update `package.json` → `engines.node` and `engines.pnpm`
-3. Update `package.json` → `packageManager` field
-4. Update `CONTRIBUTING.md` version table
+3. Update `package.json` → `packageManager` field and `envvars.for.actions` (`PNPM_VERSION`)
+4. Update `CONTRIBUTING.md` version table and `AGENTS.md` technology stack
 5. Verify: `pnpm clean:install && pnpm build && pnpm test && pnpm lint`
 
 #### Architecture validation
