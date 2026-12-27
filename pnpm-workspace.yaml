@@ -88,7 +88,7 @@ catalog:
   tsx: ^4.23.16
   turbo: ^2.11.17
   typescript: npm:@typescript/typescript6@^6.0.2
-  vitepress: ^1.6.4
+  vitepress: 2.0.0-alpha.21
   vitepress-plugin-mermaid: ^2.0.17
   vitepress-plugin-tabs: ^0.9.1
   vitest: ^5.1.2

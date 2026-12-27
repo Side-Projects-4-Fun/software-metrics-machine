@@ -229,7 +229,7 @@ smm change-requests summary \
 
 Output:
 
-```textplain
+```text
 Change Requests Summary:
 
 Total change requests: 876

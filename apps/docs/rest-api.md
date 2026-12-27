@@ -260,10 +260,10 @@ Or with the binary directly:
 DEBUG=true PORT=8000 node apps/rest/dist/main.js
 ```
 
-```{tip}
+::: tip
 HTTP-level logging does not currently read per-project `log_level` from `smm_config.json`. Domain service logs
 always respect it. If you need HTTP logs, use `DEBUG=true`.
-```
+:::
 
 ## Configuration
 

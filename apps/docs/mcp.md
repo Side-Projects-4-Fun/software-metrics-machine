@@ -824,10 +824,10 @@ Accepted levels are `debug`, `info`, `notice`, `warning`, `error`, `critical`, `
 Setting the level to `debug` is equivalent to starting the server with `--debug`. The `info` level enables
 transport and request lifecycle logs without the detailed operation traces.
 
-```{tip}
+::: tip
 Transport and operation logs are independent of `smm_config.json` because the server may not have a project loaded at the
 time startup messages are written. Domain service logs always use the project's log level settings.
-```
+:::
 
 ## Security notes
 
