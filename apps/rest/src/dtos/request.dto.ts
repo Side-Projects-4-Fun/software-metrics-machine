@@ -21,6 +21,14 @@ function normalizeArrayQueryParam(value: unknown): string[] | undefined {
 }
 
 export class BaseQueryDto {
+  @ApiPropertyOptional({
+    type: String,
+    description: 'Configured project name to load data for',
+  })
+  @IsOptional()
+  @IsString()
+  project?: string;
+
   @ApiPropertyOptional({ description: 'Start date or datetime in ISO 8601 format' })
   @IsOptional()
   @IsDateString()

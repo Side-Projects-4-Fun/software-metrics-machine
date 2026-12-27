@@ -40,4 +40,13 @@ describe('Jira', () => {
         );
       });
   });
+
+  it('should accept the active project query parameter used by the dashboard', async () => {
+    await request(app.getHttpServer())
+      .get('/api/metrics/issues?project=owner%2Frepo')
+      .expect(200)
+      .expect(() => {
+        expect(services.issuesRepository.getIssues).toHaveBeenCalled();
+      });
+  });
 });

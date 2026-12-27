@@ -71,6 +71,7 @@ Each feature has its own page:
 - [Source Code](./features/code.md)
 - [Architecture](./features/architecture.md)
 - [Change Requests](./features/change-requests.md)
+- [Issue tracking](./issues.md)
 - [Pipelines](./features/pipelines.md)
 - [Configuration](./features/configuration.md)
 - [SonarQube](./sonarqube.md)

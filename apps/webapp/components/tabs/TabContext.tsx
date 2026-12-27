@@ -10,6 +10,7 @@ const dashboardTabs = [
   { value: 'insights', label: 'Insights', href: '/dashboard/insights/' },
   { value: 'pipelines', label: 'Pipelines', href: '/dashboard/pipelines/' },
   { value: 'change-requests', label: 'Change Requests', href: '/dashboard/change-requests/' },
+  { value: 'issues', label: 'Issues', href: '/dashboard/issues/' },
   { value: 'source-code', label: 'Source Code', href: '/dashboard/source-code/' },
   { value: 'architecture', label: 'Architecture', href: '/dashboard/architecture/' },
   { value: 'sonarqube', label: 'SonarQube', href: '/dashboard/sonarqube/' },

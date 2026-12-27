@@ -94,9 +94,26 @@ export function buildSonarqubeApiParams(filters: DashboardFilters): ApiParams {
   };
 }
 
+export function buildIssueMetricsApiParams(filters: DashboardFilters): ApiParams {
+  return {
+    startDate: filters.startDate || undefined,
+    endDate: filters.endDate || undefined,
+  };
+}
+
+export function buildIssueDetectorApiParams(filters: DashboardFilters): ApiParams {
+  return {
+    start_date: filters.startDate || undefined,
+    end_date: filters.endDate || undefined,
+    labels: filters.labelSelector?.length ? filters.labelSelector.join(',') : undefined,
+  };
+}
+
 export const apiParamBuilders = {
   pipeline: buildPipelineApiParams,
   sourceCode: buildSourceCodeApiParams,
   changeRequest: buildChangeRequestApiParams,
   sonarqube: buildSonarqubeApiParams,
+  issueMetrics: buildIssueMetricsApiParams,
+  issueDetector: buildIssueDetectorApiParams,
 };

@@ -119,6 +119,7 @@ export class FilterResolver {
         'topEntries',
         'typeChurn',
       ],
+      issues: ['startDate', 'endDate', 'labelSelector'],
       'engineering-health': [
         'startDate',
         'endDate',

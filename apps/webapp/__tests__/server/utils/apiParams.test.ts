@@ -1,4 +1,9 @@
-import { buildPipelineApiParams, buildChangeRequestApiParams } from '@/server/utils/apiParams';
+import {
+  buildPipelineApiParams,
+  buildChangeRequestApiParams,
+  buildIssueMetricsApiParams,
+  buildIssueDetectorApiParams,
+} from '@/server/utils/apiParams';
 
 describe('buildChangeRequestApiParams', () => {
   it('includes status when changeRequestStatus is provided', () => {
@@ -63,5 +68,50 @@ describe('buildPipelineApiParams', () => {
     expect(params.outlier_mode).toBe('exclude');
     expect(params.workflow_path).toBe('release.yml');
     expect(params.job_name).toBe('deploy');
+  });
+});
+
+describe('buildIssueMetricsApiParams', () => {
+  it('uses camelCase date params', () => {
+    const params = buildIssueMetricsApiParams({
+      startDate: '2026-01-01',
+      endDate: '2026-01-31',
+    });
+
+    expect(params.startDate).toBe('2026-01-01');
+    expect(params.endDate).toBe('2026-01-31');
+  });
+
+  it('omits empty dates', () => {
+    const params = buildIssueMetricsApiParams({ startDate: '', endDate: '' });
+
+    expect(params.startDate).toBeUndefined();
+    expect(params.endDate).toBeUndefined();
+  });
+});
+
+describe('buildIssueDetectorApiParams', () => {
+  it('uses snake_case dates and joins labels', () => {
+    const params = buildIssueDetectorApiParams({
+      startDate: '2026-01-01',
+      endDate: '2026-01-31',
+      labelSelector: ['bug', 'payments'],
+    });
+
+    expect(params.start_date).toBe('2026-01-01');
+    expect(params.end_date).toBe('2026-01-31');
+    expect(params.labels).toBe('bug,payments');
+  });
+
+  it('omits empty dates and labels', () => {
+    const params = buildIssueDetectorApiParams({
+      startDate: '',
+      endDate: '',
+      labelSelector: [],
+    });
+
+    expect(params.start_date).toBeUndefined();
+    expect(params.end_date).toBeUndefined();
+    expect(params.labels).toBeUndefined();
   });
 });

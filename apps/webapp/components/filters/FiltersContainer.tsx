@@ -60,6 +60,7 @@ const SECTION_FILTER_KEYS: Record<DashboardSection, (keyof DashboardFilters)[]> 
     'topEntries',
     'typeChurn',
   ],
+  issues: ['labelSelector'],
   architecture: ['ignorePatternFiles', 'includePatternFiles'],
   sonarqube: ['ignorePatternFiles', 'includePatternFiles', 'sonarqubeRemoveFolders', 'topEntries'],
   'engineering-health': [

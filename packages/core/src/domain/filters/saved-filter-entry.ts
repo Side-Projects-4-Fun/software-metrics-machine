@@ -43,6 +43,7 @@ export type DashboardSection =
   | 'pipelines'
   | 'change-requests'
   | 'source-code'
+  | 'issues'
   | 'engineering-health'
   | 'architecture'
   | 'sonarqube';

@@ -7,6 +7,7 @@ const VALID_SECTIONS: DashboardSection[] = [
   'pipelines',
   'change-requests',
   'source-code',
+  'issues',
   'engineering-health',
   'architecture',
   'sonarqube',

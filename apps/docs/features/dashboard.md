@@ -20,11 +20,14 @@ The dashboard is split into these tabs:
 - **Engineering Health**: leadership report for delivery, quality, collaboration, and architecture signals.
 - **Pipelines**: workflow run duration, job duration, job status, reruns, and job step analysis.
 - **Change Requests**: review time, comment activity, change request throughput, themes, and change request statistics.
+- **Issues**: issue summary, issue list, and the BDD style, author proportion, spike proportion, bug ratio, scope updates, and commit ticket linkage detectors.
 - **Source Code**: churn, effort, ownership, coupling, pairing, paired commits, and Big O classification.
 - **Architecture**: C4-style diagrams, elements, and relationships from generated architecture snapshots.
 - **SonarQube**: quality ratings, measurements, component metrics, and historical trends.
 
 The current tab keeps the active query-string filters when you move between dashboard sections.
+
+See [Issue tracking](../issues.md) for the Issues tab cards and detectors.
 
 See [Engineering Health](./engineering-health.md) for the report page that combines these signals into scorecards,
 trend analysis, deployment-target delivery views, and printable report references.
@@ -102,7 +105,7 @@ smm filters save "Q3 main branch" \
 ```
 
 The `--section` option is required. Available sections are `insights`, `pipelines`, `change-requests`,
-`source-code`, `engineering-health`, `architecture`, and `sonarqube`.
+`source-code`, `issues`, `engineering-health`, `architecture`, and `sonarqube`.
 
 Show and delete saved filters:
 

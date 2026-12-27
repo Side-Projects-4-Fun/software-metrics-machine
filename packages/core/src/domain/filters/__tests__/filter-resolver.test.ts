@@ -129,6 +129,27 @@ describe('FilterResolver', () => {
       expect(merged.workflowSelector).toBe('deploy.yml');
     });
 
+    it('fills issue section keys from a stored issues filter', async () => {
+      const config = buildConfig();
+      const storedFilters: DashboardFilters = {
+        ...defaultFilters,
+        startDate: '2026-01-01',
+        endDate: '2026-01-31',
+        labelSelector: ['bug', 'backend'],
+      };
+
+      await resolver.saveFilter(config, 'issues', 'Bug issues', storedFilters);
+
+      const merged = await resolver.resolveSavedFilterOptions(config, 'issues', {
+        filter: 'Bug issues',
+        startDate: '2026-03-01',
+      });
+
+      expect(merged.startDate).toBe('2026-03-01');
+      expect(merged.endDate).toBe('2026-01-31');
+      expect(merged.labelSelector).toEqual(['bug', 'backend']);
+    });
+
     it('treats an empty array as not-provided and fills it from the stored filter', async () => {
       const config = buildConfig();
       const storedFilters: DashboardFilters = {

@@ -1,6 +1,7 @@
 export { sourceCodeAPI } from './sourceCode';
 export { pipelineAPI } from './pipeline';
 export { changeRequestAPI } from './changeRequest';
+export { issueAPI } from './issues';
 export { sonarqubeAPI } from './sonarqube';
 export { architectureAPI } from './architecture';
 export { engineeringHealthAPI } from './engineeringHealth';

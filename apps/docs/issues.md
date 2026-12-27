@@ -326,6 +326,38 @@ The default Jira layout is unchanged (`jira/issues.json`), so existing data need
 GitHub issues live under `github/`, and Jira CSV exports are cached under `jira-csv/`. Both are
 independent of `git_provider`.
 
+## Dashboard
+
+The **Issues** tab at `http://localhost:3000/dashboard/issues` renders the cached issue data and the issue detectors:
+
+- **Issue Summary**: the configured issue provider, the total issue count, and the issue breakdown by status.
+- **Issue List**: the cached issue records with key, title, status, author, labels, and creation date. Issue titles link
+  to the provider when a URL is known.
+- **BDD Style Issues**, **Bug Ratio**, **Spike Proportion**, **Scope Updates**: each detector card shows the matched
+  count, the share of issues (`matchPercent`), and the matched issues with the detector evidence.
+- **Author Proportion**: the author shares with each author's ticket count and percentage.
+- **Commit Ticket Linkage**: linked commits, linked percentage, matched commits, and commits per ticket.
+
+The Issues tab is read-only and uses the data already cached by the CLI. Run `smm issues fetch` (and
+`smm code fetch-commits` for commit ticket linkage) before opening the dashboard.
+
+The tab uses the shared dashboard date range (`startDate`, `endDate`) for the issue count, the issue list, and the
+date-based detectors. The `labelSelector` query parameter filters the detectors by label:
+
+```text
+http://localhost:3000/dashboard/issues?startDate=2026-01-01&endDate=2026-03-31&labelSelector=bug,backend
+```
+
+Saved filters support the `issues` section:
+
+```bash
+smm filters save "Q1 issues" --section issues --start-date 2026-01-01 --end-date 2026-03-31
+smm filters list --section issues
+```
+
+Dashboard cards link their info popover to the same metric catalog entries used by the CLI, REST API, and MCP server.
+See [Dashboard](./features/dashboard.md) for the shared dashboard filters and saved views.
+
 ## REST and MCP
 
 - `GET /api/metrics/issues` returns `{ provider, totalIssues, issues }`.

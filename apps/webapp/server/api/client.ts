@@ -80,6 +80,8 @@ const ALLOWED_API_ENDPOINTS = new Set<string>([
   '/change-requests/first-comment-time',
   '/change-requests/summary',
   '/change-requests/through-time',
+  '/api/metrics/issues',
+  '/issues/detect',
   '/sonarqube/component-tree',
   '/sonarqube/component-tree/history',
   '/sonarqube/evaluate',

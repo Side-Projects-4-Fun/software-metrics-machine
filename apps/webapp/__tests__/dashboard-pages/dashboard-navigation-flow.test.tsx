@@ -266,6 +266,7 @@ describe('Dashboard Navigation with Filters Flow', () => {
       expect(screen.getByRole('tab', { name: /Insights/i })).toBeInTheDocument();
       expect(screen.getByRole('tab', { name: /Pipelines/i })).toBeInTheDocument();
       expect(screen.getByRole('tab', { name: /Change Requests/i })).toBeInTheDocument();
+      expect(screen.getByRole('tab', { name: /Issues/i })).toBeInTheDocument();
       expect(screen.getByRole('tab', { name: /Source Code/i })).toBeInTheDocument();
     });
   });

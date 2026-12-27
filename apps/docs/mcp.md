@@ -397,9 +397,9 @@ returns both the JSON view and a Mermaid `flowchart LR` diagram string.
 }
 ```
 
-`section` is one of `insights`, `pipelines`, `change-requests`, `source-code`, `engineering-health`, `architecture`,
-`sonarqube`. When set, only saved filters in that section are returned. When omitted, all saved filters and reports
-are returned.
+`section` is one of `insights`, `pipelines`, `change-requests`, `source-code`, `issues`, `engineering-health`,
+`architecture`, `sonarqube`. When set, only saved filters in that section are returned. When omitted, all saved
+filters and reports are returned.
 
 `smm_get_saved_filter` accepts:
 
