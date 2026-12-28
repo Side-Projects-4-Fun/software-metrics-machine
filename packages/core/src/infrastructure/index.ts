@@ -6,5 +6,7 @@ export * from './repository-factory';
 export * from './sqlite-repository';
 export * from './sqlite-migrations';
 export * from './sqlite-connection';
+export * from './sqlite-inspection';
+export * from './sqlite-load-stats';
 export * from './timezone-provider';
 export * from './user-settings';

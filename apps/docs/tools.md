@@ -22,6 +22,31 @@ smm tools json-merge [OPTIONS]
 smm tools json-merge --input '*.json' --output merged.json --pretty
 ```
 
+## SQLite stats
+
+Inspects the SQLite data store and reports table sizes and payload distribution.
+
+```bash
+smm tools sqlite-stats [OPTIONS]
+```
+
+| Option            | Description                                                                                          | Default                 |
+|-------------------|------------------------------------------------------------------------------------------------------|-------------------------|
+| `--path PATH`     | Data directory or `smm.sqlite` file to inspect. A store root scans every `<project>/smm.sqlite` below it | Active project database |
+| `--output FORMAT` | Output format (`text` or `json`)                                                                     | `text`                  |
+
+The text report lists each table with its row count and payload size, plus a per-namespace breakdown for tables
+that store namespaces. The JSON output returns `{ database, fileSizeBytes, tables }` for a single database and
+`{ databases: [...] }` when the target contains multiple project databases.
+
+### Examples
+
+```bash
+smm tools sqlite-stats
+smm tools sqlite-stats --path /path/to/data-folder
+smm tools sqlite-stats --path /path/to/data-folder --output json
+```
+
 ## Health Check
 
 `health-check` is its own top-level command group (not part of `smm tools`). It analyzes the quality and

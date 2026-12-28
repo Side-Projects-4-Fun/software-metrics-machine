@@ -110,7 +110,7 @@ describe('ChangeRequestsSqliteRepository', () => {
       ]
     );
 
-    const repository = new ChangeRequestsSqliteRepository(config, timeZoneProvider);
+    const repository = new ChangeRequestsSqliteRepository(config, timeZoneProvider, logger);
     const changeRequests = await repository.loadChangeRequestsWithFilters({
       startDate: '2026-01-01',
       authors: ['alice'],

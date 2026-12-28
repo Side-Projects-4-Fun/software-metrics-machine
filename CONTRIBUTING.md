@@ -253,6 +253,25 @@ pnpm dev
 pnpm cli -- dashboard serve
 ```
 
+### SQLite diagnostics
+
+```bash
+# Report row counts, payload size, and namespaces for the active project database
+pnpm cli tools sqlite-stats
+
+# Report a specific data folder, project directory, or database file
+pnpm cli tools sqlite-stats --path /path/to/data-folder
+pnpm cli tools sqlite-stats --path /path/to/data-folder/github_owner_repo/smm.sqlite
+
+# Machine-readable output
+pnpm cli tools sqlite-stats --path /path/to/data-folder --output json
+```
+
+Namespace load diagnostics are opt-in through `SMM_SQLITE_DEBUG` (`true` or `1`); nothing is shown when it is unset or
+false. When enabled, every load prints a status line with the namespace, row count, payload size, duration, and memory
+snapshot (heap used before/after, heap delta, heap total, and process RSS); loads over 256 MB of payload are flagged as
+warnings.
+
 ### Acceptance and e2e suites
 
 ```bash

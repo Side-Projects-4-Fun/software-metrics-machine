@@ -142,6 +142,16 @@ Project-specific `GITHUB_TOKEN` takes precedence over project `github_token` and
 project-specific environment variables are used only when the selected project does not set the corresponding
 `smm_config.json` key, except `LOGGING_LEVEL`, which overrides `log_level`.
 
+## Runtime diagnostics
+
+These environment variables tune runtime diagnostics and are not part of `smm_config.json`:
+
+- `SMM_SQLITE_DEBUG`: opt-in flag (`true` or `1`) for SQLite namespace load diagnostics. When unset or false, nothing is
+  shown. When enabled, every load prints a status line with the namespace, row count, payload size, duration, and memory
+  snapshot (heap used before/after, heap delta, heap total, process RSS); loads over 256 MB of payload are flagged as
+  warnings. Output is written even if the configured log level suppresses it. See
+  [Dashboard](./dashboard.md#large-data-sets-and-memory).
+
 ## Dashboard configuration
 
 These keys affect dashboard behavior:

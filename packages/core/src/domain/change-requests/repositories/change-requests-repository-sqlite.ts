@@ -1,10 +1,15 @@
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import type { DatabaseSync } from 'node:sqlite';
+import type { Logger } from '@smmachine/utils';
 import type { EnvironmentConfiguration } from '../../../infrastructure';
 import { RepositoryFactory } from '../../../infrastructure';
 import { applySqliteMigrations } from '../../../infrastructure/sqlite-migrations';
 import { openSqliteConnection } from '../../../infrastructure/sqlite-connection';
+import {
+  buildSqliteLoadStats,
+  logSqliteLoadStats,
+} from '../../../infrastructure/sqlite-load-stats';
 import type { TimeZoneProvider } from '../../../infrastructure/timezone-provider';
 import type { RawFilter } from '../../../infrastructure/parse-raw-filters-repository';
 import { ParseRawFiltersRepository } from '../../../infrastructure/parse-raw-filters-repository';
@@ -41,7 +46,8 @@ export class ChangeRequestsSqliteRepository
 
   constructor(
     configuration: EnvironmentConfiguration,
-    private readonly timeZoneProvider: TimeZoneProvider
+    private readonly timeZoneProvider: TimeZoneProvider,
+    private readonly logger: Logger
   ) {
     super();
     this.sqliteDbPath = RepositoryFactory.getSqliteDatabasePath(configuration);
@@ -85,6 +91,7 @@ export class ChangeRequestsSqliteRepository
     filters?: ChangeRequestFilters
   ): Promise<PullRequestJsonResponse[]> {
     const rows = await this.loadPayloadRows(
+      this.changeRequestsNamespace,
       'change_requests',
       this.buildChangeRequestsQuery(filters)
     );
@@ -103,6 +110,7 @@ export class ChangeRequestsSqliteRepository
 
     for (const numberChunk of this.chunkValues(uniqueNumbers, 500)) {
       const rows = await this.loadPayloadRows(
+        this.changeRequestCommentsNamespace,
         'change_request_comments',
         this.buildChangeRequestCommentsQuery(numberChunk, filters)
       );
@@ -245,7 +253,11 @@ export class ChangeRequestsSqliteRepository
     params.push(...values);
   }
 
-  private async loadPayloadRows(tableName: string, query: PayloadQuery): Promise<PayloadRow[]> {
+  private async loadPayloadRows(
+    namespace: string,
+    tableName: string,
+    query: PayloadQuery
+  ): Promise<PayloadRow[]> {
     await fs.mkdir(path.dirname(this.sqliteDbPath), { recursive: true });
     const db = openSqliteConnection(this.sqliteDbPath);
     try {
@@ -254,7 +266,20 @@ export class ChangeRequestsSqliteRepository
         return [];
       }
 
-      return db.prepare(query.sql).all(...query.params) as PayloadRow[];
+      const startedAtMs = Date.now();
+      const heapUsedBeforeBytes = process.memoryUsage().heapUsed;
+      const rows = db.prepare(query.sql).all(...query.params) as PayloadRow[];
+      logSqliteLoadStats(
+        this.logger,
+        buildSqliteLoadStats({
+          namespace,
+          rows,
+          startedAtMs,
+          heapUsedBeforeBytes,
+        })
+      );
+
+      return rows;
     } finally {
       db.close();
     }

@@ -274,7 +274,7 @@ apps/*/src/**/*.js.map
 *.tar.gz
 *.tgz
 
-tmp/**
+**/tmp/**
 
 sonarqube_data/
 /.data/

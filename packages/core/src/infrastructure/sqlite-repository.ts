@@ -5,6 +5,7 @@ import type { Logger } from '@smmachine/utils';
 import type { Repository } from './repository';
 import { applySqliteMigrations } from './sqlite-migrations';
 import { openSqliteConnection } from './sqlite-connection';
+import { buildSqliteLoadStats, logSqliteLoadStats } from './sqlite-load-stats';
 
 type PayloadRow = {
   payload: string;
@@ -115,10 +116,22 @@ export class SqliteRepository<Item> implements Repository<Item> {
     const db = this.openDatabase();
     try {
       this.ensureSchema(db);
-      this.logger.debug(`Loading all items from SQLite namespace ${this.namespace}`);
+      const startedAtMs = Date.now();
+      const heapUsedBeforeBytes = process.memoryUsage().heapUsed;
 
       const rows = this.loadRows(db);
-      return rows.map((row) => this.deserialize(row.payload));
+      const items = rows.map((row) => this.deserialize(row.payload));
+      logSqliteLoadStats(
+        this.logger,
+        buildSqliteLoadStats({
+          namespace: this.namespace,
+          rows,
+          startedAtMs,
+          heapUsedBeforeBytes,
+        })
+      );
+
+      return items;
     } finally {
       db.close();
     }
@@ -397,6 +410,8 @@ export class SqliteRepository<Item> implements Repository<Item> {
   }
 
   private loadSonarqubeEntries(db: DatabaseSync, tableName: string): Item | null {
+    const startedAtMs = Date.now();
+    const heapUsedBeforeBytes = process.memoryUsage().heapUsed;
     const rows = db
       .prepare(
         `SELECT payload
@@ -406,11 +421,21 @@ export class SqliteRepository<Item> implements Repository<Item> {
       )
       .all(this.namespace) as { payload: string }[];
 
+    const entries = rows.length === 0 ? [] : rows.map((row) => this.deserialize(row.payload));
+    logSqliteLoadStats(
+      this.logger,
+      buildSqliteLoadStats({
+        namespace: this.namespace,
+        rows,
+        startedAtMs,
+        heapUsedBeforeBytes,
+      })
+    );
+
     if (rows.length === 0) {
       return null;
     }
 
-    const entries = rows.map((row) => this.deserialize(row.payload));
     return { entries } as unknown as Item;
   }
 

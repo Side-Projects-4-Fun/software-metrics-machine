@@ -7,6 +7,10 @@ import { RepositoryFactory } from '../../../infrastructure/repository-factory';
 import type { TimeZoneProvider } from '../../../infrastructure/timezone-provider';
 import { applySqliteMigrations } from '../../../infrastructure/sqlite-migrations';
 import { openSqliteConnection } from '../../../infrastructure/sqlite-connection';
+import {
+  buildSqliteLoadStats,
+  logSqliteLoadStats,
+} from '../../../infrastructure/sqlite-load-stats';
 import type {
   WorkflowJobJsonResponse,
   WorkflowJsonResponse,
@@ -173,7 +177,9 @@ export class PipelinesSqliteRepository
 
       this.addPipelineJobFilters(whereClauses, params, jobOptions, 'j');
 
-      return db
+      const startedAtMs = Date.now();
+      const heapUsedBeforeBytes = process.memoryUsage().heapUsed;
+      const rows = db
         .prepare(
           `SELECT j.payload
            FROM pipeline_jobs j
@@ -184,6 +190,17 @@ export class PipelinesSqliteRepository
            ORDER BY j.position ASC, j.id ASC`
         )
         .all(this.pipelineRunsNamespace, ...params) as PayloadRow[];
+      logSqliteLoadStats(
+        this.logger,
+        buildSqliteLoadStats({
+          namespace: this.pipelineJobsNamespace,
+          rows,
+          startedAtMs,
+          heapUsedBeforeBytes,
+        })
+      );
+
+      return rows;
     } finally {
       db.close();
     }
@@ -204,7 +221,20 @@ export class PipelinesSqliteRepository
       }
 
       const query = this.buildPayloadQuery(tableName, namespace, options, jobOptions);
-      return db.prepare(query.sql).all(...query.params) as PayloadRow[];
+      const startedAtMs = Date.now();
+      const heapUsedBeforeBytes = process.memoryUsage().heapUsed;
+      const rows = db.prepare(query.sql).all(...query.params) as PayloadRow[];
+      logSqliteLoadStats(
+        this.logger,
+        buildSqliteLoadStats({
+          namespace,
+          rows,
+          startedAtMs,
+          heapUsedBeforeBytes,
+        })
+      );
+
+      return rows;
     } finally {
       db.close();
     }

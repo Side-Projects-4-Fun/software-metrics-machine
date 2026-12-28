@@ -12,6 +12,15 @@ smm dashboard serve
 
 Then open `http://localhost:3000`. The `/dashboard` route opens the Insights tab by default.
 
+## Large data sets and memory
+
+SQLite namespace load diagnostics are opt-in through `SMM_SQLITE_DEBUG`. Set it to `true` (or `1`) to enable them; when
+it is unset or false, nothing is shown. When enabled, every load prints a status line with the namespace, row count,
+payload size, duration, and memory snapshot (heap used before and after the load, the heap delta, heap total, and process
+RSS); loads over 256 MB of payload are flagged as warnings. The output is written even when the configured log level
+would suppress it. The dashboard read path materializes SQLite namespaces in memory, so prefer narrower date ranges when
+a data set is very large.
+
 ## Sections
 
 The dashboard is split into these tabs:

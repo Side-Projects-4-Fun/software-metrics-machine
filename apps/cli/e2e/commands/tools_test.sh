@@ -82,3 +82,59 @@ JSON
   assert_smm_success
 }
 
+
+function test_tools_sqlite_stats_help_renders_successfully() {
+  run_smm tools sqlite-stats --help
+
+  assert_smm_output_contains "Usage:"
+  assert_smm_output_contains "sqlite-stats"
+  assert_smm_output_contains "--path"
+  assert_smm_output_contains "--output"
+  assert_smm_success
+}
+
+function test_tools_sqlite_stats_reports_active_project_database() {
+  local workspace
+
+  workspace="$(create_smm_e2e_workspace)"
+  export SMM_STORE_DATA_AT="${workspace}"
+
+  run_smm tools sqlite-stats
+
+  unset SMM_STORE_DATA_AT
+
+  assert_smm_output_contains "Database:"
+  assert_smm_output_contains "github_acme_widgets/smm.sqlite"
+  assert_smm_output_contains "smm_schema_migrations"
+  assert_smm_success
+}
+
+function test_tools_sqlite_stats_outputs_json() {
+  local workspace
+
+  workspace="$(create_smm_e2e_workspace)"
+  export SMM_STORE_DATA_AT="${workspace}"
+
+  run_smm tools sqlite-stats --output json
+
+  unset SMM_STORE_DATA_AT
+
+  assert_smm_output_contains '"database"'
+  assert_smm_output_contains '"fileSizeBytes"'
+  assert_smm_output_contains '"tables"'
+  assert_smm_success
+}
+
+function test_tools_sqlite_stats_accepts_explicit_store_root_path() {
+  local workspace
+
+  workspace="$(create_smm_e2e_workspace)"
+  export SMM_STORE_DATA_AT="${workspace}"
+
+  run_smm tools sqlite-stats --path "${workspace}"
+
+  unset SMM_STORE_DATA_AT
+
+  assert_smm_output_contains "github_acme_widgets/smm.sqlite"
+  assert_smm_success
+}

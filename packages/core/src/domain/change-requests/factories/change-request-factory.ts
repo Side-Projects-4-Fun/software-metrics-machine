@@ -14,10 +14,10 @@ import type { Logger } from '@smmachine/utils';
 export class ChangeRequestFactory {
   static create(
     config: EnvironmentConfiguration,
-    _logger: Logger,
+    logger: Logger,
     timeZoneProvider: TimeZoneProvider
   ): ReadChangeRequestsRepository {
-    return new ChangeRequestsSqliteRepository(config, timeZoneProvider);
+    return new ChangeRequestsSqliteRepository(config, timeZoneProvider, logger);
   }
 
   static createFilters(

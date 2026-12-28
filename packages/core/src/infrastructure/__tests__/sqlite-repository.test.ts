@@ -2,8 +2,9 @@ import { DatabaseSync } from 'node:sqlite';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Logger } from '@smmachine/utils';
+import { MockLoggerBuilder } from '../../test/infrastructure/mock-logger-builder';
 import type { Repository } from '..';
 import {
   EnvironmentConfiguration,
@@ -40,6 +41,7 @@ describe('sqlite repository implementations', () => {
       rmSync(tempDir, { recursive: true, force: true });
       tempDir = undefined;
     }
+    vi.unstubAllEnvs();
   });
 
   function createTempDir(): string {
@@ -118,6 +120,53 @@ describe('sqlite repository implementations', () => {
 
     expect(existsSync(dbPath)).toBe(true);
     await expect(repository.exists()).resolves.toBe(false);
+  });
+
+  it('does not log namespace load statistics when SMM_SQLITE_DEBUG is not enabled', async () => {
+    vi.stubEnv('SMM_SQLITE_DEBUG', '');
+    const statsLogger = new MockLoggerBuilder().withLevel('WARN').build();
+    const repository = new SqliteRepository<TestRecord>(
+      join(createTempDir(), 'smm.sqlite'),
+      'records.json',
+      statsLogger
+    );
+    await repository.saveAll([
+      { id: 1, name: 'first' },
+      { id: 2, name: 'second' },
+    ]);
+
+    await repository.loadAll();
+
+    expect(statsLogger.warn).not.toHaveBeenCalled();
+    expect(statsLogger.info).not.toHaveBeenCalled();
+    expect(statsLogger.debug).not.toHaveBeenCalled();
+  });
+
+  it('logs namespace load statistics when SMM_SQLITE_DEBUG is enabled', async () => {
+    vi.stubEnv('SMM_SQLITE_DEBUG', 'true');
+    const statsLogger = new MockLoggerBuilder().withLevel('INFO').build();
+    const repository = new SqliteRepository<TestRecord>(
+      join(createTempDir(), 'smm.sqlite'),
+      'records.json',
+      statsLogger
+    );
+    await repository.saveAll([{ id: 1, name: 'first' }]);
+
+    await repository.loadAll();
+
+    expect(statsLogger.info).toHaveBeenCalledWith(
+      expect.stringContaining('records.json'),
+      expect.objectContaining({
+        namespace: 'records.json',
+        rows: 1,
+        heapUsedBeforeBytes: expect.any(Number),
+        heapUsedAfterBytes: expect.any(Number),
+        heapUsedDeltaBytes: expect.any(Number),
+        heapTotalBytes: expect.any(Number),
+        rssBytes: expect.any(Number),
+      })
+    );
+    expect(statsLogger.warn).not.toHaveBeenCalled();
   });
 
   it('initializes all required application tables for a fresh SQLite install', async () => {

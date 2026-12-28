@@ -35,6 +35,7 @@ const NON_METRIC_CLI_COMMANDS = new Set<string>([
   'help',
   'metrics list',
   'tools json-merge',
+  'tools sqlite-stats',
 ]);
 
 function collectLeafCommandPaths(command: Command, prefix = ''): string[] {
