@@ -132,6 +132,7 @@ Supported project-specific environment variable suffixes are:
 - `SONAR_PROJECT`
 - `STORE_LOGS`
 - `SMM_TIMEZONE`
+- `REST_CACHE_TTL_SECONDS`
 
 The only global environment variable used by configuration loading is `SMM_STORE_DATA_AT`. Generic variables such as
 `GITHUB_TOKEN`, `JIRA_TOKEN`, `SONAR_TOKEN`, `SMM_TIMEZONE`, or `GIT_REPOSITORY_PATH` are not used. When
@@ -164,6 +165,39 @@ These keys affect dashboard behavior:
 Dashboard filtering uses the browser timezone and sends it as the `timezone` query parameter. This keeps dashboard
 date-time filtering aligned with the user viewing the dashboard. See [Dashboard](./dashboard.md) for shared dashboard
 behavior.
+
+## REST API response cache
+
+The REST API caches successful `GET` responses in memory before returning them. Cache entries are keyed by the request
+path and every query parameter (all filters, including `project` and `timezone`), so each filter combination has its
+own entry and identical filter combinations share one.
+
+Set how long cached responses stay valid, in seconds, with `rest_cache_ttl_seconds` in the project configuration:
+
+```json
+{
+  "projects": [
+    {
+      "github_repository": "your-org/frontend-app",
+      "rest_cache_ttl_seconds": 43200
+    }
+  ]
+}
+```
+
+The project-specific `<PROJECT>_REST_CACHE_TTL_SECONDS` environment variable overrides the config value. Leave the key
+unset or set it to `0` to disable the cache. The interactive wizard pre-fills `43200` seconds (12 hours). Invalid
+values are rejected when `smm_config.json` is loaded; invalid environment values are ignored and the config value is
+used instead.
+
+Cache behavior:
+
+- Responses include an `X-SMM-Cache` header with `HIT` or `MISS`. Cache hits are logged at `INFO` level with the request method and URL.
+- `/configuration` and `/version` are never cached, and non-`GET` requests bypass the cache.
+- Updating saved filters (`PUT /filters`) clears the cache.
+- The cache lives in the REST API process memory (up to 500 entries, least recently used entries are evicted) and is
+  reset when the process restarts. The TTL is read at startup, so restart the REST API after changing it.
+- `GET /configuration` reports the resolved value as `rest_cache_ttl_seconds` (`0` when disabled).
 
 ## Timezone configuration
 
@@ -228,3 +262,4 @@ Offset-aware date-time values such as `2026-01-01T09:00:00+01:00` are treated as
 | `aromadr_url` | AromaDr REST API URL for test-smell detection (default `http://localhost:3000`) | No |
 | `store_logs` | Store log files to disk (`true`/`false`) | No |
 | `timezone` | IANA timezone identifier (for example `Europe/Madrid`, `UTC`) | No |
+| `rest_cache_ttl_seconds` | REST API response cache TTL in seconds (non-negative integer). Unset or `0` disables the cache; the wizard default is `43200` (12 hours). | No |

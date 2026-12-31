@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import inquirer, { type DistinctQuestion } from 'inquirer';
 import {
+  DEFAULT_REST_CACHE_TTL_SECONDS,
   EnvironmentConfiguration,
   GitCloneService,
   resolveStoreDataAt,
@@ -42,6 +43,7 @@ type ProjectMiscAnswers = {
   log_level: string;
   timezone: string;
   store_logs: boolean;
+  rest_cache_ttl_seconds: string;
 };
 
 async function resolveStoreDataDir(
@@ -284,6 +286,14 @@ async function askMiscQuestions(
       message: 'Store logs on disk?',
       default: existing?.store_logs ?? false,
     },
+    {
+      type: 'input',
+      name: 'rest_cache_ttl_seconds',
+      message: 'REST API response cache TTL in seconds (0 disables):',
+      default: String(existing?.rest_cache_ttl_seconds ?? DEFAULT_REST_CACHE_TTL_SECONDS),
+      validate: (input: string): boolean | string =>
+        /^\d+$/.test(input.trim()) ? true : 'Enter a non-negative integer number of seconds.',
+    },
   ];
 
   return inquirer.prompt(questions);
@@ -312,6 +322,15 @@ function buildProjectConfig(
     timezone: misc.timezone,
     store_logs: misc.store_logs,
   };
+
+  const restCacheTtlSeconds = Number(misc.rest_cache_ttl_seconds);
+  if (
+    typeof misc.rest_cache_ttl_seconds === 'string' &&
+    Number.isInteger(restCacheTtlSeconds) &&
+    restCacheTtlSeconds >= 0
+  ) {
+    project.rest_cache_ttl_seconds = restCacheTtlSeconds;
+  }
 
   const location = core.git_repository_location.trim();
   if (location) {

@@ -13,22 +13,6 @@ export interface FetchApiOptions {
   skipProjectParam?: boolean;
 }
 
-type WebappSettings = {
-  fetchCache?: boolean;
-};
-
-function parseWebappSettings(value?: string): WebappSettings {
-  if (!value) {
-    return {};
-  }
-
-  try {
-    return JSON.parse(decodeURIComponent(value)) as WebappSettings;
-  } catch {
-    return {};
-  }
-}
-
 const ALLOWED_API_ENDPOINTS = new Set<string>([
   '/architecture/evaluate',
   '/architecture/snapshots',
@@ -142,14 +126,11 @@ export async function fetchAPI<Payload>(
     });
   }
 
-  const webappSettings = parseWebappSettings(cookieStore.get('smm_webapp_settings')?.value);
-  const fetchCacheMode = webappSettings.fetchCache === true ? 'force-cache' : 'no-store';
-
   const response = await fetch(url.toString(), {
     headers: {
       'Content-Type': 'application/json',
     },
-    cache: fetchCacheMode,
+    cache: 'no-store',
   });
 
   if (!response.ok) {

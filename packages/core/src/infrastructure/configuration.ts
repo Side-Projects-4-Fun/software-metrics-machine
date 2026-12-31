@@ -57,7 +57,11 @@ export interface Configuration {
   storeLogs?: boolean;
 
   timezone?: string;
+
+  restCacheTtlSeconds?: number;
 }
+
+export const DEFAULT_REST_CACHE_TTL_SECONDS = 43200;
 
 export interface ConfigurableDeploymentFrequencyTarget extends JsonObject {
   pipeline: string;
@@ -115,6 +119,7 @@ export interface SmmProjectConfig extends JsonObject {
   aromadr_url?: string;
   store_logs?: boolean;
   timezone?: string;
+  rest_cache_ttl_seconds?: number;
 }
 
 export interface SmmConfigFile extends JsonObject {
@@ -148,9 +153,22 @@ export class EnvironmentConfiguration implements Configuration {
   aromadrUrl?: string;
   storeLogs?: boolean;
   timezone?: string;
+  restCacheTtlSeconds?: number;
 
   constructor(values: Partial<Configuration> = {}) {
     Object.assign(this, values);
+  }
+
+  getRestCacheTtlSeconds(): number {
+    if (
+      this.restCacheTtlSeconds === undefined ||
+      !Number.isFinite(this.restCacheTtlSeconds) ||
+      this.restCacheTtlSeconds <= 0
+    ) {
+      return 0;
+    }
+
+    return Math.floor(this.restCacheTtlSeconds);
   }
 
   validate(): { valid: boolean; errors: string[] } {

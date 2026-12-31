@@ -36,6 +36,7 @@ one. It then asks for:
 - Log level (`DEBUG`, `INFO`, `WARN`, `ERROR`, `CRITICAL`; default `INFO`)
 - Timezone as an IANA identifier (default: the system timezone)
 - Whether to store logs on disk
+- REST API response cache TTL in seconds (default: `43200`, 12 hours; `0` disables the cache)
 
 Optional fields such as tokens are only written when you provide a value, so updating a project never wipes settings you
 left untouched.

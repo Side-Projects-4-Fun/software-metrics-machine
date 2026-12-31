@@ -374,6 +374,31 @@ describe('cli: Project Commands', () => {
       expect(config.projects[1].github_repository).toBe('acme/two');
     });
 
+    it('stores the REST API response cache TTL answer as a number', async () => {
+      mocks.prompt
+        .mockResolvedValueOnce({
+          git_provider: 'github',
+          github_repository: 'acme/widgets',
+          git_repository_location: '/repo',
+          main_branch: 'main',
+          github_token: '',
+        })
+        .mockResolvedValueOnce({ configure_jira: false, configure_sonarqube: false })
+        .mockResolvedValueOnce({
+          log_level: 'INFO',
+          timezone: 'UTC',
+          store_logs: false,
+          rest_cache_ttl_seconds: '120',
+        });
+
+      await program.parseAsync(['project', 'configure'], { from: 'user' });
+
+      const config = readConfig(tempDir) as {
+        projects: Array<{ rest_cache_ttl_seconds: number }>;
+      };
+      expect(config.projects[0].rest_cache_ttl_seconds).toBe(120);
+    });
+
     it('reports an error when smm_config.json is not valid JSON', async () => {
       writeFileSync(join(tempDir, 'smm_config.json'), '{invalid', 'utf-8');
 

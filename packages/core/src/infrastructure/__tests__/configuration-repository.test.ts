@@ -1062,4 +1062,92 @@ describe('Configuration', () => {
       expect(config.gitRepositoryLocation).toBe('/tmp/repo');
     });
   });
+
+  describe('REST response cache TTL', () => {
+    function writeProject(project: Record<string, unknown>): void {
+      tempDir = mkdtempSync(join(tmpdir(), 'smm-config-cache-'));
+      writeFileSync(
+        join(tempDir, 'smm_config.json'),
+        JSON.stringify({
+          projects: [
+            {
+              github_repository: 'org/repo-a',
+              git_repository_location: '/tmp/repo-a',
+              ...project,
+            },
+          ],
+        }),
+        'utf-8'
+      );
+    }
+
+    it('disables the cache when rest_cache_ttl_seconds is not defined', () => {
+      writeProject({});
+
+      const config = createConfigurationRepository({
+        SMM_STORE_DATA_AT: tempDir,
+      }).getActiveConfiguration();
+
+      expect(config.restCacheTtlSeconds).toBeUndefined();
+      expect(config.getRestCacheTtlSeconds()).toBe(0);
+    });
+
+    it('disables the cache when rest_cache_ttl_seconds is 0', () => {
+      writeProject({ rest_cache_ttl_seconds: 0 });
+
+      const config = createConfigurationRepository({
+        SMM_STORE_DATA_AT: tempDir,
+      }).getActiveConfiguration();
+
+      expect(config.getRestCacheTtlSeconds()).toBe(0);
+    });
+
+    it('reads rest_cache_ttl_seconds from the project config', () => {
+      writeProject({ rest_cache_ttl_seconds: 43200 });
+
+      const config = createConfigurationRepository({
+        SMM_STORE_DATA_AT: tempDir,
+      }).getActiveConfiguration();
+
+      expect(config.getRestCacheTtlSeconds()).toBe(43200);
+    });
+
+    it('lets the project-specific REST_CACHE_TTL_SECONDS env var override the config value', () => {
+      writeProject({ rest_cache_ttl_seconds: 43200 });
+
+      const config = createConfigurationRepository({
+        SMM_STORE_DATA_AT: tempDir,
+        ORG_REPO_A_REST_CACHE_TTL_SECONDS: '120',
+      }).getActiveConfiguration();
+
+      expect(config.getRestCacheTtlSeconds()).toBe(120);
+    });
+
+    it('ignores an invalid project-specific env value and falls back to the config value', () => {
+      writeProject({ rest_cache_ttl_seconds: 600 });
+
+      const config = createConfigurationRepository({
+        SMM_STORE_DATA_AT: tempDir,
+        ORG_REPO_A_REST_CACHE_TTL_SECONDS: 'not-a-number',
+      }).getActiveConfiguration();
+
+      expect(config.getRestCacheTtlSeconds()).toBe(600);
+    });
+
+    it('rejects a negative rest_cache_ttl_seconds value', () => {
+      writeProject({ rest_cache_ttl_seconds: -1 });
+
+      expect(() => createConfigurationRepository({ SMM_STORE_DATA_AT: tempDir })).toThrow(
+        'rest_cache_ttl_seconds must be a non-negative integer'
+      );
+    });
+
+    it('rejects a non-numeric rest_cache_ttl_seconds value', () => {
+      writeProject({ rest_cache_ttl_seconds: '43200' });
+
+      expect(() => createConfigurationRepository({ SMM_STORE_DATA_AT: tempDir })).toThrow(
+        'rest_cache_ttl_seconds must be a non-negative integer'
+      );
+    });
+  });
 });

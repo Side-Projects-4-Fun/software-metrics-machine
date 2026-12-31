@@ -49,8 +49,17 @@ describe('ConfigurationController', () => {
         jira_project: 'PROJ',
         sonar_url: 'https://sonar.example.com',
         sonar_project: 'sonar-proj',
+        rest_cache_ttl_seconds: 0,
       },
     });
+  });
+
+  it('exposes the resolved REST response cache TTL', () => {
+    const { controller } = createController({ restCacheTtlSeconds: 43200 });
+
+    const result = controller.configuration();
+
+    expect(result.result.rest_cache_ttl_seconds).toBe(43200);
   });
 
   it('falls back to null for optional fields left undefined', () => {

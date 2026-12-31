@@ -54,6 +54,7 @@ C4Component
     Component(controllers, "Controllers", "NestJS", "Metrics, change requests, pipelines, code, sonarqube, architecture, engineering health, filters, configuration, projects, version, metric catalog plus their evaluation and detector controllers")
     Component(dtos, "DTOs", "class-validator", "Request contracts validated by the global ValidationPipe")
     Component(middleware, "Logging middleware", "NestJS", "Request/response logging through SmmNestLogger")
+    Component(cache, "Response cache", "NestJS interceptor", "Caches successful GET responses in memory, keyed by path and all query filters, with TTL from rest_cache_ttl_seconds; skips /configuration and /version and clears on PUT /filters")
     Component(filters, "Exception filters", "NestJS", "HttpExceptionFilter and AllExceptionsFilter produce a consistent error shape")
     Component(coreServices, "@smmachine/core", "workspace package", "Read services, repositories and Engineering Health orchestrator")
   }
@@ -66,6 +67,7 @@ C4Component
   Rel(controllers, coreServices, "Delegates to read services", "function call")
   Rel(coreServices, store, "Reads persisted metrics", "read-only")
   Rel(middleware, controllers, "Logs requests before", "middleware chain")
+  Rel(cache, controllers, "Serves cached GET responses", "Nest interceptor")
 
   UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 ```

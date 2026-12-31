@@ -24,22 +24,11 @@ describe('fetchAPI', () => {
     })) as jest.Mock;
   });
 
-  it('uses force-cache when the webapp settings cookie enables fetch caching', async () => {
+  it('never uses the Next.js fetch cache because the REST API owns response caching', async () => {
     mockCookieValues.set(
       'smm_webapp_settings',
       encodeURIComponent(JSON.stringify({ fetchCache: true }))
     );
-
-    await fetchAPI('/pipelines/summary');
-
-    expect(global.fetch).toHaveBeenCalledWith(
-      'http://rest.test/pipelines/summary',
-      expect.objectContaining({ cache: 'force-cache' })
-    );
-  });
-
-  it('uses no-store when the webapp settings cookie is missing or malformed', async () => {
-    mockCookieValues.set('smm_webapp_settings', '%7Bnot-json');
 
     await fetchAPI('/pipelines/summary');
 

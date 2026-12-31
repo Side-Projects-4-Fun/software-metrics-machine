@@ -28,6 +28,7 @@ export class ConfigurationController {
         jira_project: this.config.jiraProject || null,
         sonar_url: this.config.sonarUrl || null,
         sonar_project: this.config.sonarProject || null,
+        rest_cache_ttl_seconds: this.config.getRestCacheTtlSeconds(),
       },
     };
   }

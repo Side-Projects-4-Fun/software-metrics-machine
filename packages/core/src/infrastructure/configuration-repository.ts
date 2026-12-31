@@ -181,6 +181,7 @@ export class FileConfigurationRepository implements ConfigurationRepository {
       this.getString(configData, 'timezone') ||
       this.getProjectEnv(repository, 'SMM_TIMEZONE') ||
       'UTC';
+    config.restCacheTtlSeconds = this.resolveRestCacheTtlSeconds(configData, repository);
     config.validate();
 
     return config;
@@ -364,6 +365,18 @@ export class FileConfigurationRepository implements ConfigurationRepository {
       );
     }
 
+    if ('rest_cache_ttl_seconds' in obj && obj.rest_cache_ttl_seconds !== undefined) {
+      if (
+        typeof obj.rest_cache_ttl_seconds !== 'number' ||
+        !Number.isInteger(obj.rest_cache_ttl_seconds) ||
+        obj.rest_cache_ttl_seconds < 0
+      ) {
+        throw new Error(
+          `smm_config.json at ${configPath}: projects[${index}].rest_cache_ttl_seconds must be a non-negative integer, got ${typeof obj.rest_cache_ttl_seconds === 'number' ? obj.rest_cache_ttl_seconds : typeof obj.rest_cache_ttl_seconds}.`
+        );
+      }
+    }
+
     if ('deployment_frequency_targets' in obj && obj.deployment_frequency_targets !== undefined) {
       if (!Array.isArray(obj.deployment_frequency_targets)) {
         throw new Error(
@@ -525,6 +538,25 @@ export class FileConfigurationRepository implements ConfigurationRepository {
   private getString(configData: JsonObject | undefined, key: string): string | undefined {
     const value = configData?.[key];
     return typeof value === 'string' ? value : undefined;
+  }
+
+  private resolveRestCacheTtlSeconds(
+    configData: JsonObject,
+    repository: string | undefined
+  ): number | undefined {
+    const envValue = this.getProjectEnv(repository, 'REST_CACHE_TTL_SECONDS');
+    if (envValue !== undefined && envValue.trim() !== '') {
+      const parsed = Number(envValue.trim());
+      if (Number.isInteger(parsed) && parsed >= 0) {
+        return parsed;
+      }
+      this.logger?.warn(
+        `Invalid REST_CACHE_TTL_SECONDS "${envValue}". Expected a non-negative integer.`
+      );
+    }
+
+    const configValue = configData.rest_cache_ttl_seconds;
+    return typeof configValue === 'number' ? configValue : undefined;
   }
 
   private resolveStoreLogs(

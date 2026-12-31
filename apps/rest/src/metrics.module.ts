@@ -1,5 +1,7 @@
 import { Module, MiddlewareConsumer, NestModule, Scope } from '@nestjs/common';
-import { REQUEST } from '@nestjs/core';
+import { APP_INTERCEPTOR, REQUEST } from '@nestjs/core';
+import { ResponseCache } from './cache/response-cache';
+import { ResponseCacheInterceptor } from './interceptors/response-cache.interceptor';
 import { MetricsController } from './metrics.controller';
 import { CodeController } from './controllers/code.controller';
 import { CodeDetectorsController } from './controllers/code-detectors.controller';
@@ -112,6 +114,14 @@ function createRequestTimeZoneProvider(
     MetricsCatalogController,
   ],
   providers: [
+    {
+      provide: ResponseCache,
+      useFactory: (): ResponseCache => new ResponseCache(),
+    },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: ResponseCacheInterceptor,
+    },
     {
       provide: FileConfigurationRepository,
       useFactory: (): FileConfigurationRepository =>

@@ -68,6 +68,7 @@ export interface ConfigurationResponse {
     jira_project: string | null;
     sonar_url: string | null;
     sonar_project: string | null;
+    rest_cache_ttl_seconds: number;
   };
 }
 
