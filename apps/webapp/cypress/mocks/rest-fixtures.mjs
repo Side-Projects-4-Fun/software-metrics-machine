@@ -341,8 +341,6 @@ export const restResponses = {
       store_data: true,
       deployment_frequency_targets: [{ pipeline: 'deploy', job: 'release' }],
       main_branch: 'main',
-      dashboard_start_date: '2025-01-01',
-      dashboard_end_date: '2025-03-31',
       logging_level: 'INFO',
       jira_url: null,
       jira_email: null,

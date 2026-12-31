@@ -8,8 +8,6 @@ export interface DashboardGlobalConfiguration {
   store_data: boolean;
   deployment_frequency_targets: Array<{ pipeline: string; job: string }>;
   main_branch: string;
-  dashboard_start_date: string | null;
-  dashboard_end_date: string | null;
   logging_level: string;
   jira_url: string | null;
   jira_email: string | null;

@@ -73,8 +73,6 @@ smm project list
       "github_repository": "owner/repo",
       "git_repository_location": "/absolute/path/to/local/clone",
       "main_branch": "main",
-      "dashboard_start_date": "2025-01-01",
-      "dashboard_end_date": "2025-12-31",
       "deployment_frequency_targets": [{ "pipeline": ".github/workflows/ci.yml", "job": "deploy" }],
       "test_targets": [{ "pipeline": ".github/workflows/ci.yml", "job": "test", "kind": "unit" }],
       "log_level": "INFO",

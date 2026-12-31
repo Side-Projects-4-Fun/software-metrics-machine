@@ -82,9 +82,7 @@ prepare_react_fixture() {
 	"sonar_url": "https://sonarcloud.io",
 	"sonar_token": "xxxxxxxxx",
 	"sonar_project": "xxxxx",
-	"log_level": "DEBUG",
-	"dashboard_start_date": "2025-03-01",
-	"dashboard_end_date": "2025-03-30"
+	"log_level": "DEBUG"
 }
 ]
 }

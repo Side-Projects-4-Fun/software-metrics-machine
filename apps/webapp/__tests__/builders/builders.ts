@@ -11,8 +11,6 @@ export class DashboardConfigurationBuilder {
     store_data: false,
     deployment_frequency_targets: [],
     main_branch: 'main',
-    dashboard_start_date: null,
-    dashboard_end_date: null,
     logging_level: 'info',
     jira_url: null,
     jira_email: null,
@@ -54,16 +52,6 @@ export class DashboardConfigurationBuilder {
 
   withMainBranch(branch: string): this {
     this.data.main_branch = branch;
-    return this;
-  }
-
-  withDashboardStartDate(date: string | null): this {
-    this.data.dashboard_start_date = date;
-    return this;
-  }
-
-  withDashboardEndDate(date: string | null): this {
-    this.data.dashboard_end_date = date;
     return this;
   }
 

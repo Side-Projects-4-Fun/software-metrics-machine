@@ -112,8 +112,6 @@ export class FileConfigurationRepository implements ConfigurationRepository {
     config.deploymentFrequencyTargets = this.normalizeDeploymentFrequencyTargets(configData);
     config.testTargets = this.normalizeTestTargets(configData);
     config.mainBranch = this.getString(configData, 'main_branch');
-    config.dashboardStartDate = this.getString(configData, 'dashboard_start_date');
-    config.dashboardEndDate = this.getString(configData, 'dashboard_end_date');
 
     let logLevel: string = 'CRITICAL';
     const configuredLogLevel = this.getString(configData, 'log_level');
@@ -326,8 +324,6 @@ export class FileConfigurationRepository implements ConfigurationRepository {
       'github_repository',
       'git_repository_location',
       'main_branch',
-      'dashboard_start_date',
-      'dashboard_end_date',
       'log_level',
       'jira_url',
       'jira_email',

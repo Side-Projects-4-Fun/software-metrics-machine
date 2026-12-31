@@ -10,8 +10,6 @@ describe('ConfigurationController', () => {
       gitRepositoryLocation: '/tmp/repo',
       storeData: 'json',
       mainBranch: 'main',
-      dashboardStartDate: '2026-01-01',
-      dashboardEndDate: '2026-06-01',
       loggingLevel: 'INFO',
       jiraUrl: 'https://jira.example.com',
       jiraEmail: 'user@example.com',
@@ -40,8 +38,6 @@ describe('ConfigurationController', () => {
         store_data: 'json',
         deployment_frequency_targets: [{ pipeline: 'ci.yml', job: 'deploy' }],
         main_branch: 'main',
-        dashboard_start_date: '2026-01-01',
-        dashboard_end_date: '2026-06-01',
         logging_level: 'info',
         jira_url: 'https://jira.example.com',
         jira_email: 'user@example.com',
@@ -64,8 +60,6 @@ describe('ConfigurationController', () => {
 
   it('falls back to null for optional fields left undefined', () => {
     const { controller } = createController({
-      dashboardStartDate: undefined,
-      dashboardEndDate: undefined,
       jiraUrl: undefined,
       jiraEmail: undefined,
       jiraToken: undefined,
@@ -76,8 +70,6 @@ describe('ConfigurationController', () => {
 
     const result = controller.configuration();
 
-    expect(result.result.dashboard_start_date).toBeNull();
-    expect(result.result.dashboard_end_date).toBeNull();
     expect(result.result.jira_url).toBeNull();
     expect(result.result.jira_email).toBeNull();
     expect(result.result.jira_token).toBeNull();

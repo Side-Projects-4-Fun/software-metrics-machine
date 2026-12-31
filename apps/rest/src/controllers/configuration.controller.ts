@@ -19,8 +19,6 @@ export class ConfigurationController {
         store_data: this.config.storeData,
         deployment_frequency_targets: this.config.getDeploymentFrequencyTargets(),
         main_branch: this.config.mainBranch,
-        dashboard_start_date: this.config.dashboardStartDate || null,
-        dashboard_end_date: this.config.dashboardEndDate || null,
         logging_level: this.config.loggingLevel,
         jira_url: this.config.jiraUrl || null,
         jira_email: this.config.jiraEmail || null,

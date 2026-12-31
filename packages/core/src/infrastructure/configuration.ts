@@ -28,10 +28,6 @@ export interface Configuration {
 
   mainBranch?: string;
 
-  dashboardStartDate?: string;
-
-  dashboardEndDate?: string;
-
   loggingLevel: 'DEBUG' | 'INFO' | 'WARN' | 'ERROR' | 'CRITICAL';
 
   jiraUrl?: string;
@@ -104,8 +100,6 @@ export interface SmmProjectConfig extends JsonObject {
   deployment_frequency_targets?: ConfigurableDeploymentFrequencyTarget[];
   test_targets?: ConfigurableTestTarget[];
   main_branch?: string;
-  dashboard_start_date?: string;
-  dashboard_end_date?: string;
   log_level?: string;
   jira_url?: string;
   jira_email?: string;
@@ -138,8 +132,6 @@ export class EnvironmentConfiguration implements Configuration {
   deploymentFrequencyTargets?: ConfigurableDeploymentFrequencyTarget[];
   testTargets?: ConfigurableTestTarget[];
   mainBranch?: string;
-  dashboardStartDate?: string;
-  dashboardEndDate?: string;
   loggingLevel: 'DEBUG' | 'INFO' | 'WARN' | 'ERROR' | 'CRITICAL' = 'CRITICAL';
   jiraUrl?: string;
   jiraEmail?: string;

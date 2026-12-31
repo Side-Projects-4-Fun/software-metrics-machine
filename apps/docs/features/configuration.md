@@ -41,7 +41,7 @@ you. See [Project management](../project.md) for the full wizard walkthrough and
 
 ## Configuration format
 
-For advanced setups the wizard does not cover (such as `deployment_frequency_targets`, `dashboard_start_date`, or
+For advanced setups the wizard does not cover (such as `deployment_frequency_targets` or
 multiple projects at once), create or edit `smm_config.json` by hand. SMM uses a multi-project configuration format.
 Wrap your project configurations in a `projects` array:
 
@@ -58,8 +58,6 @@ Wrap your project configurations in a `projects` array:
       ],
       "main_branch": "main",
       "timezone": "Europe/Madrid",
-      "dashboard_start_date": "2025-01-01",
-      "dashboard_end_date": "2025-12-31",
       "log_level": "INFO"
     },
     {
@@ -157,7 +155,6 @@ These environment variables tune runtime diagnostics and are not part of `smm_co
 
 These keys affect dashboard behavior:
 
-- `dashboard_start_date` and `dashboard_end_date`: default dashboard date range when no URL filters are provided.
 - `deployment_frequency_targets`: pipeline/job pairs used by the Insights deployment frequency chart.
 - `test_targets`: pipeline/job pairs used by the pipeline detectors to know which jobs are the test suite. Each target accepts an optional `kind` with one of the defined values `unit`, `integration`, `e2e`, `acceptance`, `functional`, `component`, `contract`, `regression`, `smoke`, `performance`, or `accessibility`, shown as `kind (job)` next to the job name. Other `kind` values are rejected when `smm_config.json` is loaded.
 - `timezone`: configured project timezone for CLI and provider fetch behavior. It is also used to interpret wall-clock timestamps in `jira-csv` exports.
@@ -247,8 +244,6 @@ Offset-aware date-time values such as `2026-01-01T09:00:00+01:00` are treated as
 | `deployment_frequency_targets` | Deployment frequency workflow/job targets as `{ "pipeline": "...", "job": "..." }` objects | No |
 | `test_targets` | Test-suite workflow/job targets as `{ "pipeline": "...", "job": "...", "kind": "..." }` objects, where `kind` is optional and must be one of `unit`, `integration`, `e2e`, `acceptance`, `functional`, `component`, `contract`, `regression`, `smoke`, `performance`, or `accessibility`; used by the pipeline detectors | No |
 | `main_branch` | Main branch name | No |
-| `dashboard_start_date` | Default start date in dashboard | No |
-| `dashboard_end_date` | Default end date in dashboard | No |
 | `log_level` | Logging level (`DEBUG`, `INFO`, `WARN`, `ERROR`, `CRITICAL`) | No |
 | `jira_url` | Jira base URL | No |
 | `jira_email` | Jira account email | No |

@@ -41,8 +41,8 @@ one. It then asks for:
 Optional fields such as tokens are only written when you provide a value, so updating a project never wipes settings you
 left untouched.
 
-The wizard covers the core keys. Advanced keys such as `deployment_frequency_targets`, `dashboard_start_date`, and
-`dashboard_end_date` can be added by editing `smm_config.json` directly. See the
+The wizard covers the core keys. Advanced keys such as `deployment_frequency_targets` can be added by editing
+`smm_config.json` directly. See the
 [Configuration key reference](./features/configuration.md#key-reference) for the full schema.
 
 ### Cloning the repository automatically

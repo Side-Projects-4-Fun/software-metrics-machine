@@ -70,8 +70,6 @@ describe('Dashboard Navigation with Filters Flow', () => {
         store_data: false,
         deployment_frequency_targets: [],
         main_branch: 'main',
-        dashboard_start_date: null,
-        dashboard_end_date: null,
         logging_level: 'info',
         jira_url: null,
         jira_email: null,
