@@ -1,6 +1,6 @@
 import axios from 'axios';
 import type { Logger } from '@smmachine/utils';
-import type { SonarqubeComponentMeasure, SonarqubeComponentTreeMeasure, CodeMetric } from '.';
+import type { SonarqubeComponentMeasure, SonarqubeComponentTreeMeasure, CodeMetric } from './types';
 
 export interface SonarqubeHttpResponse<Payload> {
   data: Payload;
@@ -142,25 +142,7 @@ export class HttpSonarqubeMeasuresClient implements SonarqubeMeasuresClient {
 
       return component;
     } catch (error) {
-      const errorMsg = error instanceof Error ? error.message : String(error);
-      this.logger.error(`Failed to fetch SonarQube measures: ${errorMsg}`);
-
-      if (axios.isAxiosError(error)) {
-        if (error.response?.status === 401) {
-          throw new Error('SonarQube authentication failed. Check token.');
-        } else if (error.response?.status === 403) {
-          throw new Error(
-            `SonarQube access denied for project ${this.projectKey}. ` +
-              'Ensure the token user has Browse permission for this project.'
-          );
-        } else if (error.response?.status === 404) {
-          throw new Error(`SonarQube project ${this.projectKey} not found.`);
-        } else if (error.code === 'ECONNABORTED') {
-          throw new Error('SonarQube API request timeout (30s).');
-        }
-      }
-
-      throw error;
+      this.handleSonarqubeError(error, 'measures', { kind: 'project' });
     }
   }
 
@@ -206,23 +188,7 @@ export class HttpSonarqubeMeasuresClient implements SonarqubeMeasuresClient {
         }
 
         for (const measure of measures) {
-          let historyEntries = historyByMetric.get(measure.metric);
-          if (!historyEntries) {
-            historyEntries = [];
-            historyByMetric.set(measure.metric, historyEntries);
-            metricOrder.push(measure.metric);
-          }
-
-          for (const history of measure.history || []) {
-            historyEntries.push({
-              key: `${measure.metric}_${history.date}`,
-              name: `${measure.metric} on ${history.date}`,
-              metric: measure.metric,
-              value: history.value || 0,
-              formatter: measure.metric === 'coverage' ? 'PERCENT' : 'NUMBER',
-              timestamp: history.date,
-            });
-          }
+          this.appendHistoricalMeasure(measure, historyByMetric, metricOrder);
         }
 
         if (!paging) {
@@ -246,23 +212,7 @@ export class HttpSonarqubeMeasuresClient implements SonarqubeMeasuresClient {
 
       return flatMeasures;
     } catch (error) {
-      const errorMsg = error instanceof Error ? error.message : String(error);
-      this.logger.error(`Failed to fetch SonarQube historical measures: ${errorMsg}`);
-
-      if (axios.isAxiosError(error)) {
-        if (error.response?.status === 401) {
-          throw new Error('SonarQube authentication failed. Check token.');
-        } else if (error.response?.status === 403) {
-          throw new Error(
-            `SonarQube access denied for project ${this.projectKey}. ` +
-              'Ensure the token user has Browse permission for this project.'
-          );
-        } else if (error.code === 'ECONNABORTED') {
-          throw new Error('SonarQube API request timeout (30s).');
-        }
-      }
-
-      throw error;
+      this.handleSonarqubeError(error, 'historical measures');
     }
   }
 
@@ -334,27 +284,75 @@ export class HttpSonarqubeMeasuresClient implements SonarqubeMeasuresClient {
 
       return result;
     } catch (error) {
-      const errorMsg = error instanceof Error ? error.message : String(error);
-      this.logger.error(`Failed to fetch SonarQube component tree: ${errorMsg}`);
+      this.handleSonarqubeError(error, 'component tree', {
+        kind: 'component',
+        target: options?.component || this.projectKey,
+      });
+    }
+  }
 
-      if (axios.isAxiosError(error)) {
-        if (error.response?.status === 401) {
-          throw new Error('SonarQube authentication failed. Check token.');
-        } else if (error.response?.status === 403) {
-          throw new Error(
-            `SonarQube access denied for component ${options?.component || this.projectKey}. ` +
-              'Ensure the token user has Browse permission for this project/component.'
-          );
-        } else if (error.response?.status === 404) {
-          throw new Error(
-            `SonarQube component ${options?.component || this.projectKey} not found.`
-          );
-        } else if (error.code === 'ECONNABORTED') {
-          throw new Error('SonarQube API request timeout (30s).');
-        }
-      }
+  private appendHistoricalMeasure(
+    measure: HistoricalMeasureGroup,
+    historyByMetric: Map<string, CodeMetric[]>,
+    metricOrder: string[]
+  ): void {
+    let historyEntries = historyByMetric.get(measure.metric);
+    if (!historyEntries) {
+      historyEntries = [];
+      historyByMetric.set(measure.metric, historyEntries);
+      metricOrder.push(measure.metric);
+    }
 
+    for (const history of measure.history || []) {
+      historyEntries.push({
+        key: `${measure.metric}_${history.date}`,
+        name: `${measure.metric} on ${history.date}`,
+        metric: measure.metric,
+        value: history.value || 0,
+        formatter: measure.metric === 'coverage' ? 'PERCENT' : 'NUMBER',
+        timestamp: history.date,
+      });
+    }
+  }
+
+  private handleSonarqubeError(
+    error: unknown,
+    label: string,
+    scope?: { kind: 'project' | 'component'; target?: string }
+  ): never {
+    const errorMsg = error instanceof Error ? error.message : String(error);
+    this.logger.error(`Failed to fetch SonarQube ${label}: ${errorMsg}`);
+
+    if (!axios.isAxiosError(error)) {
       throw error;
     }
+
+    const status = error.response?.status;
+    if (status === 401) {
+      throw new Error('SonarQube authentication failed. Check token.');
+    }
+    if (status === 403) {
+      if (scope?.kind === 'component') {
+        throw new Error(
+          `SonarQube access denied for component ${scope.target || this.projectKey}. ` +
+            'Ensure the token user has Browse permission for this project/component.'
+        );
+      }
+      throw new Error(
+        `SonarQube access denied for project ${this.projectKey}. ` +
+          'Ensure the token user has Browse permission for this project.'
+      );
+    }
+    if (status === 404 && scope) {
+      if (scope.kind === 'component') {
+        throw new Error(`SonarQube component ${scope.target || this.projectKey} not found.`);
+      }
+      throw new Error(`SonarQube project ${scope.target || this.projectKey} not found.`);
+    }
+    if (error.code === 'ECONNABORTED') {
+      throw new Error('SonarQube API request timeout (30s).');
+    }
+
+    throw error;
   }
 }

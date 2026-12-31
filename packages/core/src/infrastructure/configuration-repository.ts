@@ -57,6 +57,9 @@ const PROJECT_STRING_FIELDS: string[] = [
   'timezone',
 ];
 
+const VALID_LOG_LEVELS: string[] = ['DEBUG', 'INFO', 'WARN', 'ERROR', 'CRITICAL'];
+const VALID_ISSUES_PROVIDERS: string[] = ['jira', 'github', 'jira-csv'];
+
 export class FileConfigurationRepository implements ConfigurationRepository {
   private configuration: EnvironmentConfiguration;
   private projects: SmmProjectConfig[];
@@ -117,102 +120,173 @@ export class FileConfigurationRepository implements ConfigurationRepository {
     const config = new EnvironmentConfiguration();
     const repository = this.getString(configData, 'github_repository') || projectName;
 
-    config.gitProvider =
-      this.getString(configData, 'git_provider') || this.getProjectEnv(repository, 'GIT_PROVIDER');
+    config.gitProvider = this.resolveProjectSetting(
+      configData,
+      'git_provider',
+      repository,
+      'GIT_PROVIDER'
+    );
     config.githubRepository = repository;
-    config.githubToken =
-      this.getProjectEnv(config.githubRepository, 'GITHUB_TOKEN') ||
-      this.getString(configData, 'github_token') ||
-      this.getDefaultGithubToken();
-    config.gitlabToken =
-      this.getString(configData, 'gitlab_token') || this.getProjectEnv(repository, 'GITLAB_TOKEN');
-    config.gitlabUrl =
-      this.getString(configData, 'gitlab_url') || this.getProjectEnv(repository, 'GITLAB_URL');
+    config.githubToken = this.resolveGithubToken(configData, repository);
+    config.gitlabToken = this.resolveProjectSetting(
+      configData,
+      'gitlab_token',
+      repository,
+      'GITLAB_TOKEN'
+    );
+    config.gitlabUrl = this.resolveProjectSetting(
+      configData,
+      'gitlab_url',
+      repository,
+      'GITLAB_URL'
+    );
     config.storeData = this.storeDataAt;
     config.gitRepositoryLocation =
-      this.getString(configData, 'git_repository_location') ||
-      this.getProjectEnv(repository, 'GIT_REPOSITORY_PATH') ||
-      '';
+      this.resolveProjectSetting(
+        configData,
+        'git_repository_location',
+        repository,
+        'GIT_REPOSITORY_PATH',
+        ''
+      ) || '';
     config.deploymentFrequencyTargets = this.normalizeDeploymentFrequencyTargets(configData);
     config.testTargets = this.normalizeTestTargets(configData);
     config.mainBranch = this.getString(configData, 'main_branch');
+    config.loggingLevel = this.resolveLogLevel(configData, repository);
 
-    let logLevel: string = 'CRITICAL';
-    const configuredLogLevel = this.getString(configData, 'log_level');
-    if (configuredLogLevel) {
-      logLevel = configuredLogLevel;
-    }
-    const projectLogLevel = this.getProjectEnv(repository, 'LOGGING_LEVEL');
-    if (projectLogLevel) {
-      logLevel = projectLogLevel;
-    }
+    config.jiraUrl = this.resolveProjectSetting(configData, 'jira_url', repository, 'JIRA_URL');
+    config.jiraEmail = this.resolveProjectSetting(
+      configData,
+      'jira_email',
+      repository,
+      'JIRA_EMAIL'
+    );
+    config.jiraToken = this.resolveProjectSetting(
+      configData,
+      'jira_token',
+      repository,
+      'JIRA_TOKEN'
+    );
+    config.jiraProject = this.resolveProjectSetting(
+      configData,
+      'jira_project',
+      repository,
+      'JIRA_PROJECT'
+    );
+    config.jiraStoryPointsField = this.resolveProjectSetting(
+      configData,
+      'jira_story_points_field',
+      repository,
+      'JIRA_STORY_POINTS_FIELD'
+    );
+    config.githubStoryPointsField = this.resolveProjectSetting(
+      configData,
+      'github_story_points_field',
+      repository,
+      'GITHUB_STORY_POINTS_FIELD'
+    );
+    config.issuesProvider = this.resolveIssuesProvider(configData, repository);
 
-    const VALID_LOG_LEVELS = ['DEBUG', 'INFO', 'WARN', 'ERROR', 'CRITICAL'];
-    if (!VALID_LOG_LEVELS.includes(logLevel)) {
-      this.logger?.warn(
-        `Invalid log level "${logLevel}". Valid values: ${VALID_LOG_LEVELS.join(', ')}. Falling back to CRITICAL.`
-      );
-      logLevel = 'CRITICAL';
-    }
-
-    config.loggingLevel = logLevel as Configuration['loggingLevel'];
-
-    config.jiraUrl =
-      this.getString(configData, 'jira_url') || this.getProjectEnv(repository, 'JIRA_URL');
-    config.jiraEmail =
-      this.getString(configData, 'jira_email') || this.getProjectEnv(repository, 'JIRA_EMAIL');
-    config.jiraToken =
-      this.getString(configData, 'jira_token') || this.getProjectEnv(repository, 'JIRA_TOKEN');
-    config.jiraProject =
-      this.getString(configData, 'jira_project') || this.getProjectEnv(repository, 'JIRA_PROJECT');
-    config.jiraStoryPointsField =
-      this.getString(configData, 'jira_story_points_field') ||
-      this.getProjectEnv(repository, 'JIRA_STORY_POINTS_FIELD');
-    config.githubStoryPointsField =
-      this.getString(configData, 'github_story_points_field') ||
-      this.getProjectEnv(repository, 'GITHUB_STORY_POINTS_FIELD');
-
-    const issuesProvider =
-      this.getString(configData, 'issues_provider') ||
-      this.getProjectEnv(repository, 'ISSUES_PROVIDER');
-    const normalizedIssuesProvider = issuesProvider?.toLowerCase();
-    if (
-      normalizedIssuesProvider &&
-      !['jira', 'github', 'jira-csv'].includes(normalizedIssuesProvider)
-    ) {
-      this.logger?.warn(
-        `Invalid issues_provider "${issuesProvider}". Valid values: jira, github, jira-csv. Falling back to jira.`
-      );
-    }
-    config.issuesProvider =
-      normalizedIssuesProvider === 'github'
-        ? 'github'
-        : normalizedIssuesProvider === 'jira-csv'
-          ? 'jira-csv'
-          : normalizedIssuesProvider === 'jira'
-            ? 'jira'
-            : undefined;
-    config.sonarUrl =
-      this.getString(configData, 'sonar_url') || this.getProjectEnv(repository, 'SONAR_URL');
-    config.sonarToken =
-      this.getString(configData, 'sonar_token') || this.getProjectEnv(repository, 'SONAR_TOKEN');
-    config.sonarProject =
-      this.getString(configData, 'sonar_project') ||
-      this.getProjectEnv(repository, 'SONAR_PROJECT');
+    config.sonarUrl = this.resolveProjectSetting(configData, 'sonar_url', repository, 'SONAR_URL');
+    config.sonarToken = this.resolveProjectSetting(
+      configData,
+      'sonar_token',
+      repository,
+      'SONAR_TOKEN'
+    );
+    config.sonarProject = this.resolveProjectSetting(
+      configData,
+      'sonar_project',
+      repository,
+      'SONAR_PROJECT'
+    );
     config.sonarLocalRunnerToken = this.getString(configData, 'sonar_local_runner_token');
-    config.aromadrUrl =
-      this.getString(configData, 'aromadr_url') ||
-      this.getProjectEnv(repository, 'AROMADR_URL') ||
-      'http://localhost:3000';
+    config.aromadrUrl = this.resolveProjectSetting(
+      configData,
+      'aromadr_url',
+      repository,
+      'AROMADR_URL',
+      'http://localhost:3000'
+    );
     config.storeLogs = this.resolveStoreLogs(configData, repository);
-    config.timezone =
-      this.getString(configData, 'timezone') ||
-      this.getProjectEnv(repository, 'SMM_TIMEZONE') ||
-      'UTC';
+    config.timezone = this.resolveProjectSetting(
+      configData,
+      'timezone',
+      repository,
+      'SMM_TIMEZONE',
+      'UTC'
+    );
     config.restCacheTtlSeconds = this.resolveRestCacheTtlSeconds(configData, repository);
     config.validate();
 
     return config;
+  }
+
+  private resolveProjectSetting(
+    configData: JsonObject,
+    configKey: string,
+    repository: string | undefined,
+    envSuffix: string,
+    fallback?: string
+  ): string | undefined {
+    return (
+      this.getString(configData, configKey) || this.getProjectEnv(repository, envSuffix) || fallback
+    );
+  }
+
+  private resolveGithubToken(
+    configData: JsonObject,
+    repository: string | undefined
+  ): string | undefined {
+    return (
+      this.getProjectEnv(repository, 'GITHUB_TOKEN') ||
+      this.getString(configData, 'github_token') ||
+      this.getDefaultGithubToken()
+    );
+  }
+
+  private resolveLogLevel(
+    configData: JsonObject,
+    repository: string | undefined
+  ): Configuration['loggingLevel'] {
+    const logLevel =
+      this.getProjectEnv(repository, 'LOGGING_LEVEL') ||
+      this.getString(configData, 'log_level') ||
+      'CRITICAL';
+    if (!VALID_LOG_LEVELS.includes(logLevel)) {
+      this.logger?.warn(
+        `Invalid log level "${logLevel}". Valid values: ${VALID_LOG_LEVELS.join(', ')}. Falling back to CRITICAL.`
+      );
+      return 'CRITICAL';
+    }
+    return this.toLogLevel(logLevel);
+  }
+
+  private toLogLevel(logLevel: string): Configuration['loggingLevel'] {
+    if (logLevel === 'DEBUG') return 'DEBUG';
+    if (logLevel === 'INFO') return 'INFO';
+    if (logLevel === 'WARN') return 'WARN';
+    if (logLevel === 'ERROR') return 'ERROR';
+    return 'CRITICAL';
+  }
+
+  private resolveIssuesProvider(
+    configData: JsonObject,
+    repository: string | undefined
+  ): Configuration['issuesProvider'] {
+    const issuesProvider =
+      this.getString(configData, 'issues_provider') ||
+      this.getProjectEnv(repository, 'ISSUES_PROVIDER');
+    const normalized = issuesProvider?.toLowerCase();
+    if (normalized && !VALID_ISSUES_PROVIDERS.includes(normalized)) {
+      this.logger?.warn(
+        `Invalid issues_provider "${issuesProvider}". Valid values: jira, github, jira-csv. Falling back to jira.`
+      );
+    }
+    if (normalized === 'github') return 'github';
+    if (normalized === 'jira-csv') return 'jira-csv';
+    if (normalized === 'jira') return 'jira';
+    return undefined;
   }
 
   getAllProjects(): SmmProjectConfig[] {
