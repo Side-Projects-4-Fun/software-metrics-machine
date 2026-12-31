@@ -174,6 +174,27 @@ function test_change_requests_fetch_persists_change_requests_from_mocked_github(
 }
 ```
 
+## Interactive Wizard (`expect`) Flows
+
+`smm project configure` is driven non-interactively by the `expect` script inside `run_smm_project_configure_clone` in `apps/cli/e2e/support/bootstrap.sh`. The script answers prompts in exact order.
+
+**When you add, rename, reorder, or remove any question in `apps/cli/src/commands/project.ts`** (`askCoreQuestions`, `askIntegrationQuestions`, `askMiscQuestions`), update that expect script in the same change. An unanswered prompt makes the wizard hang until the expect timeout (120s), and the test then fails on missing output (for example `No repository path provided. Cloning ...`) rather than at the prompt.
+
+Add a matching pair for each new prompt:
+
+```tcl
+expect "REST API response cache TTL"
+send "\r"
+```
+
+Verify with the clone acceptance test:
+
+```bash
+cd apps/cli
+SMM_CLI_BIN="$PWD/dist/index.cjs" ./lib/bashunit test \
+  --id "$PWD/e2e/commands/project_test.sh::test_project_configure_clones_repository_when_path_left_empty"
+```
+
 ## SQLite Assertions
 
 When validating SQLite migrations or persisted database records, prefer a tiny local helper in the relevant test file using `node:sqlite`, as in `apps/cli/e2e/commands/tools_test.sh`. Assert row counts and key fields, not full database dumps.

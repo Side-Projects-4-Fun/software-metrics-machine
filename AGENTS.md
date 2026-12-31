@@ -154,6 +154,7 @@ The root `tsup.config.ts` bundles the published launcher: `dist/index.cjs` (CLI)
 - Treat documentation as part of the definition of done — every new or changed user-facing surface (CLI command, REST route, MCP tool, dashboard card, metric, configuration option) updates `apps/docs/features/` in the same change; structural changes also update `internal-docs/architecture/`; run `pnpm docs:check` before finishing
 - Use the repo's `tmp/` folder for temporary files, never `/tmp`
 - Webapp tests: use builders (`apps/webapp/__tests__/builders/`), `renderWithProviders()`, and `userEvent`
+- Changing an interactive CLI prompt (adding, renaming, reordering, or removing a question in `smm project configure`) requires updating the `expect` driver in `apps/cli/e2e/support/bootstrap.sh` in the same change, then running the project acceptance test — an unanswered prompt hangs the wizard until the expect timeout and surfaces later as a confusing missing-output failure
 
 ### NEVER DO
 

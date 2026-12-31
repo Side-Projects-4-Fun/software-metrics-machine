@@ -579,7 +579,8 @@ MUI major versions commonly move or rename props. Always verify with `next build
 4. Add REST endpoint in `apps/rest/src/controllers/` (if dashboard needs it)
 5. Build: `pnpm --filter @smmachine/core build && pnpm --filter @smmachine/cli build`
 6. Test: `pnpm --filter @smmachine/cli test`
-7. Document in `apps/docs/features/`
+7. If you change an interactive prompt in the `smm project configure` wizard (add, rename, reorder, or remove a question), update the `expect` driver in `apps/cli/e2e/support/bootstrap.sh` and run the project acceptance test — an unanswered prompt hangs the wizard until the expect timeout
+8. Document in `apps/docs/features/`
 
 ## Adding a new provider
 

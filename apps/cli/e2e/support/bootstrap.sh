@@ -172,6 +172,8 @@ expect "Timezone"
 send "UTC\r"
 expect "Store logs on disk?"
 send "n\r"
+expect "REST API response cache TTL"
+send "\r"
 expect eof
 EXPECT
 
