@@ -14,7 +14,8 @@ The dashboard provides the following features:
 - **Filtering and Sorting**: Filter by date, timezone, provider-specific fields, authors, labels, paths, branches, and events.
 - **Saved Views**: Save frequently used filters per project and dashboard section.
 - **Project Switching**: Move between configured repositories from the project drawer.
-- **Cross-domain Insights**: Change requests, pipelines, source code, and SonarQube.
+- **Cross-domain Insights**: Change requests, pipelines, source code, issues, and SonarQube.
+- **Issue tracking**: issue summary, issue list, and issue quality detectors in the Issues tab.
 - **Engineering Health Report**: leadership scorecards across delivery, quality, collaboration, and architecture in the dashboard or CLI.
 - **References and Targets**: Review the sources used to define metric targets and recommendations.
 

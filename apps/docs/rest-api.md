@@ -39,6 +39,17 @@ project's configured `timezone`, then to `UTC`.
 Date-only values such as `2026-01-01` are interpreted as calendar dates in the selected timezone. Offset-aware date-time
 values such as `2026-01-01T09:00:00+01:00` are treated as exact instants.
 
+## Response cache
+
+The REST API caches successful `GET` responses in memory for the active project. Cached responses include an
+`X-SMM-Cache` header with `HIT` or `MISS`, and cache hits are logged at `INFO` level. `/configuration` and `/version`
+are never cached, non-`GET` requests bypass the cache, and `PUT /filters` clears it.
+
+Set the cache lifetime with `rest_cache_ttl_seconds` in `smm_config.json` or the project-specific
+`<PROJECT>_REST_CACHE_TTL_SECONDS` environment variable. Leave it unset or set it to `0` to disable the cache; the
+wizard default is `43200` seconds (12 hours). See
+[Configuration](./features/configuration.md#rest-api-response-cache) for details.
+
 ## Change requests
 
 - `GET /change-requests/summary`

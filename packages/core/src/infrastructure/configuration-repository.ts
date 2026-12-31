@@ -33,6 +33,28 @@ export interface ConfigurationRepository {
   save(): void;
 }
 
+const PROJECT_STRING_FIELDS: string[] = [
+  'git_provider',
+  'github_token',
+  'gitlab_token',
+  'gitlab_url',
+  'github_repository',
+  'git_repository_location',
+  'main_branch',
+  'log_level',
+  'jira_url',
+  'jira_email',
+  'jira_token',
+  'jira_project',
+  'issues_provider',
+  'sonar_url',
+  'sonar_token',
+  'sonar_project',
+  'sonar_local_runner_token',
+  'aromadr_url',
+  'timezone',
+];
+
 export class FileConfigurationRepository implements ConfigurationRepository {
   private configuration: EnvironmentConfiguration;
   private projects: SmmProjectConfig[];
@@ -303,6 +325,15 @@ export class FileConfigurationRepository implements ConfigurationRepository {
   }
 
   private validateProject(project: unknown, index: number, configPath: string): void {
+    const obj = this.requireProjectObject(project, index, configPath);
+    this.validateStringFields(obj, index, configPath);
+    this.validateBooleanField(obj, 'store_logs', index, configPath);
+    this.validateRestCacheTtlSeconds(obj, index, configPath);
+    this.validateTargetList(obj, 'deployment_frequency_targets', index, configPath);
+    this.validateTargetList(obj, 'test_targets', index, configPath);
+  }
+
+  private requireProjectObject(project: unknown, index: number, configPath: string): JsonObject {
     if (
       project === null ||
       project === undefined ||
@@ -314,141 +345,116 @@ export class FileConfigurationRepository implements ConfigurationRepository {
       );
     }
 
-    const obj = project as JsonObject;
+    return project as JsonObject;
+  }
 
-    const stringFields = [
-      'git_provider',
-      'github_token',
-      'gitlab_token',
-      'gitlab_url',
-      'github_repository',
-      'git_repository_location',
-      'main_branch',
-      'log_level',
-      'jira_url',
-      'jira_email',
-      'jira_token',
-      'jira_project',
-      'issues_provider',
-      'sonar_url',
-      'sonar_token',
-      'sonar_project',
-      'sonar_local_runner_token',
-      'aromadr_url',
-      'timezone',
-    ];
-
-    for (const field of stringFields) {
-      if (
-        field in obj &&
-        obj[field] !== undefined &&
-        obj[field] !== null &&
-        typeof obj[field] !== 'string'
-      ) {
+  private validateStringFields(obj: JsonObject, index: number, configPath: string): void {
+    for (const field of PROJECT_STRING_FIELDS) {
+      const value = obj[field];
+      if (field in obj && value !== undefined && value !== null && typeof value !== 'string') {
         throw new Error(
-          `smm_config.json at ${configPath}: projects[${index}].${field} must be a string, got ${typeof obj[field]}.`
+          `smm_config.json at ${configPath}: projects[${index}].${field} must be a string, got ${typeof value}.`
         );
       }
     }
+  }
 
-    if (
-      'store_logs' in obj &&
-      obj.store_logs !== undefined &&
-      typeof obj.store_logs !== 'boolean'
-    ) {
+  private validateBooleanField(
+    obj: JsonObject,
+    field: string,
+    index: number,
+    configPath: string
+  ): void {
+    const value = obj[field];
+    if (field in obj && value !== undefined && typeof value !== 'boolean') {
       throw new Error(
-        `smm_config.json at ${configPath}: projects[${index}].store_logs must be a boolean, got ${typeof obj.store_logs}.`
+        `smm_config.json at ${configPath}: projects[${index}].${field} must be a boolean, got ${typeof value}.`
+      );
+    }
+  }
+
+  private validateRestCacheTtlSeconds(obj: JsonObject, index: number, configPath: string): void {
+    const value = obj.rest_cache_ttl_seconds;
+    if (value === undefined) {
+      return;
+    }
+    if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {
+      throw new Error(
+        `smm_config.json at ${configPath}: projects[${index}].rest_cache_ttl_seconds must be a non-negative integer, got ${typeof value === 'number' ? value : typeof value}.`
+      );
+    }
+  }
+
+  private validateTargetList(
+    obj: JsonObject,
+    field: 'deployment_frequency_targets' | 'test_targets',
+    index: number,
+    configPath: string
+  ): void {
+    const value = obj[field];
+    if (value === undefined) {
+      return;
+    }
+    if (!Array.isArray(value)) {
+      throw new Error(
+        `smm_config.json at ${configPath}: projects[${index}].${field} must be an array, got ${typeof value}.`
       );
     }
 
-    if ('rest_cache_ttl_seconds' in obj && obj.rest_cache_ttl_seconds !== undefined) {
-      if (
-        typeof obj.rest_cache_ttl_seconds !== 'number' ||
-        !Number.isInteger(obj.rest_cache_ttl_seconds) ||
-        obj.rest_cache_ttl_seconds < 0
-      ) {
-        throw new Error(
-          `smm_config.json at ${configPath}: projects[${index}].rest_cache_ttl_seconds must be a non-negative integer, got ${typeof obj.rest_cache_ttl_seconds === 'number' ? obj.rest_cache_ttl_seconds : typeof obj.rest_cache_ttl_seconds}.`
-        );
-      }
+    for (let targetIndex = 0; targetIndex < value.length; targetIndex++) {
+      this.validateTargetEntry(value[targetIndex], field, targetIndex, index, configPath);
+    }
+  }
+
+  private validateTargetEntry(
+    target: unknown,
+    field: 'deployment_frequency_targets' | 'test_targets',
+    targetIndex: number,
+    index: number,
+    configPath: string
+  ): void {
+    if (
+      target === null ||
+      target === undefined ||
+      typeof target !== 'object' ||
+      Array.isArray(target)
+    ) {
+      throw new Error(
+        `smm_config.json at ${configPath}: projects[${index}].${field}[${targetIndex}] must be an object, got ${Array.isArray(target) ? 'array' : typeof target}.`
+      );
     }
 
-    if ('deployment_frequency_targets' in obj && obj.deployment_frequency_targets !== undefined) {
-      if (!Array.isArray(obj.deployment_frequency_targets)) {
-        throw new Error(
-          `smm_config.json at ${configPath}: projects[${index}].deployment_frequency_targets must be an array, got ${typeof obj.deployment_frequency_targets}.`
-        );
-      }
-
-      for (let t = 0; t < obj.deployment_frequency_targets.length; t++) {
-        const target = obj.deployment_frequency_targets[t];
-        if (
-          target === null ||
-          target === undefined ||
-          typeof target !== 'object' ||
-          Array.isArray(target)
-        ) {
-          throw new Error(
-            `smm_config.json at ${configPath}: projects[${index}].deployment_frequency_targets[${t}] must be an object, got ${Array.isArray(target) ? 'array' : typeof target}.`
-          );
-        }
-        const targetObj = target as JsonObject;
-        if (typeof targetObj.pipeline !== 'string') {
-          throw new Error(
-            `smm_config.json at ${configPath}: projects[${index}].deployment_frequency_targets[${t}].pipeline must be a string.`
-          );
-        }
-        if (typeof targetObj.job !== 'string') {
-          throw new Error(
-            `smm_config.json at ${configPath}: projects[${index}].deployment_frequency_targets[${t}].job must be a string.`
-          );
-        }
-      }
+    const targetObj = target as JsonObject;
+    if (typeof targetObj.pipeline !== 'string') {
+      throw new Error(
+        `smm_config.json at ${configPath}: projects[${index}].${field}[${targetIndex}].pipeline must be a string.`
+      );
     }
+    if (typeof targetObj.job !== 'string') {
+      throw new Error(
+        `smm_config.json at ${configPath}: projects[${index}].${field}[${targetIndex}].job must be a string.`
+      );
+    }
+    if (field === 'test_targets' && targetObj.kind !== undefined) {
+      this.validateTestTargetKind(targetObj.kind, targetIndex, index, configPath);
+    }
+  }
 
-    if ('test_targets' in obj && obj.test_targets !== undefined) {
-      if (!Array.isArray(obj.test_targets)) {
-        throw new Error(
-          `smm_config.json at ${configPath}: projects[${index}].test_targets must be an array, got ${typeof obj.test_targets}.`
-        );
-      }
-
-      for (let t = 0; t < obj.test_targets.length; t++) {
-        const target = obj.test_targets[t];
-        if (
-          target === null ||
-          target === undefined ||
-          typeof target !== 'object' ||
-          Array.isArray(target)
-        ) {
-          throw new Error(
-            `smm_config.json at ${configPath}: projects[${index}].test_targets[${t}] must be an object, got ${Array.isArray(target) ? 'array' : typeof target}.`
-          );
-        }
-        const targetObj = target as JsonObject;
-        if (typeof targetObj.pipeline !== 'string') {
-          throw new Error(
-            `smm_config.json at ${configPath}: projects[${index}].test_targets[${t}].pipeline must be a string.`
-          );
-        }
-        if (typeof targetObj.job !== 'string') {
-          throw new Error(
-            `smm_config.json at ${configPath}: projects[${index}].test_targets[${t}].job must be a string.`
-          );
-        }
-        if (targetObj.kind !== undefined) {
-          if (typeof targetObj.kind !== 'string') {
-            throw new Error(
-              `smm_config.json at ${configPath}: projects[${index}].test_targets[${t}].kind must be a string.`
-            );
-          }
-          if (!isTestTargetKind(targetObj.kind.trim())) {
-            throw new Error(
-              `smm_config.json at ${configPath}: projects[${index}].test_targets[${t}].kind must be one of: ${TEST_TARGET_KINDS.join(', ')}.`
-            );
-          }
-        }
-      }
+  private validateTestTargetKind(
+    kind: unknown,
+    targetIndex: number,
+    index: number,
+    configPath: string
+  ): void {
+    if (typeof kind !== 'string') {
+      throw new Error(
+        `smm_config.json at ${configPath}: projects[${index}].test_targets[${targetIndex}].kind must be a string.`
+      );
+    }
+    if (!isTestTargetKind(kind.trim())) {
+      throw new Error(
+        `smm_config.json at ${configPath}: projects[${index}].test_targets[${targetIndex}].kind must be one of: ${TEST_TARGET_KINDS.join(', ')}.`
+      );
     }
   }
 

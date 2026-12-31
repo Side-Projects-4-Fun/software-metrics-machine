@@ -12,6 +12,22 @@ interface WorkflowsProgress {
   page: number;
 }
 
+interface FetchPipelinesOptions {
+  startDate?: string;
+  endDate?: string;
+  rawFilters?: string;
+  forceRefresh?: boolean;
+  byDay?: boolean;
+  incrementalUpdate?: boolean;
+}
+
+interface WorkflowRangeOptions {
+  startDate?: string;
+  endDate?: string;
+  rawFilters?: string;
+  byDay?: boolean;
+}
+
 function isDateOnly(value?: string): value is string {
   return Boolean(value && /^\d{4}-\d{2}-\d{2}$/.test(value));
 }
@@ -29,61 +45,20 @@ export class PipelinesFetchRepository {
     this.tz = new TimeZoneProvider(configuration.timezone);
   }
 
-  async fetchPipelines(options?: {
-    startDate?: string;
-    endDate?: string;
-    rawFilters?: string;
-    forceRefresh?: boolean;
-    byDay?: boolean;
-    incrementalUpdate?: boolean;
-  }): Promise<WorkflowJsonResponse[]> {
+  async fetchPipelines(options?: FetchPipelinesOptions): Promise<WorkflowJsonResponse[]> {
     const fromCache = await this.pipelineRunRepository.loadAll();
 
     if (options?.incrementalUpdate && fromCache.length > 0) {
-      const latestDate = findLatestDate(fromCache.map((r) => r.created_at));
-      this.logger.info(`Incremental update: fetching pipelines created after ${latestDate}...`);
-      let freshRuns: WorkflowJsonResponse[];
-
-      if (options?.byDay && isDateOnly(latestDate) && isDateOnly(options?.endDate)) {
-        freshRuns = await this.fetchWorkflowsByDay(latestDate, options.endDate, options.rawFilters);
-      } else {
-        freshRuns = await this.fetchWorkflowsWithResume({
-          created: this.buildCreatedFilter(latestDate, options?.endDate),
-          rawFilters: options?.rawFilters,
-        });
-      }
-
-      const merged = this.mergeById(fromCache, freshRuns);
-      await this.pipelineRunRepository.saveAll(merged);
-      await this.refreshDashboardFilterOptions();
-      return merged;
+      return this.refreshIncrementalPipelines(fromCache, options);
     }
 
     if (
-      (options?.startDate || options?.endDate) &&
-      !options?.forceRefresh &&
+      options &&
+      (options.startDate || options.endDate) &&
+      !options.forceRefresh &&
       fromCache.length > 0
     ) {
-      this.logger.info(
-        `Fetching pipelines for range [${options?.startDate || 'any'}..${options?.endDate || 'any'}] and merging with cache...`
-      );
-      let workflows: WorkflowJsonResponse[];
-      if (options?.byDay && isDateOnly(options?.startDate) && isDateOnly(options?.endDate)) {
-        workflows = await this.fetchWorkflowsByDay(
-          options.startDate,
-          options.endDate,
-          options.rawFilters
-        );
-      } else {
-        workflows = await this.fetchWorkflowsWithResume({
-          created: this.buildCreatedFilter(options?.startDate, options?.endDate),
-          rawFilters: options?.rawFilters,
-        });
-      }
-      const merged = this.mergeById(fromCache, workflows);
-      await this.pipelineRunRepository.saveAll(merged);
-      await this.refreshDashboardFilterOptions();
-      return merged;
+      return this.mergeRangeWithCache(fromCache, options);
     }
 
     if (fromCache.length > 0 && !options?.forceRefresh) {
@@ -91,28 +66,73 @@ export class PipelinesFetchRepository {
       return fromCache;
     }
 
+    return this.fetchAndStorePipelines(options);
+  }
+
+  private async refreshIncrementalPipelines(
+    fromCache: WorkflowJsonResponse[],
+    options: FetchPipelinesOptions
+  ): Promise<WorkflowJsonResponse[]> {
+    const latestDate = findLatestDate(fromCache.map((r) => r.created_at));
+    this.logger.info(`Incremental update: fetching pipelines created after ${latestDate}...`);
+    const freshRuns = await this.fetchWorkflowsForRange({
+      startDate: latestDate,
+      endDate: options.endDate,
+      rawFilters: options.rawFilters,
+      byDay: options.byDay,
+    });
+    const merged = this.mergeById(fromCache, freshRuns);
+    await this.pipelineRunRepository.saveAll(merged);
+    await this.refreshDashboardFilterOptions();
+    return merged;
+  }
+
+  private async mergeRangeWithCache(
+    fromCache: WorkflowJsonResponse[],
+    options: FetchPipelinesOptions
+  ): Promise<WorkflowJsonResponse[]> {
+    this.logger.info(
+      `Fetching pipelines for range [${options.startDate || 'any'}..${options.endDate || 'any'}] and merging with cache...`
+    );
+    const workflows = await this.fetchWorkflowsForRange({
+      startDate: options.startDate,
+      endDate: options.endDate,
+      rawFilters: options.rawFilters,
+      byDay: options.byDay,
+    });
+    const merged = this.mergeById(fromCache, workflows);
+    await this.pipelineRunRepository.saveAll(merged);
+    await this.refreshDashboardFilterOptions();
+    return merged;
+  }
+
+  private async fetchAndStorePipelines(
+    options?: FetchPipelinesOptions
+  ): Promise<WorkflowJsonResponse[]> {
     this.logger.info(
       `Fetching workflows from GitHub ${options?.startDate} - ${options?.endDate}...`
     );
-    let workflows: WorkflowJsonResponse[];
-
-    if (options?.byDay && isDateOnly(options?.startDate) && isDateOnly(options?.endDate)) {
-      workflows = await this.fetchWorkflowsByDay(
-        options.startDate,
-        options.endDate,
-        options.rawFilters
-      );
-    } else {
-      workflows = await this.fetchWorkflowsWithResume({
-        created: this.buildCreatedFilter(options?.startDate, options?.endDate),
-        rawFilters: options?.rawFilters,
-      });
-    }
-
+    const workflows = await this.fetchWorkflowsForRange({
+      startDate: options?.startDate,
+      endDate: options?.endDate,
+      rawFilters: options?.rawFilters,
+      byDay: options?.byDay,
+    });
     await this.pipelineRunRepository.saveAll(workflows);
     await this.refreshDashboardFilterOptions();
-
     return workflows;
+  }
+
+  private async fetchWorkflowsForRange(
+    options: WorkflowRangeOptions
+  ): Promise<WorkflowJsonResponse[]> {
+    if (options.byDay && isDateOnly(options.startDate) && isDateOnly(options.endDate)) {
+      return this.fetchWorkflowsByDay(options.startDate, options.endDate, options.rawFilters);
+    }
+    return this.fetchWorkflowsWithResume({
+      created: this.buildCreatedFilter(options.startDate, options.endDate),
+      rawFilters: options.rawFilters,
+    });
   }
 
   private async refreshDashboardFilterOptions(): Promise<void> {

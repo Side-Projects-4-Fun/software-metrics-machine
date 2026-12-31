@@ -77,6 +77,7 @@ smm project list
       "test_targets": [{ "pipeline": ".github/workflows/ci.yml", "job": "test", "kind": "unit" }],
       "log_level": "INFO",
       "store_logs": true,
+      "rest_cache_ttl_seconds": 43200,
       "timezone": "Europe/Madrid",
       "issues_provider": "jira",
       "jira_url": "https://xxx.atlassian.net",
@@ -1045,6 +1046,15 @@ Merge multiple JSON files into one.
 --pretty              pretty-print the output JSON
 ```
 
+#### `smm tools sqlite-stats`
+
+Inspect SQLite table sizes and payload distribution.
+
+```
+--path <path>         data directory or smm.sqlite file to inspect  (default: active project database)
+--output <format>     text|json  (default: text)
+```
+
 ### `smm health-check`
 
 Analyze local cache data quality (missing, stale, invalid, coverage gaps).
@@ -1068,8 +1078,9 @@ Create a new project or update an existing one through an interactive wizard. If
 creates it, and saves it as the default.
 
 The wizard walks through the Git provider (github/gitlab), repository (`owner/repo`), local clone path, main branch,
-provider token, optional Jira and SonarQube integrations, log level, timezone, and store-logs settings. Optional values
-are only written when provided, so updating a project keeps existing settings you left untouched.
+provider token, optional Jira and SonarQube integrations, log level, timezone, store-logs settings, and the REST API
+response cache TTL. Optional values are only written when provided, so updating a project keeps existing settings you
+left untouched.
 
 #### `smm project list`
 
