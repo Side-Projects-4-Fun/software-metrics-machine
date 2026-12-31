@@ -43,7 +43,7 @@ const forbiddenTestTypeEscapes = [
 
 export default [
   {
-    ignores: ['**/dist/**', '**/node_modules/**', '**/.next/**'],
+    ignores: ['**/dist/**', '**/node_modules/**', '**/.next/**', '**/coverage/**'],
   },
   {
     files: ['**/src/**/*.ts'],
@@ -71,7 +71,7 @@ export default [
     files: ['**/src/**/*.ts'],
     ignores: ['**/__tests__/**/*.ts', '**/*.test.ts', '**/*.d.ts'],
     rules: {
-      complexity: ['error', 40],
+      complexity: ['error', 35],
       'max-depth': ['error', 4],
       'max-params': ['error', 12],
       'max-statements': ['error', 120],

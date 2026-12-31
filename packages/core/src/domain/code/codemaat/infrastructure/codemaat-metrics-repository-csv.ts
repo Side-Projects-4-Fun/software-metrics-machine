@@ -27,6 +27,13 @@ import type {
   CodeMetricsRepository,
 } from '../../../../domain/code/codemaat/repositories/codemaat-metrics-repository';
 
+interface CodeChurnColumns {
+  dateIndex: number;
+  addedIndex: number;
+  deletedIndex: number;
+  commitsIndex: number;
+}
+
 export class CodeMaatMetricsCsvRepository implements CodeMetricsRepository {
   protected logger: Logger;
   protected dataDir: string;
@@ -52,71 +59,31 @@ export class CodeMaatMetricsCsvRepository implements CodeMetricsRepository {
 
       if (!fs.existsSync(csvPath)) {
         this.logger.warn(`Code churn file not found: ${csvPath}`);
-        return {
-          data: [],
-          startDate: options?.startDate,
-          endDate: options?.endDate,
-        };
+        return this.emptyCodeChurnResult(options);
       }
 
       const content = fs.readFileSync(csvPath, 'utf-8');
       const rows = parseCsvRows(content, { delimiter: ',', trim: true });
 
       if (rows.length < 2) {
-        return {
-          data: [],
-          startDate: options?.startDate,
-          endDate: options?.endDate,
-        };
+        return this.emptyCodeChurnResult(options);
       }
 
-      const header = rows[0];
-
-      const dateIdx = header.indexOf('date') >= 0 ? header.indexOf('date') : header.indexOf('Date');
-      const addedIdx = header.findIndex(
-        (h) => h.toLowerCase().includes('added') || h.toLowerCase().includes('insertions')
-      );
-      const deletedIdx = header.findIndex(
-        (h) => h.toLowerCase().includes('deleted') || h.toLowerCase().includes('deletions')
-      );
-      const commitsIdx = header.findIndex((h) => h.toLowerCase().includes('commit'));
-
-      if (dateIdx < 0 || addedIdx < 0 || deletedIdx < 0) {
+      const columns = this.findCodeChurnColumns(rows[0]);
+      if (!columns) {
         this.logger.warn('Invalid code churn CSV format. Missing required columns.');
-        return {
-          data: [],
-          startDate: options?.startDate,
-          endDate: options?.endDate,
-        };
+        return this.emptyCodeChurnResult(options);
       }
 
+      const startDate = options?.startDate ? this.toDateOnly(options.startDate) : undefined;
+      const endDate = options?.endDate ? this.toDateOnly(options.endDate) : undefined;
       const data: CodeChurn[] = [];
 
       for (const row of rows.slice(1)) {
-        if (row.length <= Math.max(dateIdx, addedIdx, deletedIdx)) {
-          continue;
+        const entry = this.parseCodeChurnRow(row, columns, startDate, endDate);
+        if (entry) {
+          data.push(entry);
         }
-
-        const date = row[dateIdx];
-        const added = parseInt(row[addedIdx], 10);
-        const deleted = parseInt(row[deletedIdx], 10);
-
-        if (isNaN(added) || isNaN(deleted)) {
-          continue;
-        }
-        const commits = commitsIdx >= 0 ? parseInt(row[commitsIdx], 10) || 0 : 1;
-
-        const startDate = options?.startDate ? this.toDateOnly(options.startDate) : undefined;
-        const endDate = options?.endDate ? this.toDateOnly(options.endDate) : undefined;
-
-        if (startDate && date < startDate) {
-          continue;
-        }
-        if (endDate && date > endDate) {
-          continue;
-        }
-
-        data.push({ date, added, deleted, commits });
       }
 
       this.logger.info(`Parsed ${data.length} code churn records`);
@@ -131,6 +98,61 @@ export class CodeMaatMetricsCsvRepository implements CodeMetricsRepository {
       this.logger.error(`Failed to read code churn: ${errorMsg}`);
       throw error;
     }
+  }
+
+  private findCodeChurnColumns(header: string[]): CodeChurnColumns | null {
+    const dateIndex = header.indexOf('date') >= 0 ? header.indexOf('date') : header.indexOf('Date');
+    const addedIndex = header.findIndex(
+      (column) =>
+        column.toLowerCase().includes('added') || column.toLowerCase().includes('insertions')
+    );
+    const deletedIndex = header.findIndex(
+      (column) =>
+        column.toLowerCase().includes('deleted') || column.toLowerCase().includes('deletions')
+    );
+    const commitsIndex = header.findIndex((column) => column.toLowerCase().includes('commit'));
+
+    if (dateIndex < 0 || addedIndex < 0 || deletedIndex < 0) {
+      return null;
+    }
+
+    return { dateIndex, addedIndex, deletedIndex, commitsIndex };
+  }
+
+  private parseCodeChurnRow(
+    row: string[],
+    columns: CodeChurnColumns,
+    startDate?: string,
+    endDate?: string
+  ): CodeChurn | null {
+    if (row.length <= Math.max(columns.dateIndex, columns.addedIndex, columns.deletedIndex)) {
+      return null;
+    }
+
+    const date = row[columns.dateIndex];
+    const added = parseInt(row[columns.addedIndex], 10);
+    const deleted = parseInt(row[columns.deletedIndex], 10);
+
+    if (isNaN(added) || isNaN(deleted)) {
+      return null;
+    }
+    if (startDate && date < startDate) {
+      return null;
+    }
+    if (endDate && date > endDate) {
+      return null;
+    }
+
+    const commits = columns.commitsIndex >= 0 ? parseInt(row[columns.commitsIndex], 10) || 0 : 1;
+    return { date, added, deleted, commits };
+  }
+
+  private emptyCodeChurnResult(options?: CodeMaatChurnOptions): CodeChurnResult {
+    return {
+      data: [],
+      startDate: options?.startDate,
+      endDate: options?.endDate,
+    };
   }
 
   async getCodeChurnHistory(options?: CodeMaatChurnOptions): Promise<CodeMaatCodeChurnEntry[]> {

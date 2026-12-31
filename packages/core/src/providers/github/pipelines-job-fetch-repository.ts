@@ -7,6 +7,15 @@ import type { WorkflowJobJsonResponse, WorkflowJsonResponse } from './github-res
 import type { GithubWorkflowJobClient } from './workflow-types';
 import type { PipelineFiltersRepository } from '../../domain/pipelines/repositories/pipeline-filters-repository';
 
+interface FetchJobsFilters {
+  forceRefresh?: boolean;
+  startDate?: string;
+  endDate?: string;
+  rawFilters?: string;
+  byDay?: boolean;
+  incrementalUpdate?: boolean;
+}
+
 interface JobsProgress {
   processedRunIds: string[];
   partial?: {
@@ -33,39 +42,11 @@ export class PipelinesJobFetchRepository {
     this.tz = new TimeZoneProvider(configuration.timezone);
   }
 
-  async fetchJobs(filters: {
-    forceRefresh?: boolean;
-    startDate?: string;
-    endDate?: string;
-    rawFilters?: string;
-    byDay?: boolean;
-    incrementalUpdate?: boolean;
-  }): Promise<WorkflowJobJsonResponse[]> {
+  async fetchJobs(filters: FetchJobsFilters): Promise<WorkflowJobJsonResponse[]> {
     const cachedJobs = await this.pipelineJobsRepository.loadAll();
 
     if (filters?.incrementalUpdate && cachedJobs.length > 0) {
-      const latestDate = findLatestDate(cachedJobs.map((j) => j.completed_at));
-      this.logger.info(`Incremental update: fetching jobs for runs after ${latestDate}...`);
-      const cachedRuns = await this.pipelineRunRepository.loadAll();
-      const startDate = this.toDateBoundary(latestDate, 'start');
-      let freshJobs: WorkflowJobJsonResponse[];
-
-      if (filters?.byDay && isDateOnly(latestDate) && isDateOnly(filters?.endDate)) {
-        freshJobs = await this.fetchJobsByDay(
-          cachedRuns,
-          latestDate,
-          filters.endDate,
-          filters.rawFilters
-        );
-      } else {
-        const newRuns = this.filterRunsByDateRange(cachedRuns, startDate, undefined);
-        freshJobs = await this.fetchJobsWithResume(newRuns, filters.rawFilters);
-      }
-
-      const merged = this.mergeJobsById(cachedJobs, freshJobs);
-      await this.pipelineJobsRepository.saveAll(merged);
-      await this.refreshDashboardFilterOptions();
-      return merged;
+      return this.refreshIncrementalJobs(cachedJobs, filters);
     }
 
     if (
@@ -73,30 +54,7 @@ export class PipelinesJobFetchRepository {
       !filters?.forceRefresh &&
       cachedJobs.length > 0
     ) {
-      this.logger.info(
-        `Fetching jobs for range [${filters?.startDate || 'any'}..${filters?.endDate || 'any'}] and merging with cache...`
-      );
-      const cachedRuns = await this.pipelineRunRepository.loadAll();
-      let freshJobs: WorkflowJobJsonResponse[];
-
-      if (filters?.byDay && isDateOnly(filters?.startDate) && isDateOnly(filters?.endDate)) {
-        freshJobs = await this.fetchJobsByDay(
-          cachedRuns,
-          filters.startDate,
-          filters.endDate,
-          filters.rawFilters
-        );
-      } else {
-        const startDate = this.toDateBoundary(filters.startDate, 'start');
-        const endDate = this.toDateBoundary(filters.endDate, 'end');
-        const filteredRuns = this.filterRunsByDateRange(cachedRuns, startDate, endDate);
-        freshJobs = await this.fetchJobsWithResume(filteredRuns, filters.rawFilters);
-      }
-
-      const merged = this.mergeJobsById(cachedJobs, freshJobs);
-      await this.pipelineJobsRepository.saveAll(merged);
-      await this.refreshDashboardFilterOptions();
-      return merged;
+      return this.mergeJobRangeWithCache(cachedJobs, filters);
     }
 
     if (cachedJobs.length > 0 && !filters?.forceRefresh) {
@@ -104,23 +62,90 @@ export class PipelinesJobFetchRepository {
       return cachedJobs;
     }
 
-    const cachedRuns = await this.pipelineRunRepository.loadAll();
+    return this.fetchAndStoreJobs(filters);
+  }
 
-    if (filters?.byDay && isDateOnly(filters?.startDate) && isDateOnly(filters?.endDate)) {
+  private async refreshIncrementalJobs(
+    cachedJobs: WorkflowJobJsonResponse[],
+    filters: FetchJobsFilters
+  ): Promise<WorkflowJobJsonResponse[]> {
+    const latestDate = findLatestDate(cachedJobs.map((job) => job.completed_at));
+    this.logger.info(`Incremental update: fetching jobs for runs after ${latestDate}...`);
+    const cachedRuns = await this.pipelineRunRepository.loadAll();
+    const freshJobs = await this.fetchIncrementalJobs(cachedRuns, latestDate, filters);
+    return this.persistMergedJobs(cachedJobs, freshJobs);
+  }
+
+  private async fetchIncrementalJobs(
+    cachedRuns: WorkflowJsonResponse[],
+    latestDate: string,
+    filters: FetchJobsFilters
+  ): Promise<WorkflowJobJsonResponse[]> {
+    if (filters.byDay && isDateOnly(latestDate) && isDateOnly(filters.endDate)) {
+      return this.fetchJobsByDay(cachedRuns, latestDate, filters.endDate, filters.rawFilters);
+    }
+    const startDate = this.toDateBoundary(latestDate, 'start');
+    const newRuns = this.filterRunsByDateRange(cachedRuns, startDate, undefined);
+    return this.fetchJobsWithResume(newRuns, filters.rawFilters);
+  }
+
+  private async mergeJobRangeWithCache(
+    cachedJobs: WorkflowJobJsonResponse[],
+    filters: FetchJobsFilters
+  ): Promise<WorkflowJobJsonResponse[]> {
+    this.logger.info(
+      `Fetching jobs for range [${filters.startDate || 'any'}..${filters.endDate || 'any'}] and merging with cache...`
+    );
+    const cachedRuns = await this.pipelineRunRepository.loadAll();
+    const freshJobs = await this.fetchRangeJobs(cachedRuns, filters);
+    return this.persistMergedJobs(cachedJobs, freshJobs);
+  }
+
+  private async fetchRangeJobs(
+    cachedRuns: WorkflowJsonResponse[],
+    filters: FetchJobsFilters
+  ): Promise<WorkflowJobJsonResponse[]> {
+    if (filters.byDay && isDateOnly(filters.startDate) && isDateOnly(filters.endDate)) {
       return this.fetchJobsByDay(
         cachedRuns,
         filters.startDate,
         filters.endDate,
         filters.rawFilters
       );
-    } else {
-      const startDate = this.toDateBoundary(filters.startDate, 'start');
-      const endDate = this.toDateBoundary(filters.endDate, 'end');
-
-      const filteredRuns = this.filterRunsByDateRange(cachedRuns, startDate, endDate);
-      this.logger.info(`Fetching jobs for ${filteredRuns.length} workflow runs...`);
-      return this.fetchJobsWithResume(filteredRuns, filters.rawFilters);
     }
+    const startDate = this.toDateBoundary(filters.startDate, 'start');
+    const endDate = this.toDateBoundary(filters.endDate, 'end');
+    const filteredRuns = this.filterRunsByDateRange(cachedRuns, startDate, endDate);
+    return this.fetchJobsWithResume(filteredRuns, filters.rawFilters);
+  }
+
+  private async fetchAndStoreJobs(filters: FetchJobsFilters): Promise<WorkflowJobJsonResponse[]> {
+    const cachedRuns = await this.pipelineRunRepository.loadAll();
+
+    if (filters.byDay && isDateOnly(filters.startDate) && isDateOnly(filters.endDate)) {
+      return this.fetchJobsByDay(
+        cachedRuns,
+        filters.startDate,
+        filters.endDate,
+        filters.rawFilters
+      );
+    }
+
+    const startDate = this.toDateBoundary(filters.startDate, 'start');
+    const endDate = this.toDateBoundary(filters.endDate, 'end');
+    const filteredRuns = this.filterRunsByDateRange(cachedRuns, startDate, endDate);
+    this.logger.info(`Fetching jobs for ${filteredRuns.length} workflow runs...`);
+    return this.fetchJobsWithResume(filteredRuns, filters.rawFilters);
+  }
+
+  private async persistMergedJobs(
+    cachedJobs: WorkflowJobJsonResponse[],
+    freshJobs: WorkflowJobJsonResponse[]
+  ): Promise<WorkflowJobJsonResponse[]> {
+    const merged = this.mergeJobsById(cachedJobs, freshJobs);
+    await this.pipelineJobsRepository.saveAll(merged);
+    await this.refreshDashboardFilterOptions();
+    return merged;
   }
 
   private async fetchJobsByDay(
