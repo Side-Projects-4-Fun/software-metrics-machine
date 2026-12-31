@@ -58,6 +58,12 @@ This project relies on metrics that are extracted from:
 npm install -g @smmachine/launcher
 ```
 
+Or run the published Docker image:
+
+```sh
+docker run --rm -it -p 3000:3000 -p 3001:3001 -v smm-data:/data marabesi/software-metrics-machine:latest
+```
+
 ```sh
 smm
 ```

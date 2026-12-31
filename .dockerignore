@@ -1,4 +1,8 @@
 .git
+.github
+.idea
+.agents
+.opencode
 .turbo
 node_modules
 apps/*/node_modules
@@ -6,8 +10,15 @@ packages/*/node_modules
 dist
 apps/*/dist
 packages/*/dist
+coverage
+apps/*/coverage
+packages/*/coverage
 apps/cli/lib/bashunit
+apps/docs/.vitepress
 tmp
 docker
 .next
 apps/webapp/.next
+apps/webapp/.env
+**/.env
+*.tsbuildinfo
