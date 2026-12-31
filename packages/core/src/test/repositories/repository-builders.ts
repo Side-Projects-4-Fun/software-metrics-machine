@@ -1,5 +1,7 @@
 import { shouldIncludeTimestampForWeekendsMode } from '../../domain/metric-samples';
 import type {
+  PairingCommitQuery,
+  PairingCommitsRepository,
   ReadChangeRequestsRepository,
   Repository,
   PipelineJob,
@@ -7,6 +9,7 @@ import type {
   ChangeRequestDetails,
   ChangeRequestFilters,
 } from '../../index';
+import type { Commit } from '../../domain-types';
 import type {
   PipelinesRepository,
   LoadPipelinesOptions,
@@ -302,4 +305,55 @@ export class RepositoryBuilder<Item> {
       exists: async () => this.existsResult,
     };
   }
+}
+
+export class PairingCommitsRepositoryBuilder {
+  private commits: Commit[] = [];
+
+  withCommits(commits: Commit[]): this {
+    this.commits = commits;
+    return this;
+  }
+
+  build(): PairingCommitsRepository {
+    const commits = this.commits;
+    return {
+      iterateCommits: async function* (query: PairingCommitQuery = {}): AsyncGenerator<Commit> {
+        for (const commit of commits) {
+          if (!matchesPairingCommitQuery(commit, query)) {
+            continue;
+          }
+          yield commit;
+        }
+      },
+    };
+  }
+}
+
+function matchesPairingCommitQuery(commit: Commit, query: PairingCommitQuery): boolean {
+  if (query.startBoundary || query.endBoundary) {
+    const commitDate = new Date(commit.timestamp);
+    if (query.startBoundary && commitDate < new Date(query.startBoundary)) {
+      return false;
+    }
+    if (query.endBoundary && commitDate > new Date(query.endBoundary)) {
+      return false;
+    }
+  }
+
+  const authorLower = commit.author.toLowerCase();
+  const excludedAuthors = (query.excludedAuthors || []).map((author) => author.toLowerCase());
+  if (excludedAuthors.includes(authorLower)) {
+    return false;
+  }
+
+  const selectedAuthors = query.selectedAuthors || [];
+  if (
+    selectedAuthors.length > 0 &&
+    !selectedAuthors.some((author) => author.toLowerCase() === authorLower)
+  ) {
+    return false;
+  }
+
+  return true;
 }

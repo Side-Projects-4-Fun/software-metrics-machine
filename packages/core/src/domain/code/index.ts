@@ -1,4 +1,9 @@
 export { PairingService, type PairingIndexService } from './pairing/pairing-service';
+export type {
+  PairingCommitQuery,
+  PairingCommitsRepository,
+} from './pairing/pairing-commits-repository';
+export { PairingCommitsSqliteRepository } from './pairing/pairing-commits-repository-sqlite';
 export * from './pairing/pairing-factory';
 
 export * from './detectors/index';

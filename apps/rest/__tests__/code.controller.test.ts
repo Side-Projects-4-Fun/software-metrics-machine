@@ -5,11 +5,11 @@ import {
   PairingService,
   type CodeMetricsRepository,
 } from '@smmachine/core';
-import type { Commit, PairingIndexResult } from '@smmachine/core/domain-types';
+import type { PairingIndexResult } from '@smmachine/core/domain-types';
 import { TimeZoneProvider } from '@smmachine/core/infrastructure/timezone-provider';
 import { Logger } from '@smmachine/utils';
 import { CodeController } from '../src/controllers/code.controller';
-import { createEmptyRepository } from './helpers/empty-repository';
+import { createEmptyPairingCommitsRepository } from './helpers/empty-pairing-commits-repository';
 import { createEntityOwnershipMock } from './helpers/entity-ownership-mock';
 
 class MockBigOService extends BigOService {
@@ -24,7 +24,7 @@ class MockBigOService extends BigOService {
 describe('CodeController', () => {
   function createController() {
     const pairingService = new PairingService(
-      createEmptyRepository<Commit>(),
+      createEmptyPairingCommitsRepository(),
       new TimeZoneProvider('UTC'),
       new Logger('test')
     );

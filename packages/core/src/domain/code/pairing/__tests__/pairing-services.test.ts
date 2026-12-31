@@ -1,9 +1,8 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { PairingService } from '../pairing-service';
 import { CommitBuilder } from '../../../../test/domain/domain-builders';
-import { RepositoryBuilder } from '../../../../test/repositories/repository-builders';
-import type { Commit } from '../../../../domain-types';
-import type { Repository } from '../../../../infrastructure';
+import { PairingCommitsRepositoryBuilder } from '../../../../test/repositories/repository-builders';
+import type { PairingCommitsRepository } from '../../../../domain/code/pairing/pairing-commits-repository';
 import { TimeZoneProvider } from '../../../../infrastructure';
 import { MockLoggerBuilder } from '../../../../test/infrastructure/mock-logger-builder';
 
@@ -11,11 +10,11 @@ const logger = new MockLoggerBuilder().build();
 
 describe('PairingService', () => {
   let pairingService: PairingService;
-  let mockCommitRepo: Repository<Commit>;
+  let mockCommitRepo: PairingCommitsRepository;
 
   beforeEach(() => {
-    mockCommitRepo = new RepositoryBuilder<Commit>()
-      .withLoadAll([
+    mockCommitRepo = new PairingCommitsRepositoryBuilder()
+      .withCommits([
         new CommitBuilder()
           .withAuthor('Alice')
           .withMessage('Add feature')
@@ -46,7 +45,7 @@ describe('PairingService', () => {
 
   it('should return 0 for pairing index when no commits', async () => {
     pairingService = new PairingService(
-      new RepositoryBuilder<Commit>().withLoadAll([]).build(),
+      new PairingCommitsRepositoryBuilder().withCommits([]).build(),
       new TimeZoneProvider('UTC'),
       logger
     );
@@ -127,8 +126,8 @@ describe('PairingService', () => {
 
   it('should count a commit with coAuthors but no files as paired', async () => {
     pairingService = new PairingService(
-      new RepositoryBuilder<Commit>()
-        .withLoadAll([
+      new PairingCommitsRepositoryBuilder()
+        .withCommits([
           new CommitBuilder().withAuthor('Alice').withFiles([]).withCoAuthors(['Bob']).build(),
         ])
         .build(),
@@ -144,8 +143,8 @@ describe('PairingService', () => {
 
   it('should parse includeAuthors comma-separated string, trimming whitespace and dropping empty segments', async () => {
     pairingService = new PairingService(
-      new RepositoryBuilder<Commit>()
-        .withLoadAll([
+      new PairingCommitsRepositoryBuilder()
+        .withCommits([
           new CommitBuilder().withAuthor('Alice').build(),
           new CommitBuilder().withAuthor('Bob').build(),
           new CommitBuilder().withAuthor('Carol').build(),
@@ -164,8 +163,8 @@ describe('PairingService', () => {
 
   it('should merge includeAuthors string with selectedAuthors array', async () => {
     pairingService = new PairingService(
-      new RepositoryBuilder<Commit>()
-        .withLoadAll([
+      new PairingCommitsRepositoryBuilder()
+        .withCommits([
           new CommitBuilder().withAuthor('Alice').build(),
           new CommitBuilder().withAuthor('Bob').build(),
           new CommitBuilder().withAuthor('Carol').build(),
@@ -186,8 +185,8 @@ describe('PairingService', () => {
   describe('calculateTopPairings (via getPairingIndex)', () => {
     it('should produce one pairing entry per coAuthor on a commit with multiple coAuthors', async () => {
       pairingService = new PairingService(
-        new RepositoryBuilder<Commit>()
-          .withLoadAll([
+        new PairingCommitsRepositoryBuilder()
+          .withCommits([
             new CommitBuilder().withAuthor('Alice').withCoAuthors(['Bob', 'Carol']).build(),
           ])
           .build(),
@@ -208,8 +207,8 @@ describe('PairingService', () => {
 
     it('should merge the same pair from two commits regardless of which author is primary', async () => {
       pairingService = new PairingService(
-        new RepositoryBuilder<Commit>()
-          .withLoadAll([
+        new PairingCommitsRepositoryBuilder()
+          .withCommits([
             new CommitBuilder().withAuthor('Alice').withCoAuthors(['Bob']).build(),
             new CommitBuilder().withAuthor('Bob').withCoAuthors(['Alice']).build(),
           ])
@@ -225,8 +224,8 @@ describe('PairingService', () => {
 
     it('should exclude a self-pair where the author and coAuthor are the same person case-insensitively', async () => {
       pairingService = new PairingService(
-        new RepositoryBuilder<Commit>()
-          .withLoadAll([new CommitBuilder().withAuthor('Alice').withCoAuthors(['alice']).build()])
+        new PairingCommitsRepositoryBuilder()
+          .withCommits([new CommitBuilder().withAuthor('Alice').withCoAuthors(['alice']).build()])
           .build(),
         new TimeZoneProvider('UTC'),
         logger
@@ -239,8 +238,8 @@ describe('PairingService', () => {
 
     it('should skip an empty-string or whitespace-only coAuthor entry', async () => {
       pairingService = new PairingService(
-        new RepositoryBuilder<Commit>()
-          .withLoadAll([new CommitBuilder().withAuthor('Alice').withCoAuthors(['   ']).build()])
+        new PairingCommitsRepositoryBuilder()
+          .withCommits([new CommitBuilder().withAuthor('Alice').withCoAuthors(['   ']).build()])
           .build(),
         new TimeZoneProvider('UTC'),
         logger
@@ -253,8 +252,8 @@ describe('PairingService', () => {
 
     it('should skip a commit whose author is empty or whitespace-only', async () => {
       pairingService = new PairingService(
-        new RepositoryBuilder<Commit>()
-          .withLoadAll([new CommitBuilder().withAuthor('   ').withCoAuthors(['Bob']).build()])
+        new PairingCommitsRepositoryBuilder()
+          .withCommits([new CommitBuilder().withAuthor('   ').withCoAuthors(['Bob']).build()])
           .build(),
         new TimeZoneProvider('UTC'),
         logger
@@ -267,8 +266,8 @@ describe('PairingService', () => {
 
     it('should sort pairings descending by pairedCommits, then by author, then by coAuthor', async () => {
       pairingService = new PairingService(
-        new RepositoryBuilder<Commit>()
-          .withLoadAll([
+        new PairingCommitsRepositoryBuilder()
+          .withCommits([
             // Alice/Bob paired twice -> highest count
             new CommitBuilder().withAuthor('Alice').withHash('c1').withCoAuthors(['Bob']).build(),
             new CommitBuilder().withAuthor('Alice').withHash('c2').withCoAuthors(['Bob']).build(),
@@ -292,8 +291,8 @@ describe('PairingService', () => {
 
     it('should sort same-count, same-author pairings by coAuthor alphabetically using a third distinct pair', async () => {
       pairingService = new PairingService(
-        new RepositoryBuilder<Commit>()
-          .withLoadAll([
+        new PairingCommitsRepositoryBuilder()
+          .withCommits([
             new CommitBuilder().withAuthor('Bob').withHash('c1').withCoAuthors(['Carol']).build(),
             new CommitBuilder().withAuthor('Alice').withHash('c2').withCoAuthors(['Zoe']).build(),
             new CommitBuilder().withAuthor('Alice').withHash('c3').withCoAuthors(['Yara']).build(),
@@ -316,8 +315,8 @@ describe('PairingService', () => {
   describe('getLatestPairedCommits (via getPairingIndex)', () => {
     it('should only include commits with coAuthors, excluding unpaired commits from the latest list', async () => {
       pairingService = new PairingService(
-        new RepositoryBuilder<Commit>()
-          .withLoadAll([
+        new PairingCommitsRepositoryBuilder()
+          .withCommits([
             new CommitBuilder()
               .withAuthor('Alice')
               .withHash('paired-1')
@@ -339,8 +338,8 @@ describe('PairingService', () => {
 
     it('should sort latest paired commits by timestamp descending', async () => {
       pairingService = new PairingService(
-        new RepositoryBuilder<Commit>()
-          .withLoadAll([
+        new PairingCommitsRepositoryBuilder()
+          .withCommits([
             new CommitBuilder()
               .withAuthor('Alice')
               .withHash('older')
@@ -367,8 +366,8 @@ describe('PairingService', () => {
     it('should serialize a Date timestamp via toISOString', async () => {
       const dateTimestamp = new Date('2024-01-01T10:00:00Z');
       pairingService = new PairingService(
-        new RepositoryBuilder<Commit>()
-          .withLoadAll([
+        new PairingCommitsRepositoryBuilder()
+          .withCommits([
             new CommitBuilder()
               .withAuthor('Alice')
               .withHash('date-commit')
@@ -388,8 +387,8 @@ describe('PairingService', () => {
 
     it('should use subject when set, falling back to msg, then to an empty string', async () => {
       pairingService = new PairingService(
-        new RepositoryBuilder<Commit>()
-          .withLoadAll([
+        new PairingCommitsRepositoryBuilder()
+          .withCommits([
             new CommitBuilder()
               .withAuthor('Alice')
               .withHash('with-subject')
@@ -428,8 +427,8 @@ describe('PairingService', () => {
   describe('filterByAuthors (via getPairingIndex)', () => {
     it('should exclude an author even when that author is also in selectedAuthors', async () => {
       pairingService = new PairingService(
-        new RepositoryBuilder<Commit>()
-          .withLoadAll([
+        new PairingCommitsRepositoryBuilder()
+          .withCommits([
             new CommitBuilder().withAuthor('Alice').withHash('alice-commit').build(),
             new CommitBuilder().withAuthor('Bob').withHash('bob-commit').build(),
           ])

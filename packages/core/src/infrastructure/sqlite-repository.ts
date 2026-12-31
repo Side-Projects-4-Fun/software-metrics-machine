@@ -3,7 +3,6 @@ import * as path from 'path';
 import type { DatabaseSync } from 'node:sqlite';
 import type { Logger } from '@smmachine/utils';
 import type { Repository } from './repository';
-import { applySqliteMigrations } from './sqlite-migrations';
 import { openSqliteConnection } from './sqlite-connection';
 import { buildSqliteLoadStats, logSqliteLoadStats } from './sqlite-load-stats';
 
@@ -32,7 +31,6 @@ export class SqliteRepository<Item> implements Repository<Item> {
     await this.ensureDirectoryExists();
     const db = this.openDatabase();
     try {
-      this.ensureSchema(db);
     } finally {
       db.close();
     }
@@ -42,7 +40,6 @@ export class SqliteRepository<Item> implements Repository<Item> {
     await this.ensureDirectoryExists();
     const db = this.openDatabase();
     try {
-      this.ensureSchema(db);
       if (this.isAnySonarqubeNamespace()) {
         this.saveSonarqubeEntries(db, item, this.getSonarqubeTableName());
       } else {
@@ -61,7 +58,6 @@ export class SqliteRepository<Item> implements Repository<Item> {
     await this.ensureDirectoryExists();
     const db = this.openDatabase();
     try {
-      this.ensureSchema(db);
       db.exec('BEGIN IMMEDIATE TRANSACTION');
       try {
         if (this.isPipelineRunsNamespace()) {
@@ -91,7 +87,6 @@ export class SqliteRepository<Item> implements Repository<Item> {
     await this.ensureDirectoryExists();
     const db = this.openDatabase();
     try {
-      this.ensureSchema(db);
       if (this.isAnySonarqubeNamespace()) {
         return this.loadSonarqubeEntries(db, this.getSonarqubeTableName());
       }
@@ -115,7 +110,6 @@ export class SqliteRepository<Item> implements Repository<Item> {
     await this.ensureDirectoryExists();
     const db = this.openDatabase();
     try {
-      this.ensureSchema(db);
       const startedAtMs = Date.now();
       const heapUsedBeforeBytes = process.memoryUsage().heapUsed;
 
@@ -141,7 +135,6 @@ export class SqliteRepository<Item> implements Repository<Item> {
     await this.ensureDirectoryExists();
     const db = this.openDatabase();
     try {
-      this.ensureSchema(db);
       if (this.isPipelineRunsNamespace()) {
         db.prepare('DELETE FROM pipeline_runs WHERE namespace = ?').run(this.namespace);
       } else if (this.isPipelineJobsNamespace()) {
@@ -169,7 +162,6 @@ export class SqliteRepository<Item> implements Repository<Item> {
     await this.ensureDirectoryExists();
     const db = this.openDatabase();
     try {
-      this.ensureSchema(db);
       const tableName = this.getTableName();
       const row = db
         .prepare(`SELECT 1 FROM ${tableName} WHERE namespace = ? LIMIT 1`)
@@ -189,10 +181,6 @@ export class SqliteRepository<Item> implements Repository<Item> {
 
   private openDatabase(): DatabaseSync {
     return openSqliteConnection(this.dbPath);
-  }
-
-  private ensureSchema(db: DatabaseSync): void {
-    applySqliteMigrations(db);
   }
 
   private saveGenericRecords(db: DatabaseSync, items: Item[]): void {

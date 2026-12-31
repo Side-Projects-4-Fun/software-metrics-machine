@@ -9,11 +9,11 @@ import {
   type SonarqubeComponentTreeMeasure,
   type TimestampedStore,
 } from '@smmachine/core';
-import type { Commit } from '@smmachine/core/domain-types';
 import { TimeZoneProvider } from '@smmachine/core/infrastructure/timezone-provider';
 import { Logger } from '@smmachine/utils';
 import { CodeEvaluationController } from '../src/controllers/code-evaluation.controller';
 import { createEmptyRepository } from './helpers/empty-repository';
+import { createEmptyPairingCommitsRepository } from './helpers/empty-pairing-commits-repository';
 import { createEntityOwnershipMock } from './helpers/entity-ownership-mock';
 
 class MockPairingService extends PairingService {
@@ -26,7 +26,7 @@ class MockPairingService extends PairingService {
   });
 
   constructor() {
-    super(createEmptyRepository<Commit>(), new TimeZoneProvider('UTC'), new Logger('test'));
+    super(createEmptyPairingCommitsRepository(), new TimeZoneProvider('UTC'), new Logger('test'));
   }
 }
 

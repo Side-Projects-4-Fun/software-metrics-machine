@@ -1,7 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/server';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { getApplicationVersion } from '@smmachine/utils';
-import { resolveStoreDataAt } from '@smmachine/core';
+import { migrateConfiguredSqliteDatabases, resolveStoreDataAt } from '@smmachine/core';
 import { configureMcpLogging, redirectConsoleToStderr, transportLogger } from './mcp-logger';
 import { registerAll } from './registration';
 import { tools } from './tools';
@@ -38,6 +38,8 @@ export async function startMcpServer(options: StartMcpServerOptions = {}): Promi
   redirectConsoleToStderr();
 
   configureMcpLogging({ debug: options.debug });
+
+  migrateConfiguredSqliteDatabases(process.env, transportLogger);
 
   log(`Starting Software Metrics Machine MCP server v${SERVER_INFO.version} over stdio`);
   log(`Configuration directory: ${resolveStoreDataAt(process.env) || '<not set>'}`);

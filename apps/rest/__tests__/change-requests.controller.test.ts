@@ -2,12 +2,12 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   ChangeRequestFiltersRepository,
   DefaultChangeRequestsService,
+  EnvironmentConfiguration,
   type ChangeRequestDescriptionQuality,
 } from '@smmachine/core';
 import { TimeZoneProvider } from '@smmachine/core/infrastructure/timezone-provider';
 import { Logger } from '@smmachine/utils';
 import { ChangeRequestsController } from '../src/controllers/change-requests.controller';
-import { createEmptyRepository } from './helpers/empty-repository';
 
 const descriptionQualityFixture: ChangeRequestDescriptionQuality = {
   totalChangeRequests: 2,
@@ -48,11 +48,12 @@ const createMockChangeRequestsService = (
 };
 
 const createMockChangeRequestFiltersRepository = (): ChangeRequestFiltersRepository => {
-  const repository = new ChangeRequestFiltersRepository(
-    createEmptyRepository(),
-    createEmptyRepository(),
-    createEmptyRepository()
-  );
+  const configuration = new EnvironmentConfiguration({
+    storeData: '/tmp',
+    gitProvider: 'github',
+    githubRepository: 'owner/repo',
+  });
+  const repository = new ChangeRequestFiltersRepository(configuration, new Logger('test'));
   repository.loadOptions = vi.fn().mockResolvedValue({
     authors: [],
     labels: [],

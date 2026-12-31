@@ -1,4 +1,3 @@
-import type { Commit } from '../../domain-types';
 import { DefaultChangeRequestsService } from '../../domain/change-requests/services/change-requests-service';
 import { CodemaatService } from '../../domain/code/codemaat/codemaat-service';
 import type {
@@ -36,6 +35,7 @@ import type {
 import { TestConfigurationBuilder } from '../../test/domain/configuration-builder';
 import { MockLoggerBuilder } from '../../test/infrastructure/mock-logger-builder';
 import {
+  PairingCommitsRepositoryBuilder,
   PipelinesRepositoryBuilder,
   ReadChangeRequestsRepositoryBuilder,
   RepositoryBuilder,
@@ -160,7 +160,7 @@ export function buildEngineeringHealthDependencies(
       logger
     ),
     pairingService: new PairingService(
-      new RepositoryBuilder<Commit>().build(),
+      new PairingCommitsRepositoryBuilder().build(),
       timeZoneProvider,
       logger
     ),

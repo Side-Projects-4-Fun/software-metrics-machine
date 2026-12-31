@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { applySqliteMigrations, openSqliteConnection } from '..';
+import { openSqliteConnection } from '..';
 
 describe('sqlite connection utility', () => {
   let tempDir: string | undefined;
@@ -52,15 +52,18 @@ describe('WAL mode via migrations', () => {
     return tempDir;
   }
 
-  it('enables WAL journal mode when migrations are applied', () => {
+  it('applies migrations and enables WAL journal mode when opening a connection', () => {
     const dbPath = join(createTempDir(), 'smm.sqlite');
     const db = openSqliteConnection(dbPath);
 
     try {
-      applySqliteMigrations(db);
-
       const row = db.prepare('PRAGMA journal_mode').get() as { journal_mode: string };
+      const table = db
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'pipeline_runs'")
+        .get() as { name: string } | undefined;
+
       expect(row.journal_mode).toBe('wal');
+      expect(table?.name).toBe('pipeline_runs');
     } finally {
       db.close();
     }
@@ -69,12 +72,7 @@ describe('WAL mode via migrations', () => {
   it('retains WAL mode on subsequent connections to the same database', () => {
     const dbPath = join(createTempDir(), 'smm.sqlite');
 
-    const firstDb = openSqliteConnection(dbPath);
-    try {
-      applySqliteMigrations(firstDb);
-    } finally {
-      firstDb.close();
-    }
+    openSqliteConnection(dbPath).close();
 
     const secondDb = openSqliteConnection(dbPath);
     try {

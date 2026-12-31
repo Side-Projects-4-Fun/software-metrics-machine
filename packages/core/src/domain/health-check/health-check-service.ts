@@ -1,6 +1,5 @@
 import type { EnvironmentConfiguration } from '../../infrastructure/configuration';
 import { RepositoryFactory } from '../../infrastructure/repository-factory';
-import { applySqliteMigrations } from '../../infrastructure/sqlite-migrations';
 import { openSqliteConnection } from '../../infrastructure/sqlite-connection';
 import * as fs from 'fs/promises';
 
@@ -300,7 +299,6 @@ export class HealthCheckService {
   ): Array<Record<string, unknown>> {
     const db = openSqliteConnection(sqliteDbPath);
     try {
-      applySqliteMigrations(db);
       const hasTable = Boolean(
         db
           .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ? LIMIT 1")

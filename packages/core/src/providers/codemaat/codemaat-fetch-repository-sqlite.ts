@@ -3,7 +3,6 @@ import * as path from 'path';
 import type { DatabaseSync } from 'node:sqlite';
 import type { Logger } from '@smmachine/utils';
 import type { EnvironmentConfiguration } from '../../infrastructure';
-import { applySqliteMigrations } from '../../infrastructure/sqlite-migrations';
 import { openSqliteConnection } from '../../infrastructure/sqlite-connection';
 import { RepositoryFactory } from '../../infrastructure/repository-factory';
 import { detectCsvDelimiter, parseCsvRecords } from '../../infrastructure/csv';
@@ -44,7 +43,6 @@ export class CodemaatFetchSqliteRepository extends CodemaatFetchCsvRepository {
     fs.mkdirSync(path.dirname(this.sqliteDbPath), { recursive: true });
     const db = openSqliteConnection(this.sqliteDbPath);
     try {
-      applySqliteMigrations(db);
       db.exec('BEGIN IMMEDIATE TRANSACTION');
       try {
         const fetchedAt = new Date().toISOString();

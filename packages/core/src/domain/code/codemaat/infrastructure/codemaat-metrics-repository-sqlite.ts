@@ -13,7 +13,6 @@ import type {
   FileCoupling,
 } from '../../../../providers/codemaat/types';
 import { RepositoryFactory } from '../../../../infrastructure/repository-factory';
-import { applySqliteMigrations } from '../../../../infrastructure/sqlite-migrations';
 import { openSqliteConnection } from '../../../../infrastructure/sqlite-connection';
 import { normalizePatternList } from '../../../../domain/code/pattern-filters';
 import { CodeMaatMetricsCsvRepository } from './codemaat-metrics-repository-csv';
@@ -668,9 +667,7 @@ export class CodeMaatMetricsSqliteRepository extends CodeMaatMetricsCsvRepositor
   }
 
   private openSqlite(): DatabaseSync {
-    const db = openSqliteConnection(this.sqliteDbPath);
-    applySqliteMigrations(db);
-    return db;
+    return openSqliteConnection(this.sqliteDbPath);
   }
 
   private tableExists(db: DatabaseSync, tableName: string): boolean {

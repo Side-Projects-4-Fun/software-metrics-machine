@@ -1,11 +1,14 @@
 import type { Logger } from '@smmachine/utils';
-import type { Repository, TimeZoneProvider } from '../../../infrastructure';
+import type { TimeZoneProvider } from '../../../infrastructure';
 import type {
   Commit,
   PairingIndexResult,
   PairedCommitSummary,
   PairingAuthorsStat,
 } from '../../../domain-types';
+import type { PairingCommitsRepository } from './pairing-commits-repository';
+
+const MAX_LATEST_PAIRED_COMMITS = 20;
 
 export interface PairingIndexService {
   getPairingIndex(options?: {
@@ -22,7 +25,7 @@ export class PairingService implements PairingIndexService {
   private tz: TimeZoneProvider;
 
   constructor(
-    private commitsRepository: Repository<Commit>,
+    private commitsRepository: PairingCommitsRepository,
     timeZoneProvider: TimeZoneProvider,
     private logger: Logger
   ) {
@@ -47,8 +50,8 @@ export class PairingService implements PairingIndexService {
     if (includeAuthorsStr) {
       const parsed = includeAuthorsStr
         .split(',')
-        .map((a) => a.trim())
-        .filter((a) => a.length > 0);
+        .map((author) => author.trim())
+        .filter((author) => author.length > 0);
       selectedAuthors = [...selectedAuthors, ...parsed];
     }
 
@@ -57,8 +60,8 @@ export class PairingService implements PairingIndexService {
       excludedList = new Set(
         excludeAuthorsStr
           .split(',')
-          .map((a) => a.trim().toLowerCase())
-          .filter((a) => a.length > 0)
+          .map((author) => author.trim().toLowerCase())
+          .filter((author) => author.length > 0)
       );
     }
 
@@ -66,21 +69,32 @@ export class PairingService implements PairingIndexService {
       this.logger.info(`Filtering commits to authors: ${selectedAuthors.join(', ')}`);
     }
 
-    const allCommits = await this.commitsRepository.loadAll();
+    const startBoundary = startDate
+      ? this.tz.getStartOfDayBoundary(startDate).toISOString()
+      : undefined;
+    const endBoundary = endDate ? this.tz.getEndOfDayBoundary(endDate).toISOString() : undefined;
 
-    let filteredCommits = allCommits;
-    if (startDate || endDate) {
-      filteredCommits = this.filterByDateRange(allCommits, startDate, endDate);
+    const pairs = new Map<string, PairingAuthorsStat>();
+    const latestPairedCommits: PairedCommitSummary[] = [];
+    let totalCommits = 0;
+    let pairedCommits = 0;
+
+    for await (const commit of this.commitsRepository.iterateCommits({
+      startBoundary,
+      endBoundary,
+      selectedAuthors,
+      excludedAuthors: Array.from(excludedList),
+    })) {
+      totalCommits += 1;
+
+      if (!Array.isArray(commit.coAuthors) || commit.coAuthors.length === 0) {
+        continue;
+      }
+
+      pairedCommits += 1;
+      this.addPairingPairs(pairs, commit);
+      this.addLatestPairedCommit(latestPairedCommits, commit);
     }
-
-    if (selectedAuthors.length > 0 || excludedList.size > 0) {
-      filteredCommits = this.filterByAuthors(filteredCommits, selectedAuthors, excludedList);
-    }
-
-    const totalCommits = filteredCommits.length;
-    const pairedCommits = filteredCommits.filter(
-      (commit) => Array.isArray(commit.coAuthors) && commit.coAuthors.length > 0
-    ).length;
 
     this.logger.info(`Total commits analyzed: ${totalCommits}`);
     this.logger.info(`Total commits with co-authors: ${pairedCommits}`);
@@ -95,8 +109,7 @@ export class PairingService implements PairingIndexService {
 
     const index = (pairedCommits / totalCommits) * 100;
     const pairingIndex = Math.round(index * 100) / 100;
-    const topPairings = this.calculateTopPairings(filteredCommits, minShared);
-    const latestPairedCommits = this.getLatestPairedCommits(filteredCommits);
+    const topPairings = this.buildTopPairings(pairs, minShared);
 
     return {
       pairingIndexPercentage: pairingIndex,
@@ -107,48 +120,45 @@ export class PairingService implements PairingIndexService {
     };
   }
 
-  private calculateTopPairings(commits: Commit[], minShared: number): PairingAuthorsStat[] {
-    const pairs = new Map<string, PairingAuthorsStat>();
-
-    for (const commit of commits) {
-      if (!Array.isArray(commit.coAuthors) || commit.coAuthors.length === 0) {
-        continue;
-      }
-
-      const primaryAuthor = commit.author.trim();
-      if (!primaryAuthor) {
-        continue;
-      }
-
-      for (const coAuthorRaw of commit.coAuthors) {
-        const coAuthor = coAuthorRaw.trim();
-        if (!coAuthor) {
-          continue;
-        }
-
-        const normalizedPair = [primaryAuthor, coAuthor].sort((a, b) =>
-          a.localeCompare(b, undefined, { sensitivity: 'base' })
-        );
-
-        if (normalizedPair[0].toLowerCase() === normalizedPair[1].toLowerCase()) {
-          continue;
-        }
-
-        const key = `${normalizedPair[0].toLowerCase()}::${normalizedPair[1].toLowerCase()}`;
-        const existing = pairs.get(key);
-
-        if (existing) {
-          existing.pairedCommits += 1;
-        } else {
-          pairs.set(key, {
-            author: normalizedPair[0],
-            coAuthor: normalizedPair[1],
-            pairedCommits: 1,
-          });
-        }
-      }
+  private addPairingPairs(pairs: Map<string, PairingAuthorsStat>, commit: Commit): void {
+    const primaryAuthor = commit.author.trim();
+    if (!primaryAuthor) {
+      return;
     }
 
+    for (const coAuthorRaw of commit.coAuthors || []) {
+      const coAuthor = coAuthorRaw.trim();
+      if (!coAuthor) {
+        continue;
+      }
+
+      const normalizedPair = [primaryAuthor, coAuthor].sort((a, b) =>
+        a.localeCompare(b, undefined, { sensitivity: 'base' })
+      );
+
+      if (normalizedPair[0].toLowerCase() === normalizedPair[1].toLowerCase()) {
+        continue;
+      }
+
+      const key = `${normalizedPair[0].toLowerCase()}::${normalizedPair[1].toLowerCase()}`;
+      const existing = pairs.get(key);
+
+      if (existing) {
+        existing.pairedCommits += 1;
+      } else {
+        pairs.set(key, {
+          author: normalizedPair[0],
+          coAuthor: normalizedPair[1],
+          pairedCommits: 1,
+        });
+      }
+    }
+  }
+
+  private buildTopPairings(
+    pairs: Map<string, PairingAuthorsStat>,
+    minShared: number
+  ): PairingAuthorsStat[] {
     return Array.from(pairs.values())
       .filter((pair) => pair.pairedCommits >= minShared)
       .sort((a, b) => {
@@ -164,65 +174,34 @@ export class PairingService implements PairingIndexService {
       });
   }
 
-  private getLatestPairedCommits(commits: Commit[]): PairedCommitSummary[] {
-    const pairedCommits = commits
-      .filter((commit) => Array.isArray(commit.coAuthors) && commit.coAuthors.length > 0)
-      .sort((a, b) => {
-        const aTimestamp = new Date(a.timestamp).getTime();
-        const bTimestamp = new Date(b.timestamp).getTime();
-        return bTimestamp - aTimestamp;
-      })
-      .slice(0, 20);
+  private addLatestPairedCommit(latestPairedCommits: PairedCommitSummary[], commit: Commit): void {
+    const timestamp =
+      commit.timestamp instanceof Date ? commit.timestamp.toISOString() : String(commit.timestamp);
+    const entry: PairedCommitSummary = {
+      hash: commit.hash,
+      author: commit.author,
+      coAuthors: commit.coAuthors || [],
+      timestamp,
+      subject: commit.subject || commit.msg || '',
+    };
+    const commitTimestamp = new Date(commit.timestamp).getTime();
+    let insertIndex = latestPairedCommits.length;
 
-    return pairedCommits.map((commit) => {
-      const timestamp =
-        commit.timestamp instanceof Date
-          ? commit.timestamp.toISOString()
-          : String(commit.timestamp);
-
-      return {
-        hash: commit.hash,
-        author: commit.author,
-        coAuthors: commit.coAuthors || [],
-        timestamp,
-        subject: commit.subject || commit.msg || '',
-      };
-    });
-  }
-
-  private filterByDateRange(commits: Commit[], startDate?: string, endDate?: string): Commit[] {
-    if (!startDate && !endDate) {
-      return commits;
+    for (let index = 0; index < latestPairedCommits.length; index += 1) {
+      const existingTimestamp = new Date(latestPairedCommits[index].timestamp).getTime();
+      if (commitTimestamp > existingTimestamp) {
+        insertIndex = index;
+        break;
+      }
     }
 
-    const start = startDate ? this.tz.getStartOfDayBoundary(startDate) : null;
-    const end = endDate ? this.tz.getEndOfDayBoundary(endDate) : null;
+    if (insertIndex >= MAX_LATEST_PAIRED_COMMITS) {
+      return;
+    }
 
-    return commits.filter((commit) => {
-      const commitDate = new Date(commit.timestamp);
-      if (start && commitDate < start) return false;
-      if (end && commitDate > end) return false;
-      return true;
-    });
-  }
-
-  private filterByAuthors(
-    commits: Commit[],
-    selectedAuthors: string[],
-    excludedList: Set<string>
-  ): Commit[] {
-    return commits.filter((commit) => {
-      const authorLower = commit.author.toLowerCase();
-
-      if (excludedList.has(authorLower)) {
-        return false;
-      }
-
-      if (selectedAuthors.length === 0) {
-        return true;
-      }
-
-      return selectedAuthors.some((author) => author.toLowerCase() === authorLower);
-    });
+    latestPairedCommits.splice(insertIndex, 0, entry);
+    if (latestPairedCommits.length > MAX_LATEST_PAIRED_COMMITS) {
+      latestPairedCommits.pop();
+    }
   }
 }

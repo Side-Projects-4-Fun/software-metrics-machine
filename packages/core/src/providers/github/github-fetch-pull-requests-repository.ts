@@ -7,7 +7,6 @@ import type {
   PullRequestJsonResponse,
 } from './github-response-types';
 import type { EnvironmentConfiguration } from '../../';
-import type { ChangeRequestFilterOptions } from '../../domain/change-requests/repositories/change-request-filters-repository';
 import { ChangeRequestFiltersRepository } from '../../domain/change-requests/repositories/change-request-filters-repository';
 
 export interface PullRequestsRepository {
@@ -46,16 +45,7 @@ export class GitHubPullRequestsFetchRepository implements PullRequestsRepository
       logger,
       config
     );
-    const pullRequestFilterOptionsRepository = RepositoryFactory.create<ChangeRequestFilterOptions>(
-      `${providerDir}/pull-request-filter-options.json`,
-      logger,
-      config
-    );
-    this.pullRequestFiltersRepository = new ChangeRequestFiltersRepository(
-      this.pullRequestsRepository,
-      this.pullRequestCommentsRepository,
-      pullRequestFilterOptionsRepository
-    );
+    this.pullRequestFiltersRepository = new ChangeRequestFiltersRepository(config, logger);
   }
 
   async fetchPRs(options?: {

@@ -5,7 +5,6 @@ import type { Logger } from '@smmachine/utils';
 import type { EnvironmentConfiguration } from '../../../infrastructure/configuration';
 import { RepositoryFactory } from '../../../infrastructure/repository-factory';
 import type { TimeZoneProvider } from '../../../infrastructure/timezone-provider';
-import { applySqliteMigrations } from '../../../infrastructure/sqlite-migrations';
 import { openSqliteConnection } from '../../../infrastructure/sqlite-connection';
 import {
   buildSqliteLoadStats,
@@ -163,7 +162,6 @@ export class PipelinesSqliteRepository
     await fs.mkdir(path.dirname(this.sqliteDbPath), { recursive: true });
     const db = openSqliteConnection(this.sqliteDbPath);
     try {
-      applySqliteMigrations(db);
       if (!this.tableExists(db, 'pipeline_jobs') || !this.tableExists(db, 'pipeline_runs')) {
         return [];
       }
@@ -215,7 +213,6 @@ export class PipelinesSqliteRepository
     await fs.mkdir(path.dirname(this.sqliteDbPath), { recursive: true });
     const db = openSqliteConnection(this.sqliteDbPath);
     try {
-      applySqliteMigrations(db);
       if (!this.tableExists(db, tableName)) {
         return [];
       }

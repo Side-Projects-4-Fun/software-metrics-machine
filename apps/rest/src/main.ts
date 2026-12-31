@@ -1,12 +1,18 @@
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe, BadRequestException } from '@nestjs/common';
+import { migrateConfiguredSqliteDatabases } from '@smmachine/core';
+import { Logger } from '@smmachine/utils';
 import { MetricsModule } from './metrics.module';
 import { HttpExceptionFilter, AllExceptionsFilter } from './filters/http-exception.filter';
 import { setupSwagger } from './config/swagger.config';
 import { SmmNestLogger } from './logger/smm-nest-logger';
 
 async function bootstrap(): Promise<void> {
+  migrateConfiguredSqliteDatabases(
+    process.env,
+    new Logger('SqliteMigrationBootstrap', process.env.DEBUG ? 'DEBUG' : 'INFO')
+  );
   const app = await NestFactory.create(MetricsModule);
   app.useLogger(new SmmNestLogger('Bootstrap'));
   const logger = new SmmNestLogger('SoftwareMetricsMachine');

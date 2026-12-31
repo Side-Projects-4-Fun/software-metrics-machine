@@ -3,7 +3,7 @@ import * as fc from 'fast-check';
 import { PairingService } from '../pairing-service';
 import type { Commit } from '../../../../domain-types';
 import { CommitBuilder } from '../../../../test/domain/domain-builders';
-import { RepositoryBuilder } from '../../../../test/repositories/repository-builders';
+import { PairingCommitsRepositoryBuilder } from '../../../../test/repositories/repository-builders';
 import { MockLoggerBuilder } from '../../../../test/infrastructure/mock-logger-builder';
 import { TimeZoneProvider } from '../../../../infrastructure';
 
@@ -46,7 +46,7 @@ function toCommit(model: CommitModel, index: number): Commit {
 }
 
 function buildService(models: CommitModel[]): PairingService {
-  const repo = new RepositoryBuilder<Commit>().withLoadAll(models.map(toCommit)).build();
+  const repo = new PairingCommitsRepositoryBuilder().withCommits(models.map(toCommit)).build();
   return new PairingService(repo, new TimeZoneProvider('UTC'), logger);
 }
 

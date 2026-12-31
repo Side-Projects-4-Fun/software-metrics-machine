@@ -450,6 +450,15 @@ const APP_SQLITE_MIGRATIONS: SqliteMigration[] = [
       `);
     },
   },
+  {
+    id: '006_index_pipeline_runs_event',
+    up: (db: DatabaseSync): void => {
+      db.exec(`
+        CREATE INDEX IF NOT EXISTS idx_pipeline_runs_event
+          ON pipeline_runs(namespace, event)
+      `);
+    },
+  },
 ];
 
 export function applySqliteMigrations(db: DatabaseSync): void {
@@ -580,6 +589,8 @@ function createIndexesForRenamedTable(db: DatabaseSync, tableName: string): void
         ON pipeline_runs(namespace, conclusion);
       CREATE INDEX IF NOT EXISTS idx_pipeline_runs_head_branch
         ON pipeline_runs(namespace, head_branch);
+      CREATE INDEX IF NOT EXISTS idx_pipeline_runs_event
+        ON pipeline_runs(namespace, event);
     `);
     return;
   }

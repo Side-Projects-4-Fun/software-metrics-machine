@@ -21,7 +21,7 @@ import type {
 import type { Logger } from '@smmachine/utils';
 import type { TimeZoneProvider } from '../../../infrastructure/timezone-provider';
 import type { PipelinesRepository } from '../repositories/pipeline-repository';
-import { CachedPipelineFiltersRepository } from '../infrastructure/pipeline-filters-repository';
+import { PipelineFiltersSqliteRepository } from '../infrastructure/pipeline-filters-repository-sqlite';
 
 export default class PipelineFactory {
   static create(
@@ -87,9 +87,8 @@ export default class PipelineFactory {
     );
 
     const pipelineRepository = new PipelinesSqliteRepository(config, logger, timeZoneProvider);
-    const pipelineFiltersRepository = new CachedPipelineFiltersRepository(
-      pipelineRunRepository,
-      pipelineJobsRepository,
+    const pipelineFiltersRepository = new PipelineFiltersSqliteRepository(
+      config,
       pipelineFilterOptionsRepository
     );
 

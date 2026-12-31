@@ -1,12 +1,7 @@
 import { Command, type OptionValues } from 'commander';
 import * as fs from 'fs';
 import * as path from 'path';
-import {
-  applySqliteMigrations,
-  openSqliteConnection,
-  RepositoryFactory,
-  resolveStoreDataAt,
-} from '@smmachine/core';
+import { openSqliteConnection, RepositoryFactory, resolveStoreDataAt } from '@smmachine/core';
 import type { EnvironmentConfiguration } from '@smmachine/core/infrastructure/configuration';
 import { FileConfigurationRepository } from '@smmachine/core/infrastructure/configuration-repository';
 import { Logger, type LogLevel } from '@smmachine/utils';
@@ -40,7 +35,7 @@ export class SmmCommand extends Command {
       const smmCommand = args[args.length - 1] as SmmCommand;
       await smmCommand.autoMigrateIfNeeded();
       smmCommand.getConfigurationRepository();
-      return await handler(...args);
+      return handler(...args);
     });
   }
 
@@ -52,18 +47,15 @@ export class SmmCommand extends Command {
     const configuration = this.getConfiguration();
     const sqliteDbPath = RepositoryFactory.getSqliteDatabasePath(configuration);
     fs.mkdirSync(path.dirname(sqliteDbPath), { recursive: true });
-    const db = openSqliteConnection(sqliteDbPath);
-
     try {
-      applySqliteMigrations(db);
+      const db = openSqliteConnection(sqliteDbPath);
+      db.close();
     } catch (error) {
       const logger = new Logger('SmmCommand', 'CRITICAL');
       logger.error(
         `SQLite migration failed: ${error instanceof Error ? error.message : String(error)}`
       );
       throw error;
-    } finally {
-      db.close();
     }
   }
 

@@ -4,7 +4,6 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { Logger } from '@smmachine/utils';
 import type { EnvironmentConfiguration } from '../../../infrastructure';
 import { RepositoryFactory } from '../../../infrastructure';
-import { applySqliteMigrations } from '../../../infrastructure/sqlite-migrations';
 import { openSqliteConnection } from '../../../infrastructure/sqlite-connection';
 import {
   buildSqliteLoadStats,
@@ -261,7 +260,6 @@ export class ChangeRequestsSqliteRepository
     await fs.mkdir(path.dirname(this.sqliteDbPath), { recursive: true });
     const db = openSqliteConnection(this.sqliteDbPath);
     try {
-      applySqliteMigrations(db);
       if (!this.tableExists(db, tableName)) {
         return [];
       }

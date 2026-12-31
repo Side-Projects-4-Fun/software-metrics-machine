@@ -1,7 +1,6 @@
-import type { Commit } from '../../../domain-types';
 import { PairingService } from './pairing-service';
+import { PairingCommitsSqliteRepository } from './pairing-commits-repository-sqlite';
 import type { EnvironmentConfiguration, TimeZoneProvider } from '../../../infrastructure';
-import { RepositoryFactory } from '../../../infrastructure';
 import type { Logger } from '@smmachine/utils';
 
 export class PairingFactory {
@@ -10,11 +9,7 @@ export class PairingFactory {
     logger: Logger,
     timeZoneProvider: TimeZoneProvider
   ): PairingService {
-    const commitsRepository = RepositoryFactory.create<Commit>(
-      `${configuration.getGitPath()}/commits.json`,
-      logger,
-      configuration
-    );
+    const commitsRepository = new PairingCommitsSqliteRepository(configuration);
 
     return new PairingService(commitsRepository, timeZoneProvider, logger);
   }
