@@ -29,11 +29,34 @@ describe('IssuesFactory', () => {
     expect(client).toBeInstanceOf(JiraIssuesClient);
   });
 
+  it('passes the configured Jira story points field to the Jira client', () => {
+    const client = IssuesFactory.createClient(
+      createConfig({ jiraStoryPointsField: 'customfield_10042' }),
+      logger
+    );
+
+    expect(client).toBeInstanceOf(JiraIssuesClient);
+    expect((client as JiraIssuesClient).storyPointsField).toBe('customfield_10042');
+  });
+
   it('selects the GitHub client when issues_provider is github', () => {
     const client = IssuesFactory.createClient(createConfig({ issuesProvider: 'github' }), logger);
 
     expect(client.provider).toBe('github');
     expect(client).toBeInstanceOf(GitHubIssuesClient);
+  });
+
+  it('passes the configured GitHub story points field to the GitHub client', () => {
+    const client = IssuesFactory.createClient(
+      createConfig({
+        issuesProvider: 'github',
+        githubStoryPointsField: 'Story Points',
+      }),
+      logger
+    );
+
+    expect(client).toBeInstanceOf(GitHubIssuesClient);
+    expect((client as GitHubIssuesClient).storyPointsField).toBe('Story Points');
   });
 
   it('selects the file-backed Jira CSV client when issues_provider is jira-csv', () => {
@@ -75,15 +98,39 @@ describe('IssuesFactory', () => {
     });
 
     try {
-      const { issuesRepository } = IssuesFactory.create(
+      const fetchRepository = IssuesFactory.createFetchRepository(
         config,
         logger,
         new TimeZoneProvider('UTC')
       );
 
-      const issues = await issuesRepository.getIssues({ forceRefresh: true });
+      const issues = await fetchRepository.fetchIssues({ forceRefresh: true });
 
       expect(issues[0].createdAt).toBe('2026-10-09T10:15:00.000Z');
+    } finally {
+      await fs.rm(storeData, { recursive: true, force: true });
+    }
+  });
+
+  it('creates a read-only repository without provider credentials or network access', async () => {
+    const storeData = await fs.mkdtemp(path.join(os.tmpdir(), 'smm-issues-factory-read-'));
+
+    try {
+      const config = new EnvironmentConfiguration({
+        storeData,
+        githubRepository: 'owner/repo',
+        issuesProvider: 'github',
+      });
+      const { issuesRepository, provider } = IssuesFactory.create(
+        config,
+        logger,
+        new TimeZoneProvider('UTC')
+      );
+
+      const issues = await issuesRepository.getIssues({ status: 'Open' });
+
+      expect(provider).toBe('github');
+      expect(issues).toEqual([]);
     } finally {
       await fs.rm(storeData, { recursive: true, force: true });
     }

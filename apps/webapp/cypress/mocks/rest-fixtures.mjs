@@ -346,6 +346,8 @@ export const restResponses = {
       jira_email: null,
       jira_token: null,
       jira_project: null,
+      jira_story_points_field: 'customfield_10016',
+      github_story_points_field: 'Effort',
       sonar_url: null,
       sonar_project: null,
     },

@@ -46,6 +46,8 @@ const PROJECT_STRING_FIELDS: string[] = [
   'jira_email',
   'jira_token',
   'jira_project',
+  'jira_story_points_field',
+  'github_story_points_field',
   'issues_provider',
   'sonar_url',
   'sonar_token',
@@ -163,6 +165,12 @@ export class FileConfigurationRepository implements ConfigurationRepository {
       this.getString(configData, 'jira_token') || this.getProjectEnv(repository, 'JIRA_TOKEN');
     config.jiraProject =
       this.getString(configData, 'jira_project') || this.getProjectEnv(repository, 'JIRA_PROJECT');
+    config.jiraStoryPointsField =
+      this.getString(configData, 'jira_story_points_field') ||
+      this.getProjectEnv(repository, 'JIRA_STORY_POINTS_FIELD');
+    config.githubStoryPointsField =
+      this.getString(configData, 'github_story_points_field') ||
+      this.getProjectEnv(repository, 'GITHUB_STORY_POINTS_FIELD');
 
     const issuesProvider =
       this.getString(configData, 'issues_provider') ||

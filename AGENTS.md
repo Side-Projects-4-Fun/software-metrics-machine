@@ -148,6 +148,8 @@ The root `tsup.config.ts` bundles the published launcher: `dist/index.cjs` (CLI)
 - Run the mandatory build verification after any change: `pnpm lint && pnpm typecheck && pnpm build && pnpm test`
 - All functions require explicit return types — derive from the called service (`Awaited<ReturnType<PipelinesService['getMetrics']>>`) rather than `unknown`, `any`, or `void`
 - Name abstract types with meaningful nouns and no Hungarian prefix — interfaces and type aliases never start with `I` or `T`, and generic type parameters are named by role (`Item`, `Payload`, `Row`), never `<T>`; when an interface and its implementing class would collide, the interface keeps the clean name and the concrete class takes a qualifier (`CommitTraverser` interface / `GitCommitTraverser` class)
+- Remove unused types and interfaces instead of keeping them around — `packages/core/src/domain-types.ts` (and every type module) must contain only types that are actually imported or exported by the package entry point
+- Export a type directly from the module that defines it; when consumers need it through the package root, add it explicitly to the package `index.ts` (`export type { IssueProvider } from './domain-types';`)
 - Keep MCP tools read-only, redact token/credential-like fields from MCP resources
 - Renaming is a feature, not a blocker — rename atomically across all layers in one change, no deprecated aliases or compatibility shims; record it as an ADR addendum
 - Keep the metric catalog generated artifacts in sync: run `pnpm docs:metrics` after changing `packages/core/src/domain/metrics/`; `pnpm docs:metrics:check` must pass
@@ -177,6 +179,8 @@ The root `tsup.config.ts` bundles the published launcher: `dist/index.cjs` (CLI)
 - Stub Cypress fixtures with arbitrary or random placeholder data — each payload must match its `server/api/*.ts` type and stay internally consistent (totals = sum of series, percentages = underlying ratios, summary values agree with detail rows, plausible names/units/timestamps)
 - Leave lint warnings or errors unresolved — `pnpm lint` must be zero errors and zero warnings
 - Prefix an abstract type with `I`/`T`, or use single-letter `T`/`I` generic parameters (e.g. `IUserRepository`, `TItem`, `<T>`) — name the role instead (`UserRepository`, `Item`)
+- Re-export a type from an intermediate module (`import type { IssueProvider } from '../domain-types'; export type { IssueProvider };`) — export it directly from the file that defines it or from the package entry point
+- Leave unused types or interfaces in `domain-types.ts` (or any module) after a refactor — delete what nothing consumes
 - Ship a new or changed user-facing surface without updating its documentation in the same change, or leave `pnpm docs:check` failing
 
 ## Quick Start

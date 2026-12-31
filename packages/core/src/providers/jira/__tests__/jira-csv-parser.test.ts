@@ -77,6 +77,31 @@ describe('Jira CSV parser', () => {
       ]);
     });
 
+    it('parses story points from the Story Points column', () => {
+      const content = [
+        'Summary,Issue key,Story Points',
+        'Fix bug,KAN-1,5',
+        'Unestimated,KAN-2,',
+        'Not numeric,KAN-3,large',
+      ].join('\n');
+
+      const records = parseJiraCsv(content);
+
+      expect(records[0].storyPoints).toBe(5);
+      expect(records[1].storyPoints).toBeUndefined();
+      expect(records[2].storyPoints).toBeUndefined();
+    });
+
+    it('parses story points from the Custom field (Story Points) column', () => {
+      const content = ['Summary,Issue key,Custom field (Story Points)', 'Fix bug,KAN-1,3.5'].join(
+        '\n'
+      );
+
+      const records = parseJiraCsv(content);
+
+      expect(records[0].storyPoints).toBe(3.5);
+    });
+
     it('defaults status and assignee when the export leaves them empty', () => {
       const content = [HEADER, 'Untitled,KAN-2,Task,,KAN,,,09/Oct/26 12:15 PM,,,,,,,'].join('\n');
 

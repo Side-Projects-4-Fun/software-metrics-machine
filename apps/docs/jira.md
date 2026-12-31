@@ -102,6 +102,10 @@ The Jira provider requires these fields in `smm_config.json`:
 - **`jira_email`**: Your Jira account email
 - **`jira_token`**: Your Jira API token generated from https://id.atlassian.com/manage-profile/security/api-tokens
 - **`jira_project`**: The Jira project key you want to analyze (e.g., `PROJ`, `DEV`, `BUG`)
+- **`jira_story_points_field`**: The Jira custom field id that stores story points (default `customfield_10016`). Set
+  this when your Jira instance uses a different custom field, for example `customfield_10026`. SMM requests this field
+  with every issue search and maps a numeric value to `storyPoints` on the fetched issue. Find the id with
+  `curl -u "$JIRA_EMAIL:$JIRA_TOKEN" "$JIRA_URL/rest/api/3/field"` and look for the Story Points custom field.
 
 You can also provide these as project-specific environment variables:
 
@@ -110,6 +114,7 @@ export OWNER_REPO_JIRA_URL="https://your-domain.atlassian.net"
 export OWNER_REPO_JIRA_EMAIL="your-email@example.com"
 export OWNER_REPO_JIRA_TOKEN="your_api_token"
 export OWNER_REPO_JIRA_PROJECT="PROJ"
+export OWNER_REPO_JIRA_STORY_POINTS_FIELD="customfield_10026"
 ```
 
 ## Using a Jira CSV export instead of the API

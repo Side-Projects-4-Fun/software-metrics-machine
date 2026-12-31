@@ -38,6 +38,10 @@ export interface Configuration {
 
   jiraProject?: string;
 
+  jiraStoryPointsField?: string;
+
+  githubStoryPointsField?: string;
+
   issuesProvider?: 'jira' | 'github' | 'jira-csv';
 
   sonarUrl?: string;
@@ -58,6 +62,10 @@ export interface Configuration {
 }
 
 export const DEFAULT_REST_CACHE_TTL_SECONDS = 43200;
+
+export const DEFAULT_JIRA_STORY_POINTS_FIELD = 'customfield_10016';
+
+export const DEFAULT_GITHUB_STORY_POINTS_FIELD = 'Effort';
 
 export interface ConfigurableDeploymentFrequencyTarget extends JsonObject {
   pipeline: string;
@@ -105,6 +113,8 @@ export interface SmmProjectConfig extends JsonObject {
   jira_email?: string;
   jira_token?: string;
   jira_project?: string;
+  jira_story_points_field?: string;
+  github_story_points_field?: string;
   issues_provider?: string;
   sonar_url?: string;
   sonar_token?: string;
@@ -137,6 +147,8 @@ export class EnvironmentConfiguration implements Configuration {
   jiraEmail?: string;
   jiraToken?: string;
   jiraProject?: string;
+  jiraStoryPointsField?: string;
+  githubStoryPointsField?: string;
   issuesProvider?: 'jira' | 'github' | 'jira-csv';
   sonarUrl?: string;
   sonarToken?: string;
@@ -149,6 +161,14 @@ export class EnvironmentConfiguration implements Configuration {
 
   constructor(values: Partial<Configuration> = {}) {
     Object.assign(this, values);
+  }
+
+  getJiraStoryPointsField(): string {
+    return this.jiraStoryPointsField?.trim() || DEFAULT_JIRA_STORY_POINTS_FIELD;
+  }
+
+  getGithubStoryPointsField(): string {
+    return this.githubStoryPointsField?.trim() || DEFAULT_GITHUB_STORY_POINTS_FIELD;
   }
 
   getRestCacheTtlSeconds(): number {

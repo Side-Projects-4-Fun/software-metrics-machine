@@ -94,6 +94,76 @@ describe('JiraIssuesClient', () => {
       });
     });
 
+    it('should request and map story points from the default custom field', async () => {
+      getMock.mockResolvedValueOnce({
+        data: {
+          issues: [
+            {
+              key: 'PROJ-1',
+              fields: {
+                summary: 'Story points',
+                status: { name: 'Done' },
+                created: '2024-01-15T10:00:00.000Z',
+                customfield_10016: 5,
+              },
+            },
+          ],
+          total: 1,
+        },
+      });
+
+      const issues = await client.fetchIssues();
+
+      expect(getMock).toHaveBeenCalledWith(
+        '/rest/api/3/search/jql',
+        expect.objectContaining({
+          params: expect.objectContaining({
+            fields: expect.arrayContaining(['customfield_10016']),
+          }),
+        })
+      );
+      expect(issues[0].storyPoints).toBe(5);
+    });
+
+    it('should request story points from a configured custom field', async () => {
+      const configuredClient = new JiraIssuesClient(
+        'https://jira.example.com',
+        'user@example.com',
+        'api-token',
+        'PROJECT',
+        logger,
+        'customfield_10042'
+      );
+      getMock.mockResolvedValueOnce({
+        data: {
+          issues: [
+            {
+              key: 'PROJ-1',
+              fields: {
+                summary: 'Story points',
+                status: { name: 'Done' },
+                created: '2024-01-15T10:00:00.000Z',
+                customfield_10042: '8',
+              },
+            },
+          ],
+          total: 1,
+        },
+      });
+
+      const issues = await configuredClient.fetchIssues();
+
+      expect(getMock).toHaveBeenCalledWith(
+        '/rest/api/3/search/jql',
+        expect.objectContaining({
+          params: expect.objectContaining({
+            fields: expect.arrayContaining(['customfield_10042']),
+          }),
+        })
+      );
+      expect(issues[0].storyPoints).toBe(8);
+    });
+
     it('should paginate until all issues are fetched', async () => {
       const makeIssue = (
         key: string

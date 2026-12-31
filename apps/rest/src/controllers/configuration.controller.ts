@@ -24,6 +24,8 @@ export class ConfigurationController {
         jira_email: this.config.jiraEmail || null,
         jira_token: this.config.jiraToken || null,
         jira_project: this.config.jiraProject || null,
+        jira_story_points_field: this.config.getJiraStoryPointsField(),
+        github_story_points_field: this.config.getGithubStoryPointsField(),
         sonar_url: this.config.sonarUrl || null,
         sonar_project: this.config.sonarProject || null,
         rest_cache_ttl_seconds: this.config.getRestCacheTtlSeconds(),

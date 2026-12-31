@@ -69,6 +69,21 @@ describe('JiraCsvIssuesClient', () => {
     ]);
   });
 
+  it('maps story points from the Story Points column', async () => {
+    const storyPointsCsv = [
+      'Summary,Issue key,Status,Created,Story Points',
+      'Story,KAN-1,Done,09/Oct/26 12:15 PM,8',
+      'No estimate,KAN-2,Done,09/Oct/26 12:15 PM,',
+    ].join('\n');
+    await fs.writeFile(filePath, storyPointsCsv, 'utf8');
+    const client = new JiraCsvIssuesClient(filePath, logger);
+
+    const issues = await client.fetchIssues();
+
+    expect(issues[0].storyPoints).toBe(8);
+    expect(issues[1].storyPoints).toBeUndefined();
+  });
+
   it('interprets naive CSV timestamps in the project timezone', async () => {
     const client = new JiraCsvIssuesClient(filePath, logger, new TimeZoneProvider('Europe/Madrid'));
 

@@ -125,6 +125,8 @@ Supported project-specific environment variable suffixes are:
 - `JIRA_EMAIL`
 - `JIRA_TOKEN`
 - `JIRA_PROJECT`
+- `JIRA_STORY_POINTS_FIELD`
+- `GITHUB_STORY_POINTS_FIELD`
 - `SONAR_URL`
 - `SONAR_TOKEN`
 - `SONAR_PROJECT`
@@ -249,6 +251,8 @@ Offset-aware date-time values such as `2026-01-01T09:00:00+01:00` are treated as
 | `jira_email` | Jira account email | No |
 | `jira_token` | Jira API token | No |
 | `jira_project` | Jira project key | No |
+| `jira_story_points_field` | Jira custom field id storing numeric story points (default `customfield_10016`) | No |
+| `github_story_points_field` | GitHub issue field name storing story points or effort, often a string such as `Medium` (default `Effort`) | No |
 | `issues_provider` | Issue tracker provider: `jira` (default), `github`, or `jira-csv` | No |
 | `sonar_url` | SonarQube server URL | No |
 | `sonar_token` | SonarQube token | No |

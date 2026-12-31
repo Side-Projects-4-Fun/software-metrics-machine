@@ -13,6 +13,8 @@ export interface DashboardGlobalConfiguration {
   jira_email: string | null;
   jira_token: string | null;
   jira_project: string | null;
+  jira_story_points_field: string;
+  github_story_points_field: string;
   sonar_url: string | null;
   sonar_project: string | null;
 }

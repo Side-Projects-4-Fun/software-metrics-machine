@@ -131,6 +131,7 @@ export class JiraCsvIssuesClient implements IssuesClient {
       author: record.author,
       createdAt: record.createdAt,
       labels: record.labels,
+      storyPoints: record.storyPoints,
       provider: 'jira-csv',
       updatedAt: record.updatedAt,
       closedAt: record.closedAt,

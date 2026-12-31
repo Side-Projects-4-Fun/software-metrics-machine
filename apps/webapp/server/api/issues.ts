@@ -12,6 +12,7 @@ export interface Issue {
   author?: string;
   createdAt: string;
   labels?: string[];
+  storyPoints?: number | string;
   provider?: IssueProvider;
   url?: string;
   updatedAt?: string;

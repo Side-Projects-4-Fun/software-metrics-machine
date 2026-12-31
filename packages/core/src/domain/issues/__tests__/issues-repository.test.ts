@@ -3,6 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { describe, expect, it, vi } from 'vitest';
 import { CachedIssuesRepository } from '../../../domain/issues/issues-repository';
+import { IssuesFetchRepository } from '../../../providers/issues-fetch-repository';
 import { MockLoggerBuilder } from '../../../test/infrastructure/mock-logger-builder';
 import { TestConfigurationBuilder } from '../../../test/domain/configuration-builder';
 import { TimeZoneProvider } from '../../../infrastructure/timezone-provider';
@@ -82,7 +83,7 @@ describe('IssuesRepository', () => {
       const fetchIssues = vi.fn().mockResolvedValue([freshIssue]);
       const issuesClient = createIssuesClient({ fetchIssues });
 
-      const repository = new CachedIssuesRepository(
+      const repository = new IssuesFetchRepository(
         issuesClient,
         cacheDir,
         logger,
@@ -90,7 +91,7 @@ describe('IssuesRepository', () => {
         createSqliteConfig(cacheDir)
       );
 
-      const result = await repository.refreshIssues({ incrementalUpdate: true });
+      const result = await repository.fetchIssues({ incrementalUpdate: true });
 
       expect(fetchIssues).toHaveBeenCalledWith({
         startDate: '2026-05-05T00:00:00.000Z',
@@ -116,7 +117,7 @@ describe('IssuesRepository', () => {
       const fetchIssues = vi.fn().mockResolvedValue([]);
       const issuesClient = createIssuesClient({ fetchIssues });
 
-      const repository = new CachedIssuesRepository(
+      const repository = new IssuesFetchRepository(
         issuesClient,
         cacheDir,
         logger,
@@ -124,7 +125,7 @@ describe('IssuesRepository', () => {
         createSqliteConfig(cacheDir)
       );
 
-      await repository.refreshIssues({ incrementalUpdate: true });
+      await repository.fetchIssues({ incrementalUpdate: true });
 
       expect(fetchIssues).toHaveBeenCalledWith({
         startDate: '2026-05-20T00:00:00.000Z',
@@ -140,7 +141,7 @@ describe('IssuesRepository', () => {
       const fetchIssues = vi.fn().mockResolvedValue(fresh);
       const issuesClient = createIssuesClient({ fetchIssues });
 
-      const repository = new CachedIssuesRepository(
+      const repository = new IssuesFetchRepository(
         issuesClient,
         cacheDir,
         logger,
@@ -149,7 +150,7 @@ describe('IssuesRepository', () => {
       );
 
       const options = { incrementalUpdate: true };
-      const result = await repository.refreshIssues(options);
+      const result = await repository.fetchIssues(options);
 
       expect(fetchIssues).toHaveBeenCalledWith({
         startDate: undefined,
@@ -169,7 +170,7 @@ describe('IssuesRepository', () => {
       const fetchIssues = vi.fn().mockResolvedValue([freshIssue]);
       const issuesClient = createIssuesClient({ fetchIssues });
 
-      const repository = new CachedIssuesRepository(
+      const repository = new IssuesFetchRepository(
         issuesClient,
         cacheDir,
         logger,
@@ -177,7 +178,7 @@ describe('IssuesRepository', () => {
         createSqliteConfig(cacheDir)
       );
 
-      const result = await repository.refreshIssues({
+      const result = await repository.fetchIssues({
         startDate: '2026-04-01T00:00:00.000Z',
         endDate: '2026-04-30T00:00:00.000Z',
       });
@@ -203,7 +204,7 @@ describe('IssuesRepository', () => {
       const fetchIssues = vi.fn().mockResolvedValue([freshInRange, afterRange]);
       const issuesClient = createIssuesClient({ fetchIssues });
 
-      const repository = new CachedIssuesRepository(
+      const repository = new IssuesFetchRepository(
         issuesClient,
         cacheDir,
         logger,
@@ -211,7 +212,7 @@ describe('IssuesRepository', () => {
         createSqliteConfig(cacheDir)
       );
 
-      const result = await repository.refreshIssues({
+      const result = await repository.fetchIssues({
         startDate: '2026-04-01T08:30:00+01:00',
         endDate: '2026-04-01T17:45:00+01:00',
       });
@@ -225,7 +226,7 @@ describe('IssuesRepository', () => {
       const fetchIssues = vi.fn().mockResolvedValue(fresh);
       const issuesClient = createIssuesClient({ fetchIssues });
 
-      const repository = new CachedIssuesRepository(
+      const repository = new IssuesFetchRepository(
         issuesClient,
         cacheDir,
         logger,
@@ -237,7 +238,7 @@ describe('IssuesRepository', () => {
         startDate: '2026-04-01T00:00:00.000Z',
         endDate: '2026-04-30T00:00:00.000Z',
       };
-      const result = await repository.refreshIssues(options);
+      const result = await repository.fetchIssues(options);
 
       expect(fetchIssues).toHaveBeenCalledWith({
         startDate: options.startDate,
@@ -256,7 +257,7 @@ describe('IssuesRepository', () => {
       const fetchIssues = vi.fn();
       const issuesClient = createIssuesClient({ fetchIssues });
 
-      const repository = new CachedIssuesRepository(
+      const repository = new IssuesFetchRepository(
         issuesClient,
         cacheDir,
         logger,
@@ -264,7 +265,7 @@ describe('IssuesRepository', () => {
         createSqliteConfig(cacheDir)
       );
 
-      const result = await repository.refreshIssues();
+      const result = await repository.fetchIssues();
 
       expect(fetchIssues).not.toHaveBeenCalled();
       expect(result).toEqual(cachedIssues);
@@ -279,7 +280,7 @@ describe('IssuesRepository', () => {
       const fetchIssues = vi.fn().mockResolvedValue([freshIssue]);
       const issuesClient = createIssuesClient({ fetchIssues });
 
-      const repository = new CachedIssuesRepository(
+      const repository = new IssuesFetchRepository(
         issuesClient,
         cacheDir,
         logger,
@@ -287,7 +288,7 @@ describe('IssuesRepository', () => {
         createSqliteConfig(cacheDir)
       );
 
-      const result = await repository.refreshIssues({
+      const result = await repository.fetchIssues({
         incrementalUpdate: true,
         forceRefresh: true,
       });
@@ -321,7 +322,7 @@ describe('IssuesRepository', () => {
       const fetchIssues = vi.fn().mockResolvedValue([incomingIssue]);
       const issuesClient = createIssuesClient({ fetchIssues });
 
-      const repository = new CachedIssuesRepository(
+      const repository = new IssuesFetchRepository(
         issuesClient,
         cacheDir,
         logger,
@@ -329,7 +330,7 @@ describe('IssuesRepository', () => {
         createSqliteConfig(cacheDir)
       );
 
-      const result = await repository.refreshIssues({ incrementalUpdate: true });
+      const result = await repository.fetchIssues({ incrementalUpdate: true });
 
       expect(result).toHaveLength(1);
       expect(result[0].status).toBe('Done');
@@ -346,7 +347,7 @@ describe('IssuesRepository', () => {
       const fetchIssues = vi.fn();
       const issuesClient = createIssuesClient({ fetchIssues });
 
-      const repository = new CachedIssuesRepository(
+      const repository = new IssuesFetchRepository(
         issuesClient,
         cacheDir,
         logger,
@@ -354,7 +355,7 @@ describe('IssuesRepository', () => {
         createSqliteConfig(cacheDir)
       );
 
-      const result = await repository.getIssues({ labels: ['BACKEND'] });
+      const result = await repository.fetchIssues({ labels: ['BACKEND'] });
 
       expect(fetchIssues).not.toHaveBeenCalled();
       expect(result).toHaveLength(1);
@@ -362,41 +363,104 @@ describe('IssuesRepository', () => {
     });
   });
 
-  describe('getIssues', () => {
-    it('delegates to refreshIssues with the given filters', async () => {
-      const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), 'smm-issues-get-'));
-      const fresh = [createIssue({ id: '1' })];
-      const fetchIssues = vi.fn().mockResolvedValue(fresh);
-      const issuesClient = createIssuesClient({ fetchIssues });
+  describe('read-only repository', () => {
+    it('returns cached issues filtered by status, labels and date without any client', async () => {
+      const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), 'smm-issues-read-'));
+      await seedIssues(cacheDir, [
+        createIssue({
+          id: '1',
+          createdAt: '2026-05-01T00:00:00.000Z',
+          status: 'Open',
+          labels: ['backend'],
+        }),
+        createIssue({
+          id: '2',
+          createdAt: '2026-06-01T00:00:00.000Z',
+          status: 'Done',
+          labels: ['frontend'],
+        }),
+      ]);
 
       const repository = new CachedIssuesRepository(
-        issuesClient,
+        'jira',
         cacheDir,
         logger,
         timeZoneProvider,
         createSqliteConfig(cacheDir)
       );
 
-      const result = await repository.getIssues({ status: 'Open' });
-
-      expect(fetchIssues).toHaveBeenCalledWith({
-        startDate: undefined,
-        endDate: undefined,
-        status: 'Open',
-        labels: undefined,
+      const result = await repository.getIssues({
+        startDate: '2026-04-01',
+        endDate: '2026-05-31',
+        status: 'open',
+        labels: ['BACKEND'],
       });
-      expect(result).toEqual(fresh);
+
+      expect(result).toHaveLength(1);
+      expect(result[0].id).toBe('1');
+    });
+
+    it('returns an empty list when the issue cache is empty', async () => {
+      const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), 'smm-issues-read-empty-'));
+      const repository = new CachedIssuesRepository(
+        'github',
+        cacheDir,
+        logger,
+        timeZoneProvider,
+        createSqliteConfig(cacheDir)
+      );
+
+      const result = await repository.getIssues({ startDate: '2026-01-01' });
+
+      expect(result).toEqual([]);
+    });
+
+    it('returns cached comments filtered by issue and window without any client', async () => {
+      const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), 'smm-comments-read-'));
+      await seedComments(cacheDir, [
+        createComment({
+          id: 'comment-1',
+          issueKey: 'PROJ-1',
+          createdAt: '2026-05-10T00:00:00.000Z',
+        }),
+        createComment({
+          id: 'comment-2',
+          issueKey: 'PROJ-1',
+          createdAt: '2026-04-01T00:00:00.000Z',
+        }),
+        createComment({
+          id: 'comment-3',
+          issueKey: 'PROJ-2',
+          createdAt: '2026-05-10T00:00:00.000Z',
+        }),
+      ]);
+
+      const repository = new CachedIssuesRepository(
+        'jira',
+        cacheDir,
+        logger,
+        timeZoneProvider,
+        createSqliteConfig(cacheDir)
+      );
+
+      const result = await repository.getComments({
+        issueKey: 'PROJ-1',
+        startDate: '2026-05-01',
+        endDate: '2026-05-31',
+      });
+
+      expect(result.map((comment) => comment.id)).toEqual(['comment-1']);
     });
   });
 
-  describe('getComments', () => {
+  describe('fetchComments', () => {
     it('fetches and caches comments for a single issue', async () => {
       const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), 'smm-comments-issue-'));
       const fetched = [createComment({ id: 'comment-1' })];
       const fetchComments = vi.fn().mockResolvedValue(fetched);
       const issuesClient = createIssuesClient({ fetchComments });
 
-      const repository = new CachedIssuesRepository(
+      const repository = new IssuesFetchRepository(
         issuesClient,
         cacheDir,
         logger,
@@ -404,7 +468,7 @@ describe('IssuesRepository', () => {
         createSqliteConfig(cacheDir)
       );
 
-      const result = await repository.getComments({ issueKey: 'PROJ-1' });
+      const result = await repository.fetchComments({ issueKey: 'PROJ-1' });
 
       expect(fetchComments).toHaveBeenCalledWith({ issueKey: 'PROJ-1' });
       expect(result).toEqual(fetched);
@@ -418,7 +482,7 @@ describe('IssuesRepository', () => {
       const fetchComments = vi.fn();
       const issuesClient = createIssuesClient({ fetchComments });
 
-      const repository = new CachedIssuesRepository(
+      const repository = new IssuesFetchRepository(
         issuesClient,
         cacheDir,
         logger,
@@ -426,7 +490,7 @@ describe('IssuesRepository', () => {
         createSqliteConfig(cacheDir)
       );
 
-      const result = await repository.getComments({ issueKey: 'PROJ-1' });
+      const result = await repository.fetchComments({ issueKey: 'PROJ-1' });
 
       expect(fetchComments).not.toHaveBeenCalled();
       expect(result).toEqual(cached);
@@ -443,7 +507,7 @@ describe('IssuesRepository', () => {
       const fetchComments = vi.fn().mockResolvedValue(fetched);
       const issuesClient = createIssuesClient({ fetchComments });
 
-      const repository = new CachedIssuesRepository(
+      const repository = new IssuesFetchRepository(
         issuesClient,
         cacheDir,
         logger,
@@ -451,8 +515,8 @@ describe('IssuesRepository', () => {
         createSqliteConfig(cacheDir)
       );
 
-      const result = await repository.getComments({ issueKey: 'PROJ-1', forceRefresh: true });
-      const otherIssue = await repository.getComments({ issueKey: 'PROJ-2' });
+      const result = await repository.fetchComments({ issueKey: 'PROJ-1', forceRefresh: true });
+      const otherIssue = await repository.fetchComments({ issueKey: 'PROJ-2' });
 
       expect(result).toEqual(fetched);
       expect(otherIssue.map((comment) => comment.id)).toEqual(['comment-2']);
@@ -464,7 +528,7 @@ describe('IssuesRepository', () => {
       const fetchComments = vi.fn().mockResolvedValue(fetched);
       const issuesClient = createIssuesClient({ fetchComments });
 
-      const repository = new CachedIssuesRepository(
+      const repository = new IssuesFetchRepository(
         issuesClient,
         cacheDir,
         logger,
@@ -472,7 +536,7 @@ describe('IssuesRepository', () => {
         createSqliteConfig(cacheDir)
       );
 
-      const result = await repository.getComments({
+      const result = await repository.fetchComments({
         startDate: '2026-05-01',
         endDate: '2026-05-31',
       });
@@ -504,7 +568,7 @@ describe('IssuesRepository', () => {
       const fetchComments = vi.fn().mockResolvedValue(fetched);
       const issuesClient = createIssuesClient({ fetchComments });
 
-      const repository = new CachedIssuesRepository(
+      const repository = new IssuesFetchRepository(
         issuesClient,
         cacheDir,
         logger,
@@ -512,7 +576,7 @@ describe('IssuesRepository', () => {
         createSqliteConfig(cacheDir)
       );
 
-      const result = await repository.getComments({ incrementalUpdate: true });
+      const result = await repository.fetchComments({ incrementalUpdate: true });
 
       expect(fetchComments).toHaveBeenCalledWith({
         startDate: '2026-05-10T00:00:00.000Z',
@@ -531,7 +595,7 @@ describe('IssuesRepository', () => {
       const fetchComments = vi.fn().mockResolvedValue([]);
       const issuesClient = createIssuesClient({ fetchComments });
 
-      const repository = new CachedIssuesRepository(
+      const repository = new IssuesFetchRepository(
         issuesClient,
         cacheDir,
         logger,
@@ -539,7 +603,7 @@ describe('IssuesRepository', () => {
         createSqliteConfig(cacheDir)
       );
 
-      const result = await repository.getComments({
+      const result = await repository.fetchComments({
         startDate: '2026-05-01',
         endDate: '2026-05-31',
       });

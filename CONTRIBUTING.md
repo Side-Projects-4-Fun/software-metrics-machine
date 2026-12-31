@@ -617,7 +617,22 @@ Lint-staged runs automatically on commit via `.lintstagedrc.json`:
 
 ## Docker
 
-The project includes Docker support for running services locally.
+The project includes Docker support for running services locally and publishes a standalone application image to
+Docker Hub.
+
+### Published image
+
+`marabesi/software-metrics-machine:latest` is built from the root `Dockerfile` and pushed by the manual
+`.github/workflows/publish-docker.yml` workflow (`workflow_dispatch`). The image installs the packed `smm` CLI and
+runs `smm dashboard serve` by default:
+
+```bash
+docker run --rm -it -p 3000:3000 -p 3001:3001 -v smm-data:/data marabesi/software-metrics-machine:latest
+```
+
+Data and `smm_config.json` live under `/data` (`SMM_STORE_DATA_AT`). Override the command to use the CLI directly, for
+example `docker run --rm -it -v smm-data:/data marabesi/software-metrics-machine:latest smm project configure`.
+Publishing requires the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` repository secrets.
 
 ### docker-compose.yml
 

@@ -287,6 +287,8 @@ describe('ConfigurationRepository', () => {
           ORG_REPO_A_JIRA_EMAIL: 'user@example.com',
           ORG_REPO_A_JIRA_TOKEN: 'jira-token',
           ORG_REPO_A_JIRA_PROJECT: 'JIRA',
+          ORG_REPO_A_JIRA_STORY_POINTS_FIELD: 'customfield_10042',
+          ORG_REPO_A_GITHUB_STORY_POINTS_FIELD: 'Story Points',
           ORG_REPO_A_ISSUES_PROVIDER: 'github',
           ORG_REPO_A_SONAR_URL: 'https://sonar.example.com',
           ORG_REPO_A_SONAR_TOKEN: 'sonar-token',
@@ -307,12 +309,86 @@ describe('ConfigurationRepository', () => {
       expect(config.jiraEmail).toBe('user@example.com');
       expect(config.jiraToken).toBe('jira-token');
       expect(config.jiraProject).toBe('JIRA');
+      expect(config.jiraStoryPointsField).toBe('customfield_10042');
+      expect(config.getJiraStoryPointsField()).toBe('customfield_10042');
+      expect(config.githubStoryPointsField).toBe('Story Points');
+      expect(config.getGithubStoryPointsField()).toBe('Story Points');
       expect(config.issuesProvider).toBe('github');
       expect(config.sonarUrl).toBe('https://sonar.example.com');
       expect(config.sonarToken).toBe('sonar-token');
       expect(config.sonarProject).toBe('sonar-project');
       expect(config.storeLogs).toBe(true);
       expect(config.timezone).toBe('Europe/Madrid');
+    });
+
+    it('should read the github story points field from the project config and default to Effort', () => {
+      writeFileSync(
+        join(tempDir, 'smm_config.json'),
+        JSON.stringify({
+          projects: [
+            {
+              github_repository: 'org/repo-a',
+              github_story_points_field: 'Story Points',
+            },
+            {
+              github_repository: 'org/repo-b',
+            },
+          ],
+        }),
+        'utf-8'
+      );
+
+      const configuredRepo = createConfigurationRepository(
+        { SMM_STORE_DATA_AT: tempDir },
+        'org/repo-a'
+      );
+      const defaultRepo = createConfigurationRepository(
+        { SMM_STORE_DATA_AT: tempDir },
+        'org/repo-b'
+      );
+
+      expect(configuredRepo.getActiveConfiguration().githubStoryPointsField).toBe('Story Points');
+      expect(configuredRepo.getActiveConfiguration().getGithubStoryPointsField()).toBe(
+        'Story Points'
+      );
+      expect(defaultRepo.getActiveConfiguration().getGithubStoryPointsField()).toBe('Effort');
+    });
+
+    it('should read the jira story points field from the project config', () => {
+      writeFileSync(
+        join(tempDir, 'smm_config.json'),
+        JSON.stringify({
+          projects: [
+            {
+              github_repository: 'org/repo-a',
+              jira_story_points_field: 'customfield_10026',
+            },
+            {
+              github_repository: 'org/repo-b',
+            },
+          ],
+        }),
+        'utf-8'
+      );
+
+      const configuredRepo = createConfigurationRepository(
+        { SMM_STORE_DATA_AT: tempDir },
+        'org/repo-a'
+      );
+      const defaultRepo = createConfigurationRepository(
+        { SMM_STORE_DATA_AT: tempDir },
+        'org/repo-b'
+      );
+
+      expect(configuredRepo.getActiveConfiguration().jiraStoryPointsField).toBe(
+        'customfield_10026'
+      );
+      expect(configuredRepo.getActiveConfiguration().getJiraStoryPointsField()).toBe(
+        'customfield_10026'
+      );
+      expect(defaultRepo.getActiveConfiguration().getJiraStoryPointsField()).toBe(
+        'customfield_10016'
+      );
     });
 
     it('should read jira-csv from the project environment', () => {

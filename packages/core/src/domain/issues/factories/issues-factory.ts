@@ -3,6 +3,7 @@ import type { EnvironmentConfiguration } from '../../../infrastructure';
 import { TimeZoneProvider } from '../../../infrastructure/timezone-provider';
 import type { IssueProvider } from '../../../domain-types';
 import type { IssuesClient } from '../../../providers/issues-client';
+import { IssuesFetchRepository } from '../../../providers/issues-fetch-repository';
 import { JiraIssuesClient } from '../../../providers/jira/jira-client';
 import { JiraCsvIssuesClient } from '../../../providers/jira/jira-csv-client';
 import { GitHubIssuesClient } from '../../../providers/github/github-issues-client';
@@ -20,16 +21,32 @@ export class IssuesFactory {
     logger: Logger,
     timeZoneProvider: TimeZoneProvider
   ): IssuesDependencies {
-    const client = IssuesFactory.createClient(config, logger);
+    const provider = config.issuesProvider || 'jira';
     const issuesRepository = new CachedIssuesRepository(
-      client,
+      provider,
       config.getIssuesPath(),
       logger,
       timeZoneProvider,
       config
     );
 
-    return { issuesRepository, provider: client.provider };
+    return { issuesRepository, provider };
+  }
+
+  static createFetchRepository(
+    config: EnvironmentConfiguration,
+    logger: Logger,
+    timeZoneProvider: TimeZoneProvider = new TimeZoneProvider(config.timezone || 'UTC')
+  ): IssuesFetchRepository {
+    const client = IssuesFactory.createClient(config, logger);
+
+    return new IssuesFetchRepository(
+      client,
+      config.getIssuesPath(),
+      logger,
+      timeZoneProvider,
+      config
+    );
   }
 
   static createClient(
@@ -60,7 +77,8 @@ export class IssuesFactory {
         owner,
         repo,
         new GitHubRateLimitManager(logger),
-        logger
+        logger,
+        config.getGithubStoryPointsField()
       );
     }
 
@@ -78,7 +96,8 @@ export class IssuesFactory {
       config.jiraEmail || '',
       config.jiraToken || '',
       config.jiraProject || '',
-      logger
+      logger,
+      config.getJiraStoryPointsField()
     );
   }
 }

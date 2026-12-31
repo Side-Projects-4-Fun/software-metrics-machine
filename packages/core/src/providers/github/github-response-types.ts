@@ -164,6 +164,16 @@ export type GitHubIssueLabelJsonResponse = {
   description?: string | null;
 };
 
+export type GitHubIssueFieldValueJsonResponse = {
+  issue_field_id: number;
+  issue_field_name?: string;
+  node_id?: string;
+  data_type: 'text' | 'single_select' | 'multi_select' | 'number' | 'date';
+  value: string | number | null;
+  single_select_option?: { id: number; name: string; color: string } | null;
+  multi_select_options?: Array<{ id: number; name: string; color: string }> | null;
+};
+
 export type GitHubIssueJsonResponse = {
   id: number;
   number: number;
@@ -179,6 +189,7 @@ export type GitHubIssueJsonResponse = {
   closed_at?: string | null;
   assignee?: { login: string } | null;
   labels: Array<GitHubIssueLabelJsonResponse | string>;
+  issue_field_values?: GitHubIssueFieldValueJsonResponse[];
   pull_request?: unknown;
   user?: { login: string };
 };

@@ -22,8 +22,15 @@ afterAll(() => {
   server.close();
 });
 
-function createClient(project = 'PROJ'): JiraIssuesClient {
-  return new JiraIssuesClient(JIRA_URL, 'user@example.com', 'api-token', project, logger);
+function createClient(project = 'PROJ', storyPointsField?: string): JiraIssuesClient {
+  return new JiraIssuesClient(
+    JIRA_URL,
+    'user@example.com',
+    'api-token',
+    project,
+    logger,
+    storyPointsField
+  );
 }
 
 function createJiraIssue(key: string): Record<string, unknown> {
@@ -70,6 +77,90 @@ describe('JiraIssuesClient with MSW', () => {
         provider: 'jira',
         url: 'https://jira.example.com/browse/PROJ-1',
       });
+    });
+
+    it('requests and maps story points from the default custom field', async () => {
+      let requestedFields: string[] = [];
+      server.use(
+        http.get(SEARCH_URL, ({ request }) => {
+          requestedFields = new URL(request.url).searchParams.getAll('fields[]');
+          return HttpResponse.json({
+            issues: [
+              {
+                ...createJiraIssue('PROJ-1'),
+                fields: {
+                  ...(createJiraIssue('PROJ-1').fields as Record<string, unknown>),
+                  customfield_10016: 5,
+                },
+              },
+            ],
+            total: 1,
+          });
+        })
+      );
+
+      const issues = await createClient().fetchIssues();
+
+      expect(requestedFields).toContain('customfield_10016');
+      expect(issues[0].storyPoints).toBe(5);
+    });
+
+    it('requests story points from a configured custom field', async () => {
+      let requestedFields: string[] = [];
+      server.use(
+        http.get(SEARCH_URL, ({ request }) => {
+          requestedFields = new URL(request.url).searchParams.getAll('fields[]');
+          return HttpResponse.json({
+            issues: [
+              {
+                ...createJiraIssue('PROJ-1'),
+                fields: {
+                  ...(createJiraIssue('PROJ-1').fields as Record<string, unknown>),
+                  customfield_10042: '3.5',
+                },
+              },
+            ],
+            total: 1,
+          });
+        })
+      );
+
+      const issues = await createClient('PROJ', 'customfield_10042').fetchIssues();
+
+      expect(requestedFields).toContain('customfield_10042');
+      expect(requestedFields).not.toContain('customfield_10016');
+      expect(issues[0].storyPoints).toBe(3.5);
+    });
+
+    it('leaves story points undefined when the field is absent or not numeric', async () => {
+      server.use(
+        http.get(SEARCH_URL, () =>
+          HttpResponse.json({
+            issues: [
+              {
+                ...createJiraIssue('PROJ-1'),
+                fields: {
+                  ...(createJiraIssue('PROJ-1').fields as Record<string, unknown>),
+                  customfield_10016: null,
+                },
+              },
+              {
+                ...createJiraIssue('PROJ-2'),
+                fields: {
+                  ...(createJiraIssue('PROJ-2').fields as Record<string, unknown>),
+                  customfield_10016: 'large',
+                },
+              },
+            ],
+            total: 2,
+          })
+        )
+      );
+
+      const issues = await createClient().fetchIssues();
+
+      expect(issues[0].storyPoints).toBeUndefined();
+      expect(issues[1].storyPoints).toBeUndefined();
     });
 
     it('builds JQL from the configured project and every filter', async () => {

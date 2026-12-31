@@ -1,5 +1,6 @@
 import type { SmmCommand } from './smm-command';
 import { CommitTicketLinkageFactory, IssuesDetectorService } from '@smmachine/core';
+import type { IssuesFetchRepository } from '@smmachine/core';
 import type { CachedIssuesRepository } from '@smmachine/core/domain/issues/issues-repository';
 import { IssuesFactory } from '@smmachine/core/domain/issues/factories/issues-factory';
 import { TimeZoneProvider } from '@smmachine/core/infrastructure/timezone-provider';
@@ -11,6 +12,15 @@ function createIssuesRepository(command: SmmCommand): CachedIssuesRepository {
     command.getLogger('IssuesCommand'),
     new TimeZoneProvider(config.timezone)
   ).issuesRepository;
+}
+
+function createIssuesFetchRepository(command: SmmCommand): IssuesFetchRepository {
+  const config = command.getConfiguration();
+  return IssuesFactory.createFetchRepository(
+    config,
+    command.getLogger('IssuesCommand'),
+    new TimeZoneProvider(config.timezone)
+  );
 }
 
 function providerLabel(provider: string): string {
@@ -56,11 +66,11 @@ export function createIssuesCommands(program: SmmCommand): void {
     .actionWithSmm(async (options, command) => {
       const logger = command.getLogger('IssuesCommand');
       try {
-        const repository = createIssuesRepository(command);
+        const repository = createIssuesFetchRepository(command);
         const provider = providerLabel(repository.provider);
 
         screen.printLine(`🔄 Fetching issues from ${provider}...`);
-        const issues = await repository.getIssues({
+        const issues = await repository.fetchIssues({
           forceRefresh: options.force,
           startDate: options.startDate,
           endDate: options.endDate,
@@ -92,7 +102,7 @@ export function createIssuesCommands(program: SmmCommand): void {
     .actionWithSmm(async (options, command) => {
       const logger = command.getLogger('IssuesCommand');
       try {
-        const repository = createIssuesRepository(command);
+        const repository = createIssuesFetchRepository(command);
         const provider = providerLabel(repository.provider);
 
         if (
@@ -107,7 +117,7 @@ export function createIssuesCommands(program: SmmCommand): void {
         }
 
         screen.printLine(`🔄 Fetching comments from ${provider}...`);
-        const comments = await repository.getComments({
+        const comments = await repository.fetchComments({
           issueKey: options.issue,
           startDate: options.startDate,
           endDate: options.endDate,

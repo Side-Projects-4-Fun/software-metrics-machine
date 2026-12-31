@@ -64,6 +64,8 @@ export interface ConfigurationResponse {
     jira_email: string | null;
     jira_token: string | null;
     jira_project: string | null;
+    jira_story_points_field: string;
+    github_story_points_field: string;
     sonar_url: string | null;
     sonar_project: string | null;
     rest_cache_ttl_seconds: number;
@@ -486,6 +488,7 @@ export interface MetricsIssueResponse {
     assignee?: string;
     createdAt: string;
     labels?: string[];
+    storyPoints?: number | string;
     provider?: IssueProvider;
     url?: string;
     updatedAt?: string;

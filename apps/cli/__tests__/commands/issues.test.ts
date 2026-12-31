@@ -4,14 +4,18 @@ import { commands } from '../../src';
 
 const mocks = vi.hoisted(() => ({
   create: vi.fn(),
+  createFetchRepository: vi.fn(),
   getIssues: vi.fn(),
   getComments: vi.fn(),
+  fetchIssues: vi.fn(),
+  fetchComments: vi.fn(),
   createCommitTicketLinkage: vi.fn(),
 }));
 
 vi.mock('@smmachine/core/domain/issues/factories/issues-factory', () => ({
   IssuesFactory: {
     create: mocks.create,
+    createFetchRepository: mocks.createFetchRepository,
   },
 }));
 
@@ -44,6 +48,8 @@ describe('cli: Issues Commands', () => {
 
     mocks.getIssues.mockResolvedValue([{ id: 'ISSUE-1' }]);
     mocks.getComments.mockResolvedValue([{ id: 'comment-1' }]);
+    mocks.fetchIssues.mockResolvedValue([{ id: 'ISSUE-1' }]);
+    mocks.fetchComments.mockResolvedValue([{ id: 'comment-1' }]);
     mocks.createCommitTicketLinkage.mockReset();
     mocks.create.mockReturnValue({
       provider: 'jira',
@@ -52,6 +58,11 @@ describe('cli: Issues Commands', () => {
         getIssues: mocks.getIssues,
         getComments: mocks.getComments,
       },
+    });
+    mocks.createFetchRepository.mockReturnValue({
+      provider: 'jira',
+      fetchIssues: mocks.fetchIssues,
+      fetchComments: mocks.fetchComments,
     });
 
     consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
@@ -88,7 +99,7 @@ describe('cli: Issues Commands', () => {
   });
 
   describe('issues fetch', () => {
-    it('forwards all filters to IssuesRepository.getIssues', async () => {
+    it('forwards all filters to IssuesFetchRepository.fetchIssues', async () => {
       await program.parseAsync(
         [
           'issues',
@@ -107,7 +118,7 @@ describe('cli: Issues Commands', () => {
         { from: 'user' }
       );
 
-      expect(mocks.getIssues).toHaveBeenCalledWith({
+      expect(mocks.fetchIssues).toHaveBeenCalledWith({
         forceRefresh: true,
         startDate: '2026-01-01',
         endDate: '2026-01-31',
@@ -120,7 +131,7 @@ describe('cli: Issues Commands', () => {
     it('passes through default values when no options are provided', async () => {
       await program.parseAsync(['issues', 'fetch'], { from: 'user' });
 
-      expect(mocks.getIssues).toHaveBeenCalledWith({
+      expect(mocks.fetchIssues).toHaveBeenCalledWith({
         forceRefresh: undefined,
         startDate: undefined,
         endDate: undefined,
@@ -131,7 +142,7 @@ describe('cli: Issues Commands', () => {
     });
 
     it('prints the fetched count and provider in text output', async () => {
-      mocks.getIssues.mockResolvedValueOnce([
+      mocks.fetchIssues.mockResolvedValueOnce([
         { id: 'ISSUE-1' },
         { id: 'ISSUE-2' },
         { id: 'ISSUE-3' },
@@ -146,13 +157,10 @@ describe('cli: Issues Commands', () => {
     });
 
     it('labels the provider as GitHub when configured', async () => {
-      mocks.create.mockReturnValue({
+      mocks.createFetchRepository.mockReturnValue({
         provider: 'github',
-        issuesRepository: {
-          provider: 'github',
-          getIssues: mocks.getIssues,
-          getComments: mocks.getComments,
-        },
+        fetchIssues: mocks.fetchIssues,
+        fetchComments: mocks.fetchComments,
       });
 
       await program.parseAsync(['issues', 'fetch'], { from: 'user' });
@@ -161,13 +169,10 @@ describe('cli: Issues Commands', () => {
     });
 
     it('labels the file-backed provider as Jira CSV', async () => {
-      mocks.create.mockReturnValue({
+      mocks.createFetchRepository.mockReturnValue({
         provider: 'jira-csv',
-        issuesRepository: {
-          provider: 'jira-csv',
-          getIssues: mocks.getIssues,
-          getComments: mocks.getComments,
-        },
+        fetchIssues: mocks.fetchIssues,
+        fetchComments: mocks.fetchComments,
       });
 
       await program.parseAsync(['issues', 'fetch'], { from: 'user' });
@@ -195,7 +200,7 @@ describe('cli: Issues Commands', () => {
         from: 'user',
       });
 
-      expect(mocks.getComments).toHaveBeenCalledWith({
+      expect(mocks.fetchComments).toHaveBeenCalledWith({
         issueKey: 'PROJ-1',
         startDate: undefined,
         endDate: undefined,
@@ -207,7 +212,7 @@ describe('cli: Issues Commands', () => {
     it('warns and fetches all comments when neither --issue nor a window is given', async () => {
       await program.parseAsync(['issues', 'fetch-comments'], { from: 'user' });
 
-      expect(mocks.getComments).toHaveBeenCalledWith({
+      expect(mocks.fetchComments).toHaveBeenCalledWith({
         issueKey: undefined,
         startDate: undefined,
         endDate: undefined,
@@ -227,7 +232,7 @@ describe('cli: Issues Commands', () => {
     });
 
     it('prints the fetched comment count', async () => {
-      mocks.getComments.mockResolvedValueOnce([{ id: 'comment-1' }, { id: 'comment-2' }]);
+      mocks.fetchComments.mockResolvedValueOnce([{ id: 'comment-1' }, { id: 'comment-2' }]);
 
       await program.parseAsync(['issues', 'fetch-comments', '--issue', 'PROJ-1'], {
         from: 'user',

@@ -31,6 +31,35 @@ C4Deployment
 Next.js server on port `3000`. The webapp receives `SMM_REST_BASE_URL=http://<host>:3001`, so no extra configuration is
 needed.
 
+## Published Docker image
+
+```mermaid
+C4Deployment
+  title Deployment — published Docker image
+
+  Deployment_Node(host, "Developer machine with Docker", "macOS, Linux or Windows") {
+    Deployment_Node(container, "marabesi/software-metrics-machine:latest", "node:26-slim + git + default-jre-headless") {
+      Container(cli, "smm CLI", "Globally installed @smmachine/launcher", "Runs smm dashboard serve by default, or any smm command")
+      Container(rest, "REST API", "Bundled dist/rest/main.cjs, port 3001", "Serves metrics read-only")
+      Container(webapp, "Webapp", "Next.js server, port 3000", "Reads SMM_REST_BASE_URL http://0.0.0.0:3001")
+    }
+    ContainerDb(store, "SMM data volume", "Mounted at /data", "SMM_STORE_DATA_AT holds smm.sqlite, config and caches")
+  }
+
+  Person(teamMember, "Developer", "Browser and shell")
+
+  Rel(teamMember, webapp, "Opens http://localhost:3000", "HTTPS")
+  Rel(webapp, rest, "Reads metrics", "HTTP/JSON")
+  Rel(rest, store, "Reads persisted metrics", "read-only")
+  Rel(cli, rest, "Spawns child process", "child_process")
+  Rel(cli, webapp, "Spawns child process", "child_process")
+```
+
+The image is built from the root `Dockerfile` by the manual `publish-docker.yml` workflow and pushed to Docker Hub as
+`marabesi/software-metrics-machine:latest` plus the package version tag. The runtime stage installs the packed
+`@smmachine/launcher` tarball, so it matches the npm distribution; `git` and `default-jre-headless` add the git history
+and Code Maat capabilities.
+
 ## Local development stack
 
 ```mermaid

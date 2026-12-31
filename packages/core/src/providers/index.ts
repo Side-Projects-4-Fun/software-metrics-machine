@@ -2,6 +2,7 @@ export * from './github/index';
 export * from './gitlab/index';
 export * from './jira/index';
 export * from './issues-client';
+export * from './issues-fetch-repository';
 export * from './sonarqube/index';
 export * from './test-smells/index';
 export * from './aromadr/index';

@@ -106,9 +106,10 @@ No `jira_email`, `jira_token` or `jira_project` is required for this mode. `jira
 is only used to build browsable issue links; `timezone` is covered below.
 
 The export is read using its `Summary`, `Issue key`, `Issue Type`, `Status`, `Project key`,
-`Assignee`, `Created`, `Updated`, `Resolved`, `Labels`, `Description` and `Comment` columns.
+`Assignee`, `Created`, `Updated`, `Resolved`, `Labels`, `Story Points`, `Description` and `Comment` columns.
 Repeated `Labels` and `Comment` columns are supported, which is how Jira exports multiple labels and
-comments per issue.
+comments per issue. The `Story Points` column is also read when Jira exports it as
+`Custom field (Story Points)`.
 
 > [!IMPORTANT]
 > Jira CSV timestamps have **no timezone**. SMM interprets every `Created`, `Updated`, `Resolved` and
@@ -154,6 +155,36 @@ smm issues fetch --start-date 2026-01-01 --end-date 2026-03-31
 smm issues fetch --status open --label bug,backend
 smm issues fetch --update
 ```
+
+## Story points
+
+When the issue tracker exposes story points, SMM stores them on the issue as `storyPoints`:
+
+- The `jira` provider requests the custom field configured by `jira_story_points_field` (default
+  `customfield_10016`) and reads a numeric value from it (`storyPoints` is a number). See
+  [Jira provider](./jira.md#configuration).
+- The `github` provider reads the issue field configured by `github_story_points_field` (default
+  `Effort`) from the issue's `issue_field_values`. GitHub issue fields are not numeric story points:
+  single-select fields such as the default `Effort` (`High` / `Medium` / `Low`) store the selected
+  option name as a string, and text fields store their text as a string (`storyPoints` is a
+  string). Number fields keep their numeric value. The GitHub issues client requests API version
+  `2026-03-10`, which exposes issue field values inline with each issue. For example:
+
+  ```json
+  {
+    "issues_provider": "github",
+    "github_story_points_field": "Effort"
+  }
+  ```
+
+- The `jira-csv` provider reads the `Story Points` column (or `Custom field (Story Points)`) as a
+  number.
+
+`storyPoints` is therefore a union: numeric for Jira and Jira CSV, string or number for GitHub
+depending on the chosen issue field's data type. A missing, null, multi-select or empty value is left
+undefined; invalid values never fail the fetch. Story points are available in
+`smm issues fetch --output json`, in `GET /api/metrics/issues`, in the MCP tool
+`smm_get_issue_metrics`, and in the cached `issues.json` file.
 
 ## Fetching comments
 
@@ -359,6 +390,10 @@ Dashboard cards link their info popover to the same metric catalog entries used 
 See [Dashboard](./features/dashboard.md) for the shared dashboard filters and saved views.
 
 ## REST and MCP
+
+REST, MCP and the issue detectors only read issues and comments already cached by the CLI. They never call the Jira,
+GitHub or CSV provider, even when the requested date window or filters are not covered by cached records. Run
+`smm issues fetch` first to update the cache.
 
 - `GET /api/metrics/issues` returns `{ provider, totalIssues, issues }`.
 - `GET /issues/detect?detector=bdd-style|author-proportion|spike-proportion|bug-ratio|scope-updates|commit-ticket-linkage` runs the issue detectors.

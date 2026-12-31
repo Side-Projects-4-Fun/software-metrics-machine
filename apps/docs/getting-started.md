@@ -55,6 +55,21 @@ Once installed, you can run the `smm` command in your terminal:
 smm
 ```
 
+### Via Docker
+
+```bash
+docker run --rm -it -p 3000:3000 -p 3001:3001 -v smm-data:/data marabesi/software-metrics-machine:latest
+```
+
+The image ships the `smm` CLI and the bundled dashboard. It starts `smm dashboard serve` by default, exposing the
+dashboard on port `3000` and the REST API on port `3001`. Data, the SQLite store, and `smm_config.json` live in `/data`
+(`SMM_STORE_DATA_AT`), so mount a volume to keep them between runs. Override the default command to run any CLI
+command, for example:
+
+```bash
+docker run --rm -it -v smm-data:/data marabesi/software-metrics-machine:latest smm project configure
+```
+
 ## Configure local storage
 
 SMM stores fetched data and `smm_config.json` in a data directory. You do not have to set this up by hand: the

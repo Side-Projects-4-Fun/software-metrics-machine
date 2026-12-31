@@ -3,6 +3,7 @@ import axios from 'axios';
 import type { Logger } from '@smmachine/utils';
 import type { Issue, IssueComment } from '../../domain-types';
 import type { IssuesClient, IssueCommentQueryOptions, IssueQueryOptions } from '../issues-client';
+import { DEFAULT_GITHUB_STORY_POINTS_FIELD } from '../../infrastructure/configuration';
 import type {
   GitHubIssueCommentJsonResponse,
   GitHubIssueJsonResponse,
@@ -58,8 +59,39 @@ function extractIssueNumber(value: string): string | undefined {
   return match ? match[1] : undefined;
 }
 
+function extractStoryPoints(
+  issue: GitHubIssueJsonResponse,
+  fieldName: string
+): number | string | undefined {
+  const target = fieldName.trim().toLowerCase();
+  const match = (issue.issue_field_values ?? []).find(
+    (field) => (field.issue_field_name ?? '').trim().toLowerCase() === target
+  );
+
+  if (!match || match.data_type === 'multi_select') {
+    return undefined;
+  }
+
+  if (match.data_type === 'single_select') {
+    const name = match.single_select_option?.name?.trim();
+    return name ? name : undefined;
+  }
+
+  if (typeof match.value === 'number') {
+    return Number.isFinite(match.value) ? match.value : undefined;
+  }
+
+  if (typeof match.value === 'string') {
+    const trimmed = match.value.trim();
+    return trimmed ? trimmed : undefined;
+  }
+
+  return undefined;
+}
+
 export class GitHubIssuesClient implements IssuesClient {
   readonly provider = 'github' as const;
+  readonly storyPointsField: string;
   private readonly axiosInstance: AxiosInstance;
   private readonly retriableClient: GithubClientRetriable;
   private readonly logger: Logger;
@@ -69,14 +101,17 @@ export class GitHubIssuesClient implements IssuesClient {
     private owner: string,
     private repo: string,
     rateLimitManager: GitHubRateLimitManager,
-    logger: Logger
+    logger: Logger,
+    storyPointsField?: string
   ) {
     this.logger = logger;
+    this.storyPointsField = storyPointsField?.trim() || DEFAULT_GITHUB_STORY_POINTS_FIELD;
     this.axiosInstance = axios.create({
       baseURL: 'https://api.github.com',
       headers: {
         Authorization: `token ${token}`,
         Accept: 'application/vnd.github.v3+json',
+        'X-GitHub-Api-Version': '2026-03-10',
       },
       timeout: 30000,
     });
@@ -287,6 +322,7 @@ export class GitHubIssuesClient implements IssuesClient {
       author: issue.user?.login,
       createdAt: issue.created_at,
       labels: normalizeLabels(issue.labels),
+      storyPoints: extractStoryPoints(issue, this.storyPointsField),
       provider: 'github',
       url: issue.html_url,
       updatedAt: issue.updated_at,

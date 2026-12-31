@@ -85,6 +85,141 @@ describe('GitHubIssuesClient', () => {
       ]);
     });
 
+    it('requests the API version that exposes issue field values', () => {
+      expect(axios.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          headers: expect.objectContaining({ 'X-GitHub-Api-Version': '2026-03-10' }),
+        })
+      );
+    });
+
+    it('maps story points from the default Effort issue field', async () => {
+      getMock.mockResolvedValueOnce({
+        data: [
+          createGitHubIssue({
+            issue_field_values: [
+              {
+                issue_field_id: 1416532,
+                issue_field_name: 'Priority',
+                node_id: 'IFSS_PRIORITY',
+                data_type: 'single_select',
+                value: 1,
+                single_select_option: { id: 1, name: 'Urgent', color: 'red' },
+              },
+              {
+                issue_field_id: 1416535,
+                issue_field_name: 'Effort',
+                node_id: 'IFSS_EFFORT',
+                data_type: 'single_select',
+                value: 2,
+                single_select_option: { id: 2, name: 'Medium', color: 'yellow' },
+              },
+            ],
+          }),
+        ],
+      });
+
+      const issues = await client.fetchIssues();
+
+      expect(issues[0].storyPoints).toBe('Medium');
+    });
+
+    it('maps story points from a configured number issue field name', async () => {
+      const configuredClient = new GitHubIssuesClient(
+        'token',
+        'owner',
+        'repo',
+        new GitHubRateLimitManager(logger),
+        logger,
+        'Story Points'
+      );
+      getMock.mockResolvedValueOnce({
+        data: [
+          createGitHubIssue({
+            issue_field_values: [
+              {
+                issue_field_id: 1416535,
+                issue_field_name: 'Effort',
+                node_id: 'IFN_EFFORT',
+                data_type: 'number',
+                value: 3,
+              },
+              {
+                issue_field_id: 1416536,
+                issue_field_name: 'Story Points',
+                node_id: 'IFN_POINTS',
+                data_type: 'number',
+                value: 8,
+              },
+            ],
+          }),
+        ],
+      });
+
+      const issues = await configuredClient.fetchIssues();
+
+      expect(configuredClient.storyPointsField).toBe('Story Points');
+      expect(issues[0].storyPoints).toBe(8);
+    });
+
+    it('maps text issue field values as strings', async () => {
+      getMock.mockResolvedValueOnce({
+        data: [
+          createGitHubIssue({
+            issue_field_values: [
+              {
+                issue_field_id: 1416535,
+                issue_field_name: 'Effort',
+                node_id: 'IFT_EFFORT',
+                data_type: 'text',
+                value: '5',
+              },
+            ],
+          }),
+        ],
+      });
+
+      const issues = await client.fetchIssues();
+
+      expect(issues[0].storyPoints).toBe('5');
+    });
+
+    it('leaves story points undefined when the field is absent or has no value', async () => {
+      getMock.mockResolvedValueOnce({
+        data: [
+          createGitHubIssue({
+            issue_field_values: [
+              {
+                issue_field_id: 1416535,
+                issue_field_name: 'Effort',
+                node_id: 'IFN_EFFORT',
+                data_type: 'number',
+                value: null,
+              },
+            ],
+          }),
+          createGitHubIssue({
+            id: 2,
+            number: 11,
+            issue_field_values: [
+              {
+                issue_field_id: 1416535,
+                issue_field_name: 'Other',
+                node_id: 'IFN_OTHER',
+                data_type: 'number',
+                value: 5,
+              },
+            ],
+          }),
+        ],
+      });
+
+      const issues = await client.fetchIssues();
+
+      expect(issues[0].storyPoints).toBeUndefined();
+      expect(issues[1].storyPoints).toBeUndefined();
+    });
+
     it('filters out pull requests returned by the issues endpoint', async () => {
       getMock.mockResolvedValueOnce({
         data: [createGitHubIssue(), createGitHubIssue({ id: 2, number: 11, pull_request: {} })],

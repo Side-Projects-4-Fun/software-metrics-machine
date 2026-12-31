@@ -109,6 +109,9 @@ scripts/                   # merge-coverage.mjs, generate-metrics-catalog-docs.m
 
 - Never add comments to code — make the code clear through naming and structure instead; comments are forbidden in source files
 - Name abstract types with meaningful nouns and no Hungarian prefix — interfaces and type aliases never start with `I` or `T`, and generic type parameters are named by role (`Item`, `Payload`, `Row`), never `<T>`; when an interface and its implementing class collide, the interface keeps the clean name and the class takes a qualifier
+- Remove unused types and interfaces instead of leaving them around — `domain-types.ts` and every type module must contain only types that are actually imported or exported by the package entry point
+- Export a type directly from the module that defines it; when consumers need it through the package root, add it explicitly to the package `index.ts` (`export type { IssueProvider } from './domain-types';`)
+- Never re-export a type from an intermediate module (`import type { IssueProvider } from '../domain-types'; export type { IssueProvider };`) — export it directly from the defining file or package entry point
 - Ensure tests are written for behavioral new features, not for content-only documentation or reference metadata updates (Vitest / Jest)
 - Respect ESLint rules (`eslint.config.mjs`) — no `explicit-any`, no unused vars, no floating promises
 - Follow Prettier formatting (`.prettierrc.json`)
@@ -477,6 +480,19 @@ Key details:
 - Installs with `pnpm install --frozen-lockfile`, publishes with `pnpm publish --access public --no-git-checks`.
 - Uses `NPM_TOKEN` secret as `NODE_AUTH_TOKEN`.
 - Requires `packages: write` permission for npm provenance.
+
+#### `publish-docker.yml` — Docker Hub Image Publishing
+
+**Triggers:** `workflow_dispatch` only (manual).
+
+**What it does:**
+
+- Logs in to Docker Hub with `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` secrets.
+- Builds the root `Dockerfile` passing `NODE_VERSION` and `PNPM_VERSION` from `envvars.for.actions`.
+- Pushes `marabesi/software-metrics-machine:latest` and `marabesi/software-metrics-machine:<package version>`.
+- The `Dockerfile` builds and packs `@smmachine/launcher` in a builder stage, then installs the packed CLI plus `git`
+  and `default-jre-headless` in the runtime stage; the container runs `smm dashboard serve` and stores data under
+  `/data` (`SMM_STORE_DATA_AT`, exposed as a volume).
 
 #### `scorecard.yml` — OpenSSF Scorecard
 

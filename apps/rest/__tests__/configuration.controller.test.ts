@@ -15,6 +15,8 @@ describe('ConfigurationController', () => {
       jiraEmail: 'user@example.com',
       jiraToken: 'token-123',
       jiraProject: 'PROJ',
+      jiraStoryPointsField: 'customfield_10026',
+      githubStoryPointsField: 'Story Points',
       sonarUrl: 'https://sonar.example.com',
       sonarProject: 'sonar-proj',
       deploymentFrequencyTargets: [{ pipeline: 'ci.yml', job: 'deploy' }],
@@ -43,6 +45,8 @@ describe('ConfigurationController', () => {
         jira_email: 'user@example.com',
         jira_token: 'token-123',
         jira_project: 'PROJ',
+        jira_story_points_field: 'customfield_10026',
+        github_story_points_field: 'Story Points',
         sonar_url: 'https://sonar.example.com',
         sonar_project: 'sonar-proj',
         rest_cache_ttl_seconds: 0,
@@ -56,6 +60,22 @@ describe('ConfigurationController', () => {
     const result = controller.configuration();
 
     expect(result.result.rest_cache_ttl_seconds).toBe(43200);
+  });
+
+  it('exposes the default Jira story points field when unset', () => {
+    const { controller } = createController({ jiraStoryPointsField: undefined });
+
+    const result = controller.configuration();
+
+    expect(result.result.jira_story_points_field).toBe('customfield_10016');
+  });
+
+  it('exposes the default GitHub story points field when unset', () => {
+    const { controller } = createController({ githubStoryPointsField: undefined });
+
+    const result = controller.configuration();
+
+    expect(result.result.github_story_points_field).toBe('Effort');
   });
 
   it('falls back to null for optional fields left undefined', () => {

@@ -3,6 +3,8 @@ import axios from 'axios';
 import type { Issue, IssueComment } from '../../domain-types';
 import type { Logger } from '@smmachine/utils';
 import type { IssuesClient, IssueCommentQueryOptions, IssueQueryOptions } from '../issues-client';
+import { parseStoryPointsValue } from '../issues-client';
+import { DEFAULT_JIRA_STORY_POINTS_FIELD } from '../../infrastructure/configuration';
 import { adfToPlainText } from './adf-to-text';
 
 function toJiraDateBoundary(value: string): string {
@@ -30,6 +32,7 @@ type JiraIssueResponse = {
     creator?: { displayName?: string } | null;
     labels?: string[];
     description?: unknown;
+    [field: string]: unknown;
   };
 };
 
@@ -78,15 +81,18 @@ export class JiraIssuesClient implements IssuesClient {
   readonly provider = 'jira' as const;
   private axiosInstance: AxiosInstance;
   private logger: Logger;
+  readonly storyPointsField: string;
 
   constructor(
     private url: string,
     private email: string,
     private token: string,
     private project: string | undefined,
-    logger: Logger
+    logger: Logger,
+    storyPointsField?: string
   ) {
     this.logger = logger;
+    this.storyPointsField = storyPointsField?.trim() || DEFAULT_JIRA_STORY_POINTS_FIELD;
 
     const baseURL = this.url.endsWith('/') ? this.url.slice(0, -1) : this.url;
 
@@ -206,23 +212,28 @@ export class JiraIssuesClient implements IssuesClient {
     while (true) {
       this.logger.info(`Fetching Jira issues (startAt: ${startAt}, maxResults: ${maxResults})`);
 
+      const fields = [
+        'key',
+        'summary',
+        'status',
+        'created',
+        'updated',
+        'assignee',
+        'creator',
+        'issuetype',
+        'priority',
+        'labels',
+      ];
+      if (!fields.includes(this.storyPointsField)) {
+        fields.push(this.storyPointsField);
+      }
+
       const response = await this.axiosInstance.get('/rest/api/3/search/jql', {
         params: {
           jql,
           startAt,
           maxResults,
-          fields: [
-            'key',
-            'summary',
-            'status',
-            'created',
-            'updated',
-            'assignee',
-            'creator',
-            'issuetype',
-            'priority',
-            'labels',
-          ],
+          fields,
         },
       });
 
@@ -249,6 +260,7 @@ export class JiraIssuesClient implements IssuesClient {
           provider: 'jira',
           url: this.url ? `${this.url.replace(/\/$/, '')}/browse/${issue.key}` : undefined,
           updatedAt: issue.fields?.updated,
+          storyPoints: parseStoryPointsValue(issue.fields?.[this.storyPointsField]),
         });
       }
 

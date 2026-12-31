@@ -19,6 +19,7 @@ export type JiraCsvRecord = {
   updatedAt?: string;
   closedAt?: string;
   labels: string[];
+  storyPoints?: number;
   issueType?: string;
   projectKey?: string;
   comments: JiraCsvComment[];
@@ -138,6 +139,16 @@ function readCells(row: string[], header: Map<string, number[]>, name: string): 
     .filter((value) => value.length > 0);
 }
 
+function parseStoryPoints(value: string): number | undefined {
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return undefined;
+  }
+
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
 function parseComment(
   value: string,
   timeZoneProvider?: TimeZoneProvider
@@ -187,6 +198,9 @@ export function parseJiraCsv(
       const comments = readCells(row, header, 'Comment')
         .map((value) => parseComment(value, timeZoneProvider))
         .filter((comment): comment is JiraCsvComment => comment !== undefined);
+      const storyPointsCell =
+        readCell(row, header, 'Story Points') ||
+        readCell(row, header, 'Custom field (Story Points)');
 
       return {
         key,
@@ -200,6 +214,7 @@ export function parseJiraCsv(
         updatedAt: parseJiraCsvDate(readCell(row, header, 'Updated'), timeZoneProvider),
         closedAt: parseJiraCsvDate(readCell(row, header, 'Resolved'), timeZoneProvider),
         labels,
+        storyPoints: parseStoryPoints(storyPointsCell),
         issueType: readCell(row, header, 'Issue Type') || undefined,
         projectKey: readCell(row, header, 'Project key') || undefined,
         comments,

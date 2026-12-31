@@ -726,7 +726,9 @@ Provider-agnostic commands for the configured issue tracker (`issues_provider`: 
 
 #### `smm issues fetch`
 
-Fetch issues from the configured issue tracker.
+Fetch issues from the configured issue tracker. JSON output includes `storyPoints` when the provider exposes a story
+points field: a number for Jira (`jira_story_points_field`) and Jira CSV (`Story Points`), or the GitHub issue field
+value (`github_story_points_field`), which is usually a string such as `Medium` for the `Effort` field.
 
 ```
 --force
