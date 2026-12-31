@@ -227,6 +227,7 @@ Rules:
 - Model auth and failure paths with `HttpResponse.json(body, { status: 401 })` and `new HttpResponse(null, { status: 404 })`.
 - Use builders for provider payloads when a builder exists; otherwise keep fixture helpers local to the provider test file.
 - Webapp Cypress already uses its own MSW server (`apps/webapp/cypress/mocks/`); keep that setup and do not reintroduce `cy.intercept`.
+- In webapp Cypress, every endpoint ANY visited route fetches must have a fixture in `apps/webapp/cypress/mocks/` (`rest-fixtures.mjs` per pathname, `pipelineDetectorResponses` + handler for query-param-keyed endpoints); an `[MSW] Warning: intercepted a request without a matching request handler` in `cy:run` output is a missing fixture, not noise. Fixture data must be realistic and internally consistent (totals = sum of series, percentages = underlying ratios, summary agrees with detail rows), never arbitrary or random placeholders.
 - A real-API test is never an acceptable alternative. Delete or convert `it.skipIf(!process.env.RUN_..._INTEGRATION_TESTS)` suites.
 
 ### Assertions

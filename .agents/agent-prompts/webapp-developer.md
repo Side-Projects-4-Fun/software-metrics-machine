@@ -326,7 +326,17 @@ apps/webapp/cypress/                 # Cypress e2e journeys
   loaded via `NODE_OPTIONS=--import`), because pages are server components and browser-level interception cannot
   see their fetches. Never reintroduce `msw/browser` or `cy.intercept` for REST data.
 - Add payloads to `cypress/mocks/rest-fixtures.mjs` (key = endpoint path, value = the `server/api/*.ts` type);
-  `handlers.mjs` picks them up automatically.
+  `handlers.mjs` picks them up automatically. Query-param-driven endpoints (for example
+  `GET /pipelines/detect?detector=…`) belong in `pipelineDetectorResponses` with an explicit handler in
+  `handlers.mjs`.
+- Every endpoint any visited route fetches must be stubbed — every route and screen, secondary cards, lookups and
+  detector calls included, not only the payload the spec asserts on. Any
+  `[MSW] Warning: intercepted a request without a matching request handler` in the `cy:run` output is a missing
+  fixture: add it before finishing; never ship a journey that leaves the warning (the request fails with
+  `fetch failed` and stalls the route for seconds).
+- Fixture payloads must be realistic and internally consistent: match the `apps/webapp/server/api/*.ts` type,
+  plausible names/units/timestamps, totals equal the sum of their series, percentages match the underlying
+  counts, and summary values agree with the detail rows. Never use arbitrary or random placeholder data.
 - Run with `pnpm --filter @smmachine/webapp cy:run [spec]`; it boots the app itself, so no dev server is needed.
 - Runs target **Chrome for Testing** (`defaultBrowser` in `cypress.config.ts`), never Electron or the auto-updating
   Chrome channel. Install it once with `pnpm --filter @smmachine/webapp cy:install-browser`; `E2E_BROWSER=chrome` or

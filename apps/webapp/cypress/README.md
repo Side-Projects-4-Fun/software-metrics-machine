@@ -116,13 +116,21 @@ handler, so a journey that depends on it can silently assert stale state.
 
 1. Add the REST payload to `cypress/mocks/rest-fixtures.mjs` — the key is the endpoint path (`/pipelines/summary`),
    the value must match the type in `apps/webapp/server/api/*.ts`.
-2. `handlers.mjs` picks it up automatically; no handler edit needed.
-3. Add the missing `data-testid` to the component, then the matching accessor/action to the page object in
+2. `handlers.mjs` picks it up automatically; no handler edit needed. Endpoints whose payload depends on a query
+   parameter (`GET /pipelines/detect?detector=…`) instead go in `pipelineDetectorResponses` with an explicit
+   handler in `handlers.mjs`.
+3. Stub **every** endpoint the route fetches — on every route: secondary cards, lookups, detector calls — not just
+   the data the spec asserts on.
+4. Keep the data realistic and internally consistent: plausible names, units and timestamps; totals equal the sum
+   of their series; percentages match the underlying counts; summary values agree with the detail rows. No
+   arbitrary or random placeholders.
+5. Add the missing `data-testid` to the component, then the matching accessor/action to the page object in
    `cypress/pages/`. The spec imports the page object and only calls its methods.
-4. Run it: `pnpm --filter @smmachine/webapp cy:run cypress/e2e/<spec>.cy.ts`.
+6. Run it: `pnpm --filter @smmachine/webapp cy:run cypress/e2e/<spec>.cy.ts`.
 
 Unhandled requests to the mocked host are reported as `[MSW] Warning: ...` in the run output — treat them as a
-missing fixture rather than ignoring them.
+missing fixture rather than ignoring them. The request falls through to `fetch failed`, stalls the route for
+seconds, and can silently blank out the card that needed it.
 
 ## Notes
 

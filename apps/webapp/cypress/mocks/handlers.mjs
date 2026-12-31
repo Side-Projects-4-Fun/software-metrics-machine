@@ -1,5 +1,9 @@
 import { http, HttpResponse } from 'msw';
-import { REST_BASE_URL, restResponses } from './rest-fixtures.mjs';
+import {
+  REST_BASE_URL,
+  pipelineDetectorResponses,
+  restResponses,
+} from './rest-fixtures.mjs';
 
 /**
  * MSW handlers for every REST endpoint the Cypress journeys touch.
@@ -12,6 +16,13 @@ export const handlers = [
   ...Object.entries(restResponses).map(([pathname, body]) =>
     http.get(`${REST_BASE_URL}${pathname}`, () => HttpResponse.json(body)),
   ),
+
+  http.get(`${REST_BASE_URL}/pipelines/detect`, ({ request }) => {
+    const detector = new URL(request.url).searchParams.get('detector') ?? '';
+    const body = pipelineDetectorResponses[detector];
+
+    return body ? HttpResponse.json(body) : new HttpResponse(null, { status: 404 });
+  }),
 
   // Saved filters/reports document writes (only exercised if a journey saves).
   http.put(`${REST_BASE_URL}/filters`, async ({ request }) =>

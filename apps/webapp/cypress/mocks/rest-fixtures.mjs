@@ -383,6 +383,131 @@ export const restResponses = {
     events: ['push', 'pull_request'],
     jobs: [{ name: 'build', id: 'build' }],
   },
+  '/pipelines/dashboard': {
+    summary: { total_runs: 128, in_progress: 2, queued: 1 },
+    jobs_by_status: [
+      { Status: 'completed', Count: 125 },
+      { Status: 'in_progress', Count: 2 },
+      { Status: 'queued', Count: 1 },
+    ],
+    runs_duration: [
+      {
+        workflow: 'CI',
+        value: 8.5,
+        value_formatted: '8.50 minutes',
+        method: 'average',
+        min_duration: 4.2,
+        min_duration_formatted: '4.20 minutes',
+        max_duration: 15.4,
+        max_duration_formatted: '15.40 minutes',
+        total_runs: 128,
+      },
+    ],
+    runs_by: [
+      { period: '2025-03-03', workflow: 'CI', runs: 11 },
+      { period: '2025-03-10', workflow: 'CI', runs: 10 },
+      { period: '2025-03-17', workflow: 'CI', runs: 12 },
+      { period: '2025-03-24', workflow: 'CI', runs: 10 },
+      { period: '2025-03-31', workflow: 'CI', runs: 11 },
+      { period: '2025-04-07', workflow: 'CI', runs: 9 },
+      { period: '2025-04-14', workflow: 'CI', runs: 12 },
+      { period: '2025-04-21', workflow: 'CI', runs: 10 },
+      { period: '2025-04-28', workflow: 'CI', runs: 11 },
+      { period: '2025-05-05', workflow: 'CI', runs: 10 },
+      { period: '2025-05-12', workflow: 'CI', runs: 12 },
+      { period: '2025-05-19', workflow: 'CI', runs: 10 },
+    ],
+    jobs_time: [
+      {
+        job_name: 'build',
+        workflow_name: 'CI',
+        value: 4.5,
+        value_formatted: '4.50 minutes',
+        method: 'average',
+        count: 120,
+      },
+    ],
+    jobs_time_by_day: [
+      {
+        day: '2025-03-03',
+        value: 4.2,
+        value_formatted: '4.20 minutes',
+        method: 'average',
+        count: 6,
+      },
+    ],
+    jobs_duration_by_workflow: [
+      { workflow: 'CI', jobs: { build: 4.5 }, jobs_formatted: { build: '4.50 minutes' } },
+    ],
+    jobs_summary: [
+      {
+        workflow_name: 'CI',
+        job_name: 'build',
+        total_runs: 120,
+        value: 4.5,
+        value_formatted: '4.50 minutes',
+        method: 'average',
+        success_count: 112,
+        failure_count: 8,
+        success_rate: 93.3,
+        failure_rate: 6.7,
+        rerun_count: 5,
+      },
+    ],
+    jobs_reruns_by_day: [{ day: '2025-03-04', rerun_count: 2 }],
+    job_steps_time: [
+      {
+        name: 'checkout',
+        value: 0.5,
+        value_formatted: '30.00 seconds',
+        method: 'average',
+        count: 120,
+      },
+    ],
+    job_steps_time_total_minutes: 60,
+    job_steps_time_total_minutes_formatted: '60.00 minutes',
+    job_steps_time_by_day: [
+      {
+        day: '2025-03-03',
+        steps: [
+          {
+            name: 'checkout',
+            value: 0.5,
+            value_formatted: '30.00 seconds',
+            method: 'average',
+          },
+        ],
+      },
+    ],
+  },
+  '/pipelines/evaluate': {
+    generatedAt: '2025-04-01T08:30:00.000Z',
+    signals: [
+      {
+        id: 'slow-pipeline-runs',
+        title: 'Slow pipeline runs',
+        description: 'Average run duration is above the agreed target for the selected window.',
+        severity: 'warning',
+        category: 'duration',
+        metrics: [
+          { label: 'Average duration', value: '8.50 minutes' },
+          { label: 'Target', value: '8.00 minutes' },
+        ],
+      },
+    ],
+    summary: {
+      totalRuns: 128,
+      durationMinutes: 8.5,
+      durationMinutes_formatted: '8.50 minutes',
+      method: 'average',
+      successRate: 93.3,
+      failureRate: 6.7,
+      totalReruns: 5,
+      bottleneckJob: 'build',
+      bottleneckJobSharePercent: 52.9,
+      slowestWorkflow: 'CI',
+    },
+  },
   '/pipelines/jobs-summary': [
     {
       workflow_name: 'CI',
@@ -461,4 +586,74 @@ export const restResponses = {
     },
   },
   '/engineering-health/evaluate': engineeringHealthEvaluation,
+};
+
+/**
+ * `GET /pipelines/detect` returns a different report per `detector` query
+ * parameter, so these payloads are keyed by detector id instead of by pathname.
+ */
+export const pipelineDetectorResponses = {
+  'flaky-tests': {
+    detectorId: 'flaky-tests',
+    namespace: 'pipeline',
+    total: 3,
+    matchedCount: 0,
+    unmatchedCount: 3,
+    matchRate: 0,
+    matchPercent: 0,
+    matched: [],
+    unmatched: [],
+    summary: { flakySteps: 0, rerunFlakySteps: 0, stableSteps: 3, minRuns: 5 },
+  },
+  'test-failure-rate': {
+    detectorId: 'test-failure-rate',
+    namespace: 'pipeline',
+    total: 3,
+    matchedCount: 0,
+    unmatchedCount: 3,
+    matchRate: 0,
+    matchPercent: 0,
+    matched: [],
+    unmatched: [],
+    summary: {
+      overallFailureRate: 0.02,
+      totalRuns: 128,
+      totalFailures: 3,
+      failingSteps: 0,
+      passingSteps: 3,
+      minRuns: 5,
+      minFailureRate: 0.1,
+    },
+  },
+  'test-suite-duration': {
+    detectorId: 'test-suite-duration',
+    namespace: 'pipeline',
+    total: 3,
+    matchedCount: 0,
+    unmatchedCount: 3,
+    matchRate: 0,
+    matchPercent: 0,
+    matched: [],
+    unmatched: [],
+    summary: { measuredSuites: 0, missingSuites: 3, totalSuites: 3, totalRuns: 128 },
+  },
+  'test-suite-continuity': {
+    detectorId: 'test-suite-continuity',
+    namespace: 'pipeline',
+    total: 3,
+    matchedCount: 0,
+    unmatchedCount: 3,
+    matchRate: 0,
+    matchPercent: 0,
+    matched: [],
+    unmatched: [],
+    summary: {
+      totalTargets: 3,
+      continuousTargets: 0,
+      nonContinuousTargets: 3,
+      targetsWithoutRuns: 3,
+      totalWorkflowRuns: 128,
+      minCoverage: 0.9,
+    },
+  },
 };
