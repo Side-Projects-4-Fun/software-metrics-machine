@@ -44,6 +44,18 @@ export function parseCsv(content: string): string[][] {
   return parseCsvRows(content);
 }
 
+type JiraCsvDateParts = {
+  year: number;
+  month: number;
+  day: number;
+  hours: number;
+  minutes: number;
+  seconds: number;
+};
+
+const JIRA_CSV_DATE_PATTERN =
+  /^(\d{1,2})\/([A-Za-z]{3})\/(\d{2,4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?$/i;
+
 export function parseJiraCsvDate(
   value: string,
   timeZoneProvider?: TimeZoneProvider
@@ -53,66 +65,82 @@ export function parseJiraCsvDate(
     return undefined;
   }
 
-  const match = trimmed.match(
-    /^(\d{1,2})\/([A-Za-z]{3})\/(\d{2,4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?$/i
-  );
-
+  const match = trimmed.match(JIRA_CSV_DATE_PATTERN);
   if (!match) {
-    const parsed = new Date(trimmed);
-    return Number.isNaN(parsed.getTime()) ? undefined : parsed.toISOString();
+    return parseFallbackDate(trimmed);
   }
 
+  const parts = parseJiraCsvDateParts(match);
+  if (!parts) {
+    return undefined;
+  }
+
+  if (timeZoneProvider) {
+    return timeZoneProvider.toUtcIsoFromWallTime(parts);
+  }
+
+  return new Date(
+    Date.UTC(parts.year, parts.month, parts.day, parts.hours, parts.minutes, parts.seconds)
+  ).toISOString();
+}
+
+function parseFallbackDate(value: string): string | undefined {
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? undefined : parsed.toISOString();
+}
+
+function parseJiraCsvDateParts(match: RegExpMatchArray): JiraCsvDateParts | undefined {
   const day = Number(match[1]);
   const month = MONTHS[match[2].toLowerCase()];
   const rawYear = Number(match[3]);
   const year = match[3].length === 2 ? (rawYear < 70 ? 2000 + rawYear : 1900 + rawYear) : rawYear;
   const minutes = Number(match[5]);
   const seconds = match[6] ? Number(match[6]) : 0;
-  const meridiem = match[7]?.toUpperCase();
+  const hours = parseHours(Number(match[4]), match[7]);
 
-  let hours = Number(match[4]);
-  if (meridiem === 'AM' && hours === 12) {
-    hours = 0;
-  } else if (meridiem === 'PM' && hours !== 12) {
-    hours += 12;
-  }
-
-  if (
-    month === undefined ||
-    day < 1 ||
-    day > 31 ||
-    hours < 0 ||
-    hours > 23 ||
-    minutes < 0 ||
-    minutes > 59 ||
-    seconds < 0 ||
-    seconds > 59
-  ) {
+  if (month === undefined || !isValidTimeParts(day, hours, minutes, seconds)) {
     return undefined;
   }
 
   const wallTimeAsUtc = new Date(Date.UTC(year, month, day, hours, minutes, seconds));
-  if (
-    Number.isNaN(wallTimeAsUtc.getTime()) ||
-    wallTimeAsUtc.getUTCFullYear() !== year ||
-    wallTimeAsUtc.getUTCMonth() !== month ||
-    wallTimeAsUtc.getUTCDate() !== day
-  ) {
+  if (!matchesDateParts(wallTimeAsUtc, year, month, day)) {
     return undefined;
   }
 
-  if (timeZoneProvider) {
-    return timeZoneProvider.toUtcIsoFromWallTime({
-      year,
-      month,
-      day,
-      hours,
-      minutes,
-      seconds,
-    });
-  }
+  return { year, month, day, hours, minutes, seconds };
+}
 
-  return wallTimeAsUtc.toISOString();
+function parseHours(hours: number, meridiem?: string): number {
+  const normalized = meridiem?.toUpperCase();
+  if (normalized === 'AM' && hours === 12) {
+    return 0;
+  }
+  if (normalized === 'PM' && hours !== 12) {
+    return hours + 12;
+  }
+  return hours;
+}
+
+function isValidTimeParts(day: number, hours: number, minutes: number, seconds: number): boolean {
+  return (
+    day >= 1 &&
+    day <= 31 &&
+    hours >= 0 &&
+    hours <= 23 &&
+    minutes >= 0 &&
+    minutes <= 59 &&
+    seconds >= 0 &&
+    seconds <= 59
+  );
+}
+
+function matchesDateParts(wallTimeAsUtc: Date, year: number, month: number, day: number): boolean {
+  return (
+    !Number.isNaN(wallTimeAsUtc.getTime()) &&
+    wallTimeAsUtc.getUTCFullYear() === year &&
+    wallTimeAsUtc.getUTCMonth() === month &&
+    wallTimeAsUtc.getUTCDate() === day
+  );
 }
 
 function buildHeaderIndex(header: string[]): Map<string, number[]> {

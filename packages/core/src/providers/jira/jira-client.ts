@@ -212,28 +212,12 @@ export class JiraIssuesClient implements IssuesClient {
     while (true) {
       this.logger.info(`Fetching Jira issues (startAt: ${startAt}, maxResults: ${maxResults})`);
 
-      const fields = [
-        'key',
-        'summary',
-        'status',
-        'created',
-        'updated',
-        'assignee',
-        'creator',
-        'issuetype',
-        'priority',
-        'labels',
-      ];
-      if (!fields.includes(this.storyPointsField)) {
-        fields.push(this.storyPointsField);
-      }
-
       const response = await this.axiosInstance.get('/rest/api/3/search/jql', {
         params: {
           jql,
           startAt,
           maxResults,
-          fields,
+          fields: this.buildIssueSearchFields(),
         },
       });
 
@@ -247,21 +231,7 @@ export class JiraIssuesClient implements IssuesClient {
       }
 
       for (const issue of issues) {
-        allIssues.push({
-          id: issue.key,
-          key: issue.key,
-          title: issue.fields?.summary ?? '',
-          status: issue.fields?.status?.name || 'UNKNOWN',
-          createdAt: issue.fields?.created ?? '',
-          description: adfToPlainText(issue.fields?.description) || undefined,
-          assignee: issue.fields?.assignee?.displayName || 'Unassigned',
-          author: issue.fields?.creator?.displayName,
-          labels: issue.fields?.labels || [],
-          provider: 'jira',
-          url: this.url ? `${this.url.replace(/\/$/, '')}/browse/${issue.key}` : undefined,
-          updatedAt: issue.fields?.updated,
-          storyPoints: parseStoryPointsValue(issue.fields?.[this.storyPointsField]),
-        });
+        allIssues.push(this.mapJiraIssue(issue));
       }
 
       if (typeof total !== 'number' || startAt + maxResults >= total) {
@@ -273,6 +243,43 @@ export class JiraIssuesClient implements IssuesClient {
 
     this.logger.info(`Fetched ${allIssues.length} Jira issues total`);
     return allIssues;
+  }
+
+  private buildIssueSearchFields(): string[] {
+    const fields = [
+      'key',
+      'summary',
+      'status',
+      'created',
+      'updated',
+      'assignee',
+      'creator',
+      'issuetype',
+      'priority',
+      'labels',
+    ];
+    if (!fields.includes(this.storyPointsField)) {
+      fields.push(this.storyPointsField);
+    }
+    return fields;
+  }
+
+  private mapJiraIssue(issue: JiraIssueResponse): Issue {
+    return {
+      id: issue.key,
+      key: issue.key,
+      title: issue.fields?.summary ?? '',
+      status: issue.fields?.status?.name || 'UNKNOWN',
+      createdAt: issue.fields?.created ?? '',
+      description: adfToPlainText(issue.fields?.description) || undefined,
+      assignee: issue.fields?.assignee?.displayName || 'Unassigned',
+      author: issue.fields?.creator?.displayName,
+      labels: issue.fields?.labels || [],
+      provider: 'jira',
+      url: this.url ? `${this.url.replace(/\/$/, '')}/browse/${issue.key}` : undefined,
+      updatedAt: issue.fields?.updated,
+      storyPoints: parseStoryPointsValue(issue.fields?.[this.storyPointsField]),
+    };
   }
 
   private async fetchCommentsForIssue(issueKey: string): Promise<IssueComment[]> {

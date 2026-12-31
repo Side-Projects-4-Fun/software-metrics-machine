@@ -9,6 +9,14 @@ import type {
 import type { EnvironmentConfiguration } from '../../';
 import { ChangeRequestFiltersRepository } from '../../domain/change-requests/repositories/change-request-filters-repository';
 
+type FetchPullRequestsOptions = {
+  startDate?: string;
+  endDate?: string;
+  forceRefresh?: boolean;
+  incrementalUpdate?: boolean;
+  rawFilters?: string;
+};
+
 export interface PullRequestsRepository {
   fetchPRs(options?: {
     startDate?: string;
@@ -48,27 +56,11 @@ export class GitHubPullRequestsFetchRepository implements PullRequestsRepository
     this.pullRequestFiltersRepository = new ChangeRequestFiltersRepository(config, logger);
   }
 
-  async fetchPRs(options?: {
-    startDate?: string;
-    endDate?: string;
-    forceRefresh?: boolean;
-    incrementalUpdate?: boolean;
-    rawFilters?: string;
-  }): Promise<PullRequestJsonResponse[]> {
+  async fetchPRs(options?: FetchPullRequestsOptions): Promise<PullRequestJsonResponse[]> {
     const fromCache = await this.pullRequestsRepository.loadAll();
 
     if (options?.incrementalUpdate && fromCache.length > 0) {
-      const latestDate = findLatestDate(fromCache.map((pr) => pr.updated_at));
-      this.logger.info(`Incremental update: fetching PRs updated after ${latestDate}...`);
-      const freshPRs = await this.githubPrsClient.fetchPRs({
-        startDate: latestDate,
-        endDate: options?.endDate,
-        rawFilters: options?.rawFilters,
-      });
-      const merged = this.mergePRs(fromCache, freshPRs);
-      await this.pullRequestsRepository.saveAll(merged);
-      await this.refreshFilterOptions();
-      return merged;
+      return this.refreshIncrementalPRs(fromCache, options);
     }
 
     if (
@@ -76,18 +68,7 @@ export class GitHubPullRequestsFetchRepository implements PullRequestsRepository
       !options?.forceRefresh &&
       fromCache.length > 0
     ) {
-      this.logger.info(
-        `Fetching PRs for range [${options?.startDate || 'any'}..${options?.endDate || 'any'}] and merging with cache...`
-      );
-      const freshPRs = await this.githubPrsClient.fetchPRs({
-        startDate: options?.startDate,
-        endDate: options?.endDate,
-        rawFilters: options?.rawFilters,
-      });
-      const merged = this.mergePRs(fromCache, freshPRs);
-      await this.pullRequestsRepository.saveAll(merged);
-      await this.refreshFilterOptions();
-      return merged;
+      return this.mergePRRangeWithCache(fromCache, options);
     }
 
     if (!options?.forceRefresh && fromCache.length > 0) {
@@ -95,17 +76,70 @@ export class GitHubPullRequestsFetchRepository implements PullRequestsRepository
       return fromCache;
     }
 
+    return this.fetchAndStorePRs(options);
+  }
+
+  private async refreshIncrementalPRs(
+    fromCache: PullRequestJsonResponse[],
+    options: FetchPullRequestsOptions
+  ): Promise<PullRequestJsonResponse[]> {
+    const latestDate = findLatestDate(fromCache.map((pr) => pr.updated_at));
+    this.logger.info(`Incremental update: fetching PRs updated after ${latestDate}...`);
+    const freshPRs = await this.fetchPRsFromClient({
+      startDate: latestDate,
+      endDate: options.endDate,
+      rawFilters: options.rawFilters,
+    });
+    const merged = this.mergePRs(fromCache, freshPRs);
+    await this.persistPRs(merged);
+    return merged;
+  }
+
+  private async mergePRRangeWithCache(
+    fromCache: PullRequestJsonResponse[],
+    options: FetchPullRequestsOptions
+  ): Promise<PullRequestJsonResponse[]> {
+    this.logger.info(
+      `Fetching PRs for range [${options.startDate || 'any'}..${options.endDate || 'any'}] and merging with cache...`
+    );
+    const freshPRs = await this.fetchPRsFromClient({
+      startDate: options.startDate,
+      endDate: options.endDate,
+      rawFilters: options.rawFilters,
+    });
+    const merged = this.mergePRs(fromCache, freshPRs);
+    await this.persistPRs(merged);
+    return merged;
+  }
+
+  private async fetchAndStorePRs(
+    options?: FetchPullRequestsOptions
+  ): Promise<PullRequestJsonResponse[]> {
     this.logger.info('Fetching PRs from GitHub...');
-    const freshPRs = await this.githubPrsClient.fetchPRs({
+    const freshPRs = await this.fetchPRsFromClient({
       startDate: options?.startDate,
       endDate: options?.endDate,
       rawFilters: options?.rawFilters,
     });
-
-    await this.pullRequestsRepository.saveAll(freshPRs);
-    await this.refreshFilterOptions();
-
+    await this.persistPRs(freshPRs);
     return freshPRs;
+  }
+
+  private async fetchPRsFromClient(options: {
+    startDate?: string;
+    endDate?: string;
+    rawFilters?: string;
+  }): Promise<PullRequestJsonResponse[]> {
+    return this.githubPrsClient.fetchPRs({
+      startDate: options.startDate,
+      endDate: options.endDate,
+      rawFilters: options.rawFilters,
+    });
+  }
+
+  private async persistPRs(prs: PullRequestJsonResponse[]): Promise<void> {
+    await this.pullRequestsRepository.saveAll(prs);
+    await this.refreshFilterOptions();
   }
 
   private async refreshFilterOptions(): Promise<void> {

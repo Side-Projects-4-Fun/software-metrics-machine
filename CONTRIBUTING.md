@@ -580,7 +580,7 @@ steady-state targets:
 
 | Scope | complexity | max-depth | max-params | max-statements | max-lines-per-function | max-lines |
 | --- | --- | --- | --- | --- | --- | --- |
-| root `src/**/*.ts` | 30 | 4 | 12 | 120 | 900 | 2400 |
+| root `src/**/*.ts` | 25 | 4 | 12 | 120 | 900 | 2400 |
 | `apps/webapp` app/components/server/lib | 60 | 4 | 7 | 75 | 500 | 1000 |
 | steady-state target | 15 | 3 | 5 | 40 | 60 | 500 |
 

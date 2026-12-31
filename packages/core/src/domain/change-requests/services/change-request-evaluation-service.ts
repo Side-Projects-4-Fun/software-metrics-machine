@@ -341,41 +341,59 @@ export class ChangeRequestEvaluationService {
     const openItems = data.openTime || [];
     const authorItems = data.byAuthor || [];
     const commenterItems = data.commentsByAuthor || [];
-
-    const method = reviewItems[0]?.method ?? openItems[0]?.method ?? 'average';
-
-    const avgReviewHours =
-      reviewItems.length > 0
-        ? reviewItems.reduce((sum, item) => sum + (item.value ?? 0) * 24, 0) / reviewItems.length
-        : 0;
-
-    const avgOpenDays =
-      openItems.length > 0
-        ? openItems.reduce((sum, item) => sum + item.value, 0) / openItems.length
-        : 0;
-
     const sortedAuthors = [...authorItems].sort((a, b) => b.count - a.count);
     const sortedReviewers = [...commenterItems].sort((a, b) => b.count - a.count);
-    const descriptionQuality = data.descriptionQuality;
-    const descriptionTotal = descriptionQuality?.totalChangeRequests ?? 0;
-    const missingPercentage =
-      descriptionTotal > 0 && descriptionQuality
-        ? (descriptionQuality.missingDescription / descriptionTotal) * 100
-        : 0;
+    const description = this.resolveDescriptionMetrics(data);
 
     return {
-      totalChangeRequests: summary?.total_change_requests ?? 0,
-      mergedChangeRequests: summary?.merged_change_requests ?? 0,
-      openChangeRequests: summary?.open_change_requests ?? 0,
-      commentsPerChangeRequest: summary?.comments_per_change_request ?? 0,
-      reviewHours: Math.round(avgReviewHours * 10) / 10,
-      openDays: Math.round(avgOpenDays * 10) / 10,
-      method,
-      uniqueAuthors: summary?.unique_authors ?? 0,
+      totalChangeRequests: this.numberOrZero(summary?.total_change_requests),
+      mergedChangeRequests: this.numberOrZero(summary?.merged_change_requests),
+      openChangeRequests: this.numberOrZero(summary?.open_change_requests),
+      commentsPerChangeRequest: this.numberOrZero(summary?.comments_per_change_request),
+      reviewHours: Math.round(this.averageValue(reviewItems, 24) * 10) / 10,
+      openDays: Math.round(this.averageValue(openItems, 1) * 10) / 10,
+      method: this.resolveMethod(reviewItems, openItems),
+      uniqueAuthors: this.numberOrZero(summary?.unique_authors),
       topReviewer: sortedReviewers[0]?.author,
       bottleneckAuthor: sortedAuthors[0]?.author,
-      descriptionQualityScore: descriptionQuality?.averageScore ?? 0,
-      descriptionMissingPercentage: Math.round(missingPercentage * 10) / 10,
+      descriptionQualityScore: description.score,
+      descriptionMissingPercentage: description.missingPercentage,
+    };
+  }
+
+  private numberOrZero(value: number | undefined): number {
+    return value ?? 0;
+  }
+
+  private averageValue(items: Array<{ value?: number }>, multiplier: number): number {
+    if (items.length === 0) {
+      return 0;
+    }
+    return items.reduce((sum, item) => sum + (item.value ?? 0) * multiplier, 0) / items.length;
+  }
+
+  private resolveMethod(
+    reviewItems: ChangeRequestDashboardData['reviewTime'],
+    openItems: ChangeRequestDashboardData['openTime']
+  ): ChangeRequestEvaluation['summary']['method'] {
+    return reviewItems[0]?.method ?? openItems[0]?.method ?? 'average';
+  }
+
+  private resolveDescriptionMetrics(data: ChangeRequestDashboardData): {
+    score: number;
+    missingPercentage: number;
+  } {
+    const quality = data.descriptionQuality;
+    if (!quality) {
+      return { score: 0, missingPercentage: 0 };
+    }
+    const missingPercentage =
+      quality.totalChangeRequests > 0
+        ? (quality.missingDescription / quality.totalChangeRequests) * 100
+        : 0;
+    return {
+      score: quality.averageScore,
+      missingPercentage: Math.round(missingPercentage * 10) / 10,
     };
   }
 

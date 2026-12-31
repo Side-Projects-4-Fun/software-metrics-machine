@@ -19,6 +19,23 @@ import type {
 } from '../../metric-samples';
 import { cleanMetricSamples, computeMetricSamples } from '../../metric-samples';
 import type { PipelinesRepository } from '../repositories';
+type JobConclusionCountField =
+  | 'successCount'
+  | 'failureCount'
+  | 'cancelledCount'
+  | 'timedOutCount'
+  | 'actionRequiredCount'
+  | 'skippedCount';
+
+const JOB_CONCLUSION_FIELDS: Record<string, JobConclusionCountField> = {
+  success: 'successCount',
+  failure: 'failureCount',
+  cancelled: 'cancelledCount',
+  timed_out: 'timedOutCount',
+  action_required: 'actionRequiredCount',
+  skipped: 'skippedCount',
+};
+
 import type {
   DeploymentFrequencyRow,
   DeploymentFrequencyTarget,
@@ -273,96 +290,97 @@ export class DefaultPipelinesService implements PipelinesService {
     method: MetricMethod = 'average'
   ): Promise<JobMetrics[]> {
     const runs = await this.filterRuns(filters);
+    const jobMetricsMap = this.collectJobMetrics(runs, method);
+    return Array.from(jobMetricsMap.values())
+      .map((metrics) => this.computeJobDurationMetrics(runs, metrics, filters, method))
+      .sort((a, b) => b.totalRuns - a.totalRuns);
+  }
 
+  private collectJobMetrics(runs: PipelineRun[], method: MetricMethod): Map<string, JobMetrics> {
     const jobMetricsMap = new Map<string, JobMetrics>();
-
     for (const run of runs) {
-      const jobs = run.jobs || [];
       const workflowName = run.path;
       const reruns = Math.max((run.runAttempt || 1) - 1, 0);
       const runJobKeys = new Set<string>();
-
-      for (const job of jobs) {
+      for (const job of run.jobs || []) {
         const jobName = normalizeMatrixJobName(job.name);
         const key = `${workflowName || 'unknown'}::${jobName}`;
-        if (!jobMetricsMap.has(key)) {
-          jobMetricsMap.set(key, {
-            jobName,
-            workflowName,
-            totalRuns: 0,
-            value: 0,
-            method,
-            successCount: 0,
-            failureCount: 0,
-            successRate: 0,
-            failureRate: 0,
-            rerunCount: 0,
-            actionRequiredCount: 0,
-            cancelledCount: 0,
-            skippedCount: 0,
-            timedOutCount: 0,
-            unknownCount: 0,
-          });
+        let metrics = jobMetricsMap.get(key);
+        if (!metrics) {
+          metrics = this.createJobMetrics(jobName, workflowName, method);
+          jobMetricsMap.set(key, metrics);
         }
-
-        const metrics = jobMetricsMap.get(key)!;
         metrics.totalRuns += 1;
         if (!runJobKeys.has(key)) {
           metrics.rerunCount += reruns;
           runJobKeys.add(key);
         }
-
-        if (job.conclusion === 'success') {
-          metrics.successCount += 1;
-        } else if (job.conclusion === 'failure') {
-          metrics.failureCount += 1;
-        } else if (job.conclusion === 'cancelled') {
-          metrics.cancelledCount += 1;
-        } else if (job.conclusion === 'timed_out') {
-          metrics.timedOutCount += 1;
-        } else if (job.conclusion === 'action_required') {
-          metrics.actionRequiredCount += 1;
-        } else if (job.conclusion === 'skipped') {
-          metrics.skippedCount += 1;
-        } else {
-          metrics.unknownCount += 1;
-        }
+        this.countJobConclusion(metrics, job.conclusion);
       }
     }
+    return jobMetricsMap;
+  }
 
-    const result: JobMetrics[] = [];
+  private createJobMetrics(
+    jobName: string,
+    workflowName: string | undefined,
+    method: MetricMethod
+  ): JobMetrics {
+    return {
+      jobName,
+      workflowName,
+      totalRuns: 0,
+      value: 0,
+      method,
+      successCount: 0,
+      failureCount: 0,
+      successRate: 0,
+      failureRate: 0,
+      rerunCount: 0,
+      actionRequiredCount: 0,
+      cancelledCount: 0,
+      skippedCount: 0,
+      timedOutCount: 0,
+      unknownCount: 0,
+    };
+  }
 
-    for (const metrics of jobMetricsMap.values()) {
-      const durationSamples: Array<MetricSample<PipelineMetricOutlierItem>> = [];
-      for (const run of runs) {
-        if (run.path !== metrics.workflowName) {
-          continue;
-        }
-
-        const job = (run.jobs || []).find(
-          (j) => normalizeMatrixJobName(j.name) === metrics.jobName
-        );
-        if (job && job.startedAt && job.completedAt) {
-          durationSamples.push(this.toJobSample(run, job, this.calculateJobDuration(job)));
-        }
-      }
-      const cleanedDurations = this.cleanPipelineSamples(durationSamples, filters?.cleaning);
-
-      metrics.value =
-        cleanedDurations.samples.length > 0
-          ? Math.round(computeMetricSamples(cleanedDurations.samples, method) * 100) / 100
-          : 0;
-      metrics.outliers = this.shouldExposeOutliers(filters?.cleaning)
-        ? cleanedDurations.outliers
-        : undefined;
-
-      metrics.successRate = Math.round((metrics.successCount / metrics.totalRuns) * 10000) / 100;
-      metrics.failureRate = Math.round((metrics.failureCount / metrics.totalRuns) * 10000) / 100;
-
-      result.push(metrics);
+  private countJobConclusion(metrics: JobMetrics, conclusion?: string): void {
+    const field = conclusion ? JOB_CONCLUSION_FIELDS[conclusion] : undefined;
+    if (field) {
+      metrics[field] += 1;
+      return;
     }
+    metrics.unknownCount += 1;
+  }
 
-    return result.sort((a, b) => b.totalRuns - a.totalRuns);
+  private computeJobDurationMetrics(
+    runs: PipelineRun[],
+    metrics: JobMetrics,
+    filters: PipelineFilters | undefined,
+    method: MetricMethod
+  ): JobMetrics {
+    const durationSamples: Array<MetricSample<PipelineMetricOutlierItem>> = [];
+    for (const run of runs) {
+      if (run.path !== metrics.workflowName) {
+        continue;
+      }
+      const job = (run.jobs || []).find((j) => normalizeMatrixJobName(j.name) === metrics.jobName);
+      if (job && job.startedAt && job.completedAt) {
+        durationSamples.push(this.toJobSample(run, job, this.calculateJobDuration(job)));
+      }
+    }
+    const cleanedDurations = this.cleanPipelineSamples(durationSamples, filters?.cleaning);
+    metrics.value =
+      cleanedDurations.samples.length > 0
+        ? Math.round(computeMetricSamples(cleanedDurations.samples, method) * 100) / 100
+        : 0;
+    metrics.outliers = this.shouldExposeOutliers(filters?.cleaning)
+      ? cleanedDurations.outliers
+      : undefined;
+    metrics.successRate = Math.round((metrics.successCount / metrics.totalRuns) * 10000) / 100;
+    metrics.failureRate = Math.round((metrics.failureCount / metrics.totalRuns) * 10000) / 100;
+    return metrics;
   }
 
   async getJobRerunsByDay(

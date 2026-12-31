@@ -272,85 +272,123 @@ export function formatCompleteReport(data: CompleteReport, options: FormatterOpt
   }
 
   if (options.format === 'csv') {
-    const rows: string[][] = [['section', 'metric', 'value']];
-
-    if (data.changeRequests) {
-      rows.push(['Change request', 'total_prs', String(data.changeRequests.totalChangeRequests)]);
-      if (data.changeRequests.leadTime) {
-        rows.push(['Change request', 'lead_time', String(data.changeRequests.leadTime.average)]);
-      }
-    }
-
-    if (data.deployment) {
-      if (data.deployment.pipelineMetrics?.totalRuns !== undefined) {
-        rows.push(['Deployment', 'total_runs', String(data.deployment.pipelineMetrics.totalRuns)]);
-      }
-      if (data.deployment.pipelineMetrics?.successRate !== undefined) {
-        rows.push([
-          'Deployment',
-          'success_rate',
-          (data.deployment.pipelineMetrics.successRate * 100).toFixed(1),
-        ]);
-      }
-    }
-
-    if (data.code?.pairingIndex) {
-      rows.push(['Code', 'pairing_index', String(data.code.pairingIndex.pairingIndexPercentage)]);
-    }
-
-    if (data.issues) {
-      rows.push(['Issues', 'total_issues', String(data.issues.totalIssues)]);
-    }
-
-    if (data.quality) {
-      for (const [key, value] of Object.entries(data.quality)) {
-        if (key !== 'filters') {
-          rows.push(['Quality', key, String(value)]);
-        }
-      }
-    }
-
-    return stringifyCsv(rows, false);
+    return buildCompleteReportCsv(data);
   }
 
+  return formatCompleteReportText(data);
+}
+
+function buildCompleteReportCsv(data: CompleteReport): string {
+  const rows: string[][] = [['section', 'metric', 'value']];
+  rows.push(...buildChangeRequestReportRows(data.changeRequests));
+  rows.push(...buildDeploymentReportRows(data.deployment));
+  rows.push(...buildCodeReportRows(data.code));
+  rows.push(...buildIssueReportRows(data.issues));
+  rows.push(...buildQualityReportRows(data.quality));
+  return stringifyCsv(rows, false);
+}
+
+function buildChangeRequestReportRows(changeRequests?: ChangeRequestMetrics): string[][] {
+  if (!changeRequests) {
+    return [];
+  }
+  const rows: string[][] = [
+    ['Change request', 'total_prs', String(changeRequests.totalChangeRequests)],
+  ];
+  if (changeRequests.leadTime) {
+    rows.push(['Change request', 'lead_time', String(changeRequests.leadTime.average)]);
+  }
+  return rows;
+}
+
+function buildDeploymentReportRows(deployment?: DeploymentMetrics): string[][] {
+  if (!deployment) {
+    return [];
+  }
+  const rows: string[][] = [];
+  if (deployment.pipelineMetrics?.totalRuns !== undefined) {
+    rows.push(['Deployment', 'total_runs', String(deployment.pipelineMetrics.totalRuns)]);
+  }
+  if (deployment.pipelineMetrics?.successRate !== undefined) {
+    rows.push([
+      'Deployment',
+      'success_rate',
+      (deployment.pipelineMetrics.successRate * 100).toFixed(1),
+    ]);
+  }
+  return rows;
+}
+
+function buildCodeReportRows(code?: CodeMetrics): string[][] {
+  if (!code?.pairingIndex) {
+    return [];
+  }
+  return [['Code', 'pairing_index', String(code.pairingIndex.pairingIndexPercentage)]];
+}
+
+function buildIssueReportRows(issues?: IssueMetrics): string[][] {
+  if (!issues) {
+    return [];
+  }
+  return [['Issues', 'total_issues', String(issues.totalIssues)]];
+}
+
+function buildQualityReportRows(quality?: QualityMetrics): string[][] {
+  if (!quality) {
+    return [];
+  }
+  const rows: string[][] = [];
+  for (const [key, value] of Object.entries(quality)) {
+    if (key !== 'filters') {
+      rows.push(['Quality', key, String(value)]);
+    }
+  }
+  return rows;
+}
+
+function formatCompleteReportText(data: CompleteReport): string {
   let output = '\n';
   output += '╔════════════════════════════════════════════════════════╗\n';
   output += '║                    Software Metrics Machine            ║\n';
   output += '║                  Comprehensive Report                  ║\n';
   output += '╚════════════════════════════════════════════════════════╝\n';
   output += `Generated: ${data.timestamp || new Date().toISOString()}\n`;
+  output += formatCompleteReportFilters(data.filters);
+  output += formatCompleteReportSections(data);
+  output += '\n';
+  return output;
+}
 
-  if (data.filters && Object.keys(data.filters).length > 0) {
-    output += '\nApplied Filters:\n';
-    for (const [key, value] of Object.entries(data.filters)) {
-      if (value) {
-        output += `  • ${key}: ${value}\n`;
-      }
+function formatCompleteReportFilters(filters?: CompleteReport['filters']): string {
+  if (!filters || Object.keys(filters).length === 0) {
+    return '';
+  }
+  let output = '\nApplied Filters:\n';
+  for (const [key, value] of Object.entries(filters)) {
+    if (value) {
+      output += `  • ${key}: ${value}\n`;
     }
   }
+  return output;
+}
 
+function formatCompleteReportSections(data: CompleteReport): string {
+  let output = '';
   if (data.changeRequests) {
     output += '\n' + formatChangeRequestMetrics(data.changeRequests, { format: 'text' });
   }
-
   if (data.deployment) {
     output += '\n' + formatDeploymentMetrics(data.deployment, { format: 'text' });
   }
-
   if (data.code) {
     output += '\n' + formatCodeMetrics(data.code, { format: 'text' });
   }
-
   if (data.issues) {
     output += '\n' + formatIssueMetrics(data.issues, { format: 'text' });
   }
-
   if (data.quality) {
     output += '\n' + formatQualityMetrics(data.quality, { format: 'text' });
   }
-
-  output += '\n';
-
   return output;
 }
 

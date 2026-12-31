@@ -19,6 +19,37 @@ import type {
 } from '../pipeline-types';
 import { normalizeMatrixJobName } from '../matrix-job-name';
 
+interface JobSummaryMetrics {
+  workflowName?: string;
+  jobName: string;
+  totalRuns: number;
+  successCount: number;
+  failureCount: number;
+  cancelledCount: number;
+  timedOutCount: number;
+  actionRequiredCount: number;
+  skippedCount: number;
+  unknownCount: number;
+  rerunCount: number;
+}
+
+type JobConclusionField =
+  | 'successCount'
+  | 'failureCount'
+  | 'cancelledCount'
+  | 'timedOutCount'
+  | 'actionRequiredCount'
+  | 'skippedCount';
+
+const CONCLUSION_FIELDS: Record<string, JobConclusionField> = {
+  success: 'successCount',
+  failure: 'failureCount',
+  cancelled: 'cancelledCount',
+  timed_out: 'timedOutCount',
+  action_required: 'actionRequiredCount',
+  skipped: 'skippedCount',
+};
+
 export class PipelineImplementation {
   private pipelinesDataService!: PipelinesDataService;
 
@@ -431,22 +462,14 @@ export class PipelineImplementation {
     cleaning: MetricCleaningOptions,
     method: MetricMethod
   ): PipelineDashboard['jobs_summary'] {
-    const jobMetricsMap = new Map<
-      string,
-      {
-        workflowName?: string;
-        jobName: string;
-        totalRuns: number;
-        successCount: number;
-        failureCount: number;
-        cancelledCount: number;
-        timedOutCount: number;
-        actionRequiredCount: number;
-        skippedCount: number;
-        unknownCount: number;
-        rerunCount: number;
-      }
-    >();
+    const jobMetricsMap = this.collectJobMetrics(runs);
+    return Array.from(jobMetricsMap.values())
+      .map((metrics) => this.buildJobSummaryEntry(runs, metrics, cleaning, method))
+      .sort((a, b) => b.total_runs - a.total_runs);
+  }
+
+  private collectJobMetrics(runs: PipelineRun[]): Map<string, JobSummaryMetrics> {
+    const jobMetricsMap = new Map<string, JobSummaryMetrics>();
 
     for (const run of runs) {
       const workflowName = run.path;
@@ -456,110 +479,108 @@ export class PipelineImplementation {
       for (const job of run.jobs || []) {
         const jobName = normalizeMatrixJobName(job.name);
         const key = `${workflowName || 'unknown'}::${jobName}`;
-        if (!jobMetricsMap.has(key)) {
-          jobMetricsMap.set(key, {
-            workflowName,
-            jobName,
-            totalRuns: 0,
-            successCount: 0,
-            failureCount: 0,
-            cancelledCount: 0,
-            timedOutCount: 0,
-            actionRequiredCount: 0,
-            skippedCount: 0,
-            unknownCount: 0,
-            rerunCount: 0,
-          });
+        let metrics = jobMetricsMap.get(key);
+        if (!metrics) {
+          metrics = this.createJobMetrics(workflowName, jobName);
+          jobMetricsMap.set(key, metrics);
         }
 
-        const metrics = jobMetricsMap.get(key)!;
         metrics.totalRuns += 1;
         if (!runJobKeys.has(key)) {
           metrics.rerunCount += reruns;
           runJobKeys.add(key);
         }
-
-        if (job.conclusion === 'success') {
-          metrics.successCount += 1;
-        } else if (job.conclusion === 'failure') {
-          metrics.failureCount += 1;
-        } else if (job.conclusion === 'cancelled') {
-          metrics.cancelledCount += 1;
-        } else if (job.conclusion === 'timed_out') {
-          metrics.timedOutCount += 1;
-        } else if (job.conclusion === 'action_required') {
-          metrics.actionRequiredCount += 1;
-        } else if (job.conclusion === 'skipped') {
-          metrics.skippedCount += 1;
-        } else {
-          metrics.unknownCount += 1;
-        }
+        this.countJobConclusion(metrics, job.conclusion);
       }
     }
 
-    const result: PipelineDashboard['jobs_summary'] = [];
+    return jobMetricsMap;
+  }
 
-    for (const metrics of jobMetricsMap.values()) {
-      const durationSamples: Array<MetricSample<PipelineMetricOutlierItem>> = [];
-      for (const run of runs) {
-        if (run.path !== metrics.workflowName) continue;
-        const job = (run.jobs || []).find(
-          (j) => normalizeMatrixJobName(j.name) === metrics.jobName
-        );
-        if (job && job.startedAt && job.completedAt) {
-          const started = new Date(job.startedAt).getTime();
-          const completed = new Date(job.completedAt).getTime();
-          const durationMinutes = (completed - started) / (1000 * 60);
-          durationSamples.push({
-            value: durationMinutes,
-            timestamp:
-              job.completedAt ||
-              job.startedAt ||
-              this.pipelinesDataService.getRunMetricDate(run) ||
-              '',
-            item: {
-              runId: String(run.id),
-              workflowName: run.path,
-              jobName: job.name,
-            },
-          });
-        }
-      }
-      const cleaned = cleanMetricSamples(durationSamples, cleaning);
-      const avgDuration =
-        cleaned.samples.length > 0
-          ? Math.round(computeMetricSamples(cleaned.samples, method) * 100) / 100
-          : 0;
-      const successRate =
-        metrics.totalRuns > 0
-          ? Math.round((metrics.successCount / metrics.totalRuns) * 10000) / 100
-          : 0;
-      const failureRate =
-        metrics.totalRuns > 0
-          ? Math.round((metrics.failureCount / metrics.totalRuns) * 10000) / 100
-          : 0;
+  private createJobMetrics(workflowName: string | undefined, jobName: string): JobSummaryMetrics {
+    return {
+      workflowName,
+      jobName,
+      totalRuns: 0,
+      successCount: 0,
+      failureCount: 0,
+      cancelledCount: 0,
+      timedOutCount: 0,
+      actionRequiredCount: 0,
+      skippedCount: 0,
+      unknownCount: 0,
+      rerunCount: 0,
+    };
+  }
 
-      const outliers =
-        cleaning.outlierMode === 'flag' || cleaning.outlierMode === 'exclude'
-          ? (cleaned.outliers as PipelineMetricOutlier[])
-          : undefined;
+  private countJobConclusion(metrics: JobSummaryMetrics, conclusion?: string): void {
+    const field = conclusion ? CONCLUSION_FIELDS[conclusion] : undefined;
+    if (field) {
+      metrics[field] += 1;
+      return;
+    }
+    metrics.unknownCount += 1;
+  }
 
-      result.push({
-        workflow_name: metrics.workflowName,
-        job_name: metrics.jobName,
-        total_runs: metrics.totalRuns,
-        value: avgDuration,
-        method,
-        success_count: metrics.successCount,
-        failure_count: metrics.failureCount,
-        success_rate: successRate,
-        failure_rate: failureRate,
-        rerun_count: metrics.rerunCount,
-        outliers,
+  private buildJobSummaryEntry(
+    runs: PipelineRun[],
+    metrics: JobSummaryMetrics,
+    cleaning: MetricCleaningOptions,
+    method: MetricMethod
+  ): PipelineDashboard['jobs_summary'][number] {
+    const durationSamples = this.buildJobDurationSamples(runs, metrics);
+    const cleaned = cleanMetricSamples(durationSamples, cleaning);
+    const avgDuration =
+      cleaned.samples.length > 0
+        ? Math.round(computeMetricSamples(cleaned.samples, method) * 100) / 100
+        : 0;
+    const outliers =
+      cleaning.outlierMode === 'flag' || cleaning.outlierMode === 'exclude'
+        ? (cleaned.outliers as PipelineMetricOutlier[])
+        : undefined;
+
+    return {
+      workflow_name: metrics.workflowName,
+      job_name: metrics.jobName,
+      total_runs: metrics.totalRuns,
+      value: avgDuration,
+      method,
+      success_count: metrics.successCount,
+      failure_count: metrics.failureCount,
+      success_rate: this.percent(metrics.successCount, metrics.totalRuns),
+      failure_rate: this.percent(metrics.failureCount, metrics.totalRuns),
+      rerun_count: metrics.rerunCount,
+      outliers,
+    };
+  }
+
+  private buildJobDurationSamples(
+    runs: PipelineRun[],
+    metrics: JobSummaryMetrics
+  ): Array<MetricSample<PipelineMetricOutlierItem>> {
+    const durationSamples: Array<MetricSample<PipelineMetricOutlierItem>> = [];
+    for (const run of runs) {
+      if (run.path !== metrics.workflowName) continue;
+      const job = (run.jobs || []).find((j) => normalizeMatrixJobName(j.name) === metrics.jobName);
+      if (!job || !job.startedAt || !job.completedAt) continue;
+      const started = new Date(job.startedAt).getTime();
+      const completed = new Date(job.completedAt).getTime();
+      durationSamples.push({
+        value: (completed - started) / (1000 * 60),
+        timestamp:
+          job.completedAt || job.startedAt || this.pipelinesDataService.getRunMetricDate(run) || '',
+        item: {
+          runId: String(run.id),
+          workflowName: run.path,
+          jobName: job.name,
+        },
       });
     }
+    return durationSamples;
+  }
 
-    return result.sort((a, b) => b.total_runs - a.total_runs);
+  private percent(part: number, total: number): number {
+    return total > 0 ? Math.round((part / total) * 10000) / 100 : 0;
   }
 
   private computeJobsRerunsByDay(runs: PipelineRun[]): PipelineDashboard['jobs_reruns_by_day'] {

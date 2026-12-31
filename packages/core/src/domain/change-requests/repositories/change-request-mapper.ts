@@ -7,6 +7,55 @@ import type {
   PullRequestLabelJsonResponse,
 } from '../../../providers/github/github-response-types';
 
+const EMPTY_COMMENT_REACTIONS: PullRequestCommentJsonResponse['reactions'] = {
+  url: '',
+  total_count: 0,
+  '+1': 0,
+  '-1': 0,
+  laugh: 0,
+  hooray: 0,
+  confused: 0,
+  heart: 0,
+  rocket: 0,
+  eyes: 0,
+};
+
+function mapCommentReactions(
+  reactions: PullRequestCommentJsonResponse['reactions'] | undefined
+): ChangeRequestDetails['comments'][number]['reactions'] {
+  const value = reactions || EMPTY_COMMENT_REACTIONS;
+  return {
+    url: value.url || '',
+    total_count: value.total_count || 0,
+    '+1': value['+1'] || 0,
+    '-1': value['-1'] || 0,
+    laugh: value.laugh || 0,
+    hooray: value.hooray || 0,
+    confused: value.confused || 0,
+    heart: value.heart || 0,
+    rocket: value.rocket || 0,
+    eyes: value.eyes || 0,
+  };
+}
+
+function mapCommentToDetails(
+  comment: PullRequestCommentJsonResponse
+): ChangeRequestDetails['comments'][number] {
+  return {
+    url: comment.url,
+    body: comment.body,
+    ...(comment.path ? { path: comment.path } : {}),
+    change_request_review_id: comment.pull_request_review_id || 0,
+    id: comment.id,
+    createdAt: comment.created_at,
+    author: {
+      login: comment.user?.login || 'unknown',
+      id: comment.user?.id || 0,
+    },
+    reactions: mapCommentReactions(comment.reactions),
+  };
+}
+
 export function mapChangeRequestToDetails(
   pr: PullRequestJsonResponse,
   commentsForChangeRequest: PullRequestCommentJsonResponse[]
@@ -28,30 +77,7 @@ export function mapChangeRequestToDetails(
     state: pr.state as ChangeRequestDetails['state'],
     url: pr.html_url || '',
     totalComments: commentsForChangeRequest.length,
-    comments: commentsForChangeRequest.map((comment) => ({
-      url: comment.url,
-      body: comment.body,
-      ...(comment.path ? { path: comment.path } : {}),
-      change_request_review_id: comment.pull_request_review_id || 0,
-      id: comment.id,
-      createdAt: comment.created_at,
-      author: {
-        login: comment.user?.login || 'unknown',
-        id: comment.user?.id || 0,
-      },
-      reactions: {
-        url: comment.reactions?.url || '',
-        total_count: comment.reactions?.total_count || 0,
-        '+1': comment.reactions?.['+1'] || 0,
-        '-1': comment.reactions?.['-1'] || 0,
-        laugh: comment.reactions?.laugh || 0,
-        hooray: comment.reactions?.hooray || 0,
-        confused: comment.reactions?.confused || 0,
-        heart: comment.reactions?.heart || 0,
-        rocket: comment.reactions?.rocket || 0,
-        eyes: comment.reactions?.eyes || 0,
-      },
-    })),
+    comments: commentsForChangeRequest.map(mapCommentToDetails),
   };
 }
 

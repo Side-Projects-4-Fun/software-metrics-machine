@@ -267,20 +267,44 @@ export class SonarqubeLocalAnalysis {
       throw new Error(`Failed to inspect SonarQube container network for "${containerName}".`);
     }
 
+    const inspect = this.parseDockerInspectPayload(result.stdout, containerName);
+    const networkSettings = (inspect.NetworkSettings ?? {}) as Record<string, unknown>;
+    const { containerPort, hostIp, hostPort } = this.resolvePublishedPort(
+      networkSettings,
+      fallbackPort,
+      containerName
+    );
+    const containerIp = this.resolveContainerIp(networkSettings, containerName);
+
+    return {
+      internalUrl: `http://${containerIp}:${containerPort}`,
+      hostUrl: `http://${this.normalizeHostIp(hostIp)}:${hostPort}`,
+    };
+  }
+
+  private parseDockerInspectPayload(
+    stdout: string,
+    containerName: string
+  ): Record<string, unknown> {
     let inspectPayload: unknown;
     try {
-      inspectPayload = JSON.parse(result.stdout);
+      inspectPayload = JSON.parse(stdout);
     } catch {
       throw new Error(`Failed to parse docker inspect output for "${containerName}".`);
     }
 
-    const inspectList = Array.isArray(inspectPayload)
-      ? (inspectPayload as Array<Record<string, unknown>>)
-      : [];
-    const inspect = inspectList[0] ?? {};
+    if (!Array.isArray(inspectPayload)) {
+      return {};
+    }
 
-    const networkSettings = (inspect.NetworkSettings ?? {}) as Record<string, unknown>;
+    return (inspectPayload as Array<Record<string, unknown>>)[0] ?? {};
+  }
 
+  private resolvePublishedPort(
+    networkSettings: Record<string, unknown>,
+    fallbackPort: string,
+    containerName: string
+  ): { containerPort: string; hostIp: string; hostPort: string } {
     const ports = (networkSettings.Ports ?? {}) as Record<
       string,
       Array<Record<string, unknown>> | null
@@ -294,7 +318,6 @@ export class SonarqubeLocalAnalysis {
     const publishedPort =
       Array.isArray(portEntry) && portEntry.length > 0 ? portEntry[0] : undefined;
     const containerPort = selectedPortKey.split('/')[0]?.trim() || fallbackPort;
-
     const hostIp = String(publishedPort?.HostIp ?? '').trim();
     const hostPort = String(publishedPort?.HostPort ?? fallbackPort).trim();
 
@@ -302,6 +325,13 @@ export class SonarqubeLocalAnalysis {
       throw new Error(`Could not resolve SonarQube host port for "${containerName}".`);
     }
 
+    return { containerPort, hostIp, hostPort };
+  }
+
+  private resolveContainerIp(
+    networkSettings: Record<string, unknown>,
+    containerName: string
+  ): string {
     const networks = (networkSettings.Networks ?? {}) as Record<string, unknown>;
     const networkEntries = Object.values(networks) as Array<Record<string, unknown>>;
     const containerIp = String((networkEntries[0] ?? {}).IPAddress ?? '').trim();
@@ -310,13 +340,14 @@ export class SonarqubeLocalAnalysis {
       throw new Error(`Could not resolve SonarQube container IP for "${containerName}".`);
     }
 
-    const normalizedHostIp =
-      hostIp === '0.0.0.0' || hostIp === '::' || hostIp.length === 0 ? 'localhost' : hostIp;
+    return containerIp;
+  }
 
-    return {
-      internalUrl: `http://${containerIp}:${containerPort}`,
-      hostUrl: `http://${normalizedHostIp}:${hostPort}`,
-    };
+  private normalizeHostIp(hostIp: string): string {
+    if (hostIp === '0.0.0.0' || hostIp === '::' || hostIp.length === 0) {
+      return 'localhost';
+    }
+    return hostIp;
   }
 
   private async waitForReady(containerName: string): Promise<void> {

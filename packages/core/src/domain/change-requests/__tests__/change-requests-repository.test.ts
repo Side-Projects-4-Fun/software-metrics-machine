@@ -502,4 +502,55 @@ describe('ChangeRequestsRepository filters', () => {
       eyes: 0,
     });
   });
+
+  it('maps comment author, review id and reaction counts from the provider payload', async () => {
+    const changeRequest = new PullRequestJsonResponseBuilder().withId('1').withNumber('1').build();
+
+    const comment = new PullRequestCommentJsonResponseBuilder()
+      .withId(7)
+      .withBody('Nice work')
+      .withAuthor('reviewer', 9)
+      .withReviewId(3)
+      .withPullRequestUrl(`https://api.github.com/repos/acme/app/pulls/${changeRequest.number}`)
+      .withReactions({
+        url: 'https://api.github.com/reactions',
+        total_count: 12,
+        '+1': 5,
+        '-1': 1,
+        laugh: 2,
+        hooray: 1,
+        confused: 0,
+        heart: 2,
+        rocket: 1,
+        eyes: 0,
+      })
+      .build();
+
+    const repository = new ChangeRequestsRepository(
+      new RepositoryBuilder<PullRequestJsonResponse>().withLoadAll([changeRequest]).build(),
+      new RepositoryBuilder<PullRequestCommentJsonResponse>().withLoadAll([comment]).build(),
+      timeZoneProvider
+    );
+
+    const changeRequests = await repository.loadChangeRequestsWithFilters();
+
+    expect(changeRequests[0].comments[0]).toMatchObject({
+      id: 7,
+      body: 'Nice work',
+      change_request_review_id: 3,
+      author: { login: 'reviewer', id: 9 },
+      reactions: {
+        url: 'https://api.github.com/reactions',
+        total_count: 12,
+        '+1': 5,
+        '-1': 1,
+        laugh: 2,
+        hooray: 1,
+        confused: 0,
+        heart: 2,
+        rocket: 1,
+        eyes: 0,
+      },
+    });
+  });
 });

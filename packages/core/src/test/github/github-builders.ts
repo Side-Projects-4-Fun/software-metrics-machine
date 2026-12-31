@@ -210,6 +210,11 @@ export class PullRequestCommentJsonResponseBuilder {
     return this;
   }
 
+  withReactions(reactions: PullRequestCommentJsonResponse['reactions']): this {
+    this.data.reactions = { ...reactions };
+    return this;
+  }
+
   build(): PullRequestCommentJsonResponse {
     return { ...this.data };
   }

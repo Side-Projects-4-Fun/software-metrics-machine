@@ -13,6 +13,14 @@ import {
   normalizeChangeRequestFilterList,
 } from './change-request-mapper';
 
+type ChangeRequestFilterContext = {
+  start: Date | null;
+  end: Date | null;
+  authorSet: Set<string> | null;
+  excludeAuthorSet: Set<string> | null;
+  state?: ChangeRequestFilters['state'];
+};
+
 export interface ReadChangeRequestsRepository {
   loadChangeRequestsWithFilters(filters?: ChangeRequestFilters): Promise<ChangeRequestDetails[]>;
 }
@@ -50,40 +58,17 @@ export class ChangeRequestsRepository
       const excludeAuthorSet = excludeAuthors.length
         ? new Set(excludeAuthors.map((a) => a.toLowerCase()))
         : null;
+      const filterContext: ChangeRequestFilterContext = {
+        start,
+        end,
+        authorSet,
+        excludeAuthorSet,
+        state: filters.state,
+      };
 
-      rawChangeRequests = rawChangeRequests.filter((changeRequest) => {
-        if (start || end) {
-          const created = new Date(changeRequest.created_at);
-          if (start && created < start) return false;
-          if (end && created > end) return false;
-        }
-
-        if (authorSet && !authorSet.has((changeRequest.user?.login || 'unknown').toLowerCase())) {
-          return false;
-        }
-
-        if (
-          excludeAuthorSet &&
-          excludeAuthorSet.has((changeRequest.user?.login || 'unknown').toLowerCase())
-        ) {
-          return false;
-        }
-
-        if (filters.state) {
-          if (filters.state === 'merged' && !changeRequest.merged_at) return false;
-          if (filters.state === 'closed' && (!changeRequest.closed_at || changeRequest.merged_at))
-            return false;
-          if (filters.state === 'open' && (changeRequest.closed_at || changeRequest.merged_at))
-            return false;
-          if (
-            filters.state === 'draft' &&
-            !(changeRequest as PullRequestJsonResponse & { draft?: boolean }).draft
-          )
-            return false;
-        }
-
-        return true;
-      });
+      rawChangeRequests = rawChangeRequests.filter((changeRequest) =>
+        this.matchesChangeRequestFilters(changeRequest, filterContext)
+      );
 
       rawChangeRequests = applyPayloadChangeRequestFilters(
         rawChangeRequests,
@@ -110,6 +95,76 @@ export class ChangeRequestsRepository
     });
 
     return this.applyRawFilters(mappedChangeRequests, this.parseRawFilters(filters?.rawFilters));
+  }
+
+  private matchesChangeRequestFilters(
+    changeRequest: PullRequestJsonResponse,
+    context: ChangeRequestFilterContext
+  ): boolean {
+    if (!this.matchesChangeRequestDateRange(changeRequest, context.start, context.end)) {
+      return false;
+    }
+    if (
+      !this.matchesChangeRequestAuthor(changeRequest, context.authorSet, context.excludeAuthorSet)
+    ) {
+      return false;
+    }
+    return this.matchesChangeRequestState(changeRequest, context.state);
+  }
+
+  private matchesChangeRequestDateRange(
+    changeRequest: PullRequestJsonResponse,
+    start: Date | null,
+    end: Date | null
+  ): boolean {
+    if (!start && !end) {
+      return true;
+    }
+    const created = new Date(changeRequest.created_at);
+    if (start && created < start) {
+      return false;
+    }
+    if (end && created > end) {
+      return false;
+    }
+    return true;
+  }
+
+  private matchesChangeRequestAuthor(
+    changeRequest: PullRequestJsonResponse,
+    authorSet: Set<string> | null,
+    excludeAuthorSet: Set<string> | null
+  ): boolean {
+    const login = (changeRequest.user?.login || 'unknown').toLowerCase();
+    if (authorSet && !authorSet.has(login)) {
+      return false;
+    }
+    if (excludeAuthorSet && excludeAuthorSet.has(login)) {
+      return false;
+    }
+    return true;
+  }
+
+  private matchesChangeRequestState(
+    changeRequest: PullRequestJsonResponse,
+    state?: ChangeRequestFilters['state']
+  ): boolean {
+    if (!state) {
+      return true;
+    }
+    if (state === 'merged') {
+      return Boolean(changeRequest.merged_at);
+    }
+    if (state === 'closed') {
+      return Boolean(changeRequest.closed_at) && !changeRequest.merged_at;
+    }
+    if (state === 'open') {
+      return !changeRequest.closed_at && !changeRequest.merged_at;
+    }
+    if (state === 'draft') {
+      return Boolean((changeRequest as PullRequestJsonResponse & { draft?: boolean }).draft);
+    }
+    return true;
   }
 
   private applyRawFilters(

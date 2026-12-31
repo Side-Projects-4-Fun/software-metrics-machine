@@ -45,6 +45,22 @@ describe('Jira CSV parser', () => {
       expect(parseJiraCsvDate('')).toBeUndefined();
       expect(parseJiraCsvDate('not a date')).toBeUndefined();
     });
+
+    it('parses seconds and applies the two-digit year cutoff', () => {
+      expect(parseJiraCsvDate('09/Oct/26 12:15:30 PM')).toBe('2026-10-09T12:15:30.000Z');
+      expect(parseJiraCsvDate('01/Jan/69 12:00 AM')).toBe('2069-01-01T00:00:00.000Z');
+      expect(parseJiraCsvDate('01/Jan/70 12:00 AM')).toBe('1970-01-01T00:00:00.000Z');
+    });
+
+    it('returns undefined for invalid calendar dates and out-of-range times', () => {
+      expect(parseJiraCsvDate('31/Feb/26 10:00 AM')).toBeUndefined();
+      expect(parseJiraCsvDate('01/Foo/26 10:00 AM')).toBeUndefined();
+      expect(parseJiraCsvDate('01/Jan/26 13:00 PM')).toBeUndefined();
+    });
+
+    it('falls back to standard date parsing for ISO timestamps', () => {
+      expect(parseJiraCsvDate('2026-10-09T12:15:00.000Z')).toBe('2026-10-09T12:15:00.000Z');
+    });
   });
 
   describe('parseJiraCsv', () => {

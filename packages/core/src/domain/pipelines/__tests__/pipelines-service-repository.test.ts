@@ -1139,6 +1139,88 @@ describe('PipelinesService', () => {
 
       expect(jobMetrics.map((m) => m.jobName)).toEqual(['job-b', 'job-a']);
     });
+
+    it('should expose duration outliers when outlierMode is flag', async () => {
+      const runs = [
+        jobRun('run-1', 'test', 'success', {
+          startedAt: '2025-01-01T08:00:00Z',
+          completedAt: '2025-01-01T08:10:00Z',
+        }),
+        jobRun('run-2', 'test', 'success', {
+          startedAt: '2025-01-02T08:00:00Z',
+          completedAt: '2025-01-02T08:11:00Z',
+        }),
+        jobRun('run-3', 'test', 'success', {
+          startedAt: '2025-01-03T08:00:00Z',
+          completedAt: '2025-01-03T08:12:00Z',
+        }),
+        jobRun('run-4', 'test', 'success', {
+          startedAt: '2025-01-04T08:00:00Z',
+          completedAt: '2025-01-04T08:13:00Z',
+        }),
+        jobRun('run-5', 'test', 'success', {
+          startedAt: '2025-01-05T08:00:00Z',
+          completedAt: '2025-01-05T09:40:00Z',
+        }),
+      ];
+
+      mockPipelineRepo = new PipelinesRepositoryBuilder().withPipelineRuns(runs).build();
+      pipelinesService = new DefaultPipelinesService(
+        mockPipelineRepo,
+        undefined,
+        logger,
+        new TimeZoneProvider('UTC')
+      );
+
+      const jobMetrics = await pipelinesService.getJobMetrics({
+        cleaning: { outlierMode: 'flag' },
+      });
+
+      expect(jobMetrics[0].value).toBe(29.2);
+      expect(jobMetrics[0].outliers).toHaveLength(1);
+      expect(jobMetrics[0].outliers?.[0].value).toBe(100);
+      expect(jobMetrics[0].outliers?.[0].item).toMatchObject({ jobName: 'test' });
+    });
+
+    it('should exclude duration outliers from the value when outlierMode is exclude', async () => {
+      const runs = [
+        jobRun('run-1', 'test', 'success', {
+          startedAt: '2025-01-01T08:00:00Z',
+          completedAt: '2025-01-01T08:10:00Z',
+        }),
+        jobRun('run-2', 'test', 'success', {
+          startedAt: '2025-01-02T08:00:00Z',
+          completedAt: '2025-01-02T08:11:00Z',
+        }),
+        jobRun('run-3', 'test', 'success', {
+          startedAt: '2025-01-03T08:00:00Z',
+          completedAt: '2025-01-03T08:12:00Z',
+        }),
+        jobRun('run-4', 'test', 'success', {
+          startedAt: '2025-01-04T08:00:00Z',
+          completedAt: '2025-01-04T08:13:00Z',
+        }),
+        jobRun('run-5', 'test', 'success', {
+          startedAt: '2025-01-05T08:00:00Z',
+          completedAt: '2025-01-05T09:40:00Z',
+        }),
+      ];
+
+      mockPipelineRepo = new PipelinesRepositoryBuilder().withPipelineRuns(runs).build();
+      pipelinesService = new DefaultPipelinesService(
+        mockPipelineRepo,
+        undefined,
+        logger,
+        new TimeZoneProvider('UTC')
+      );
+
+      const jobMetrics = await pipelinesService.getJobMetrics({
+        cleaning: { outlierMode: 'exclude' },
+      });
+
+      expect(jobMetrics[0].value).toBe(11.5);
+      expect(jobMetrics[0].outliers).toHaveLength(1);
+    });
   });
 
   describe('getJobRerunsByDay', () => {
