@@ -21,9 +21,58 @@ import type {
 } from '@smmachine/core';
 import { TimeZoneProvider } from '@smmachine/core/infrastructure/timezone-provider';
 import type { CodeChurn } from '@smmachine/core/providers/codemaat/types';
+import type { PairingIndexResult } from '@smmachine/core/domain-types';
 import type { Screen } from '../screen';
 import fs from 'fs';
 import path from 'path';
+
+function formatCodeSummaryCsv(summary: PairingIndexResult): string {
+  const rows: string[][] = [['section', 'metric', 'value']];
+  rows.push(['pairing', 'pairing_index_percentage', String(summary.pairingIndexPercentage ?? 0)]);
+  rows.push(['pairing', 'total_analyzed_commits', String(summary.totalAnalyzedCommits ?? 0)]);
+  rows.push(['pairing', 'paired_commits', String(summary.pairedCommits ?? 0)]);
+
+  for (const pair of summary.topPairings || []) {
+    rows.push(['top_pair', `${pair.author} + ${pair.coAuthor}`, String(pair.pairedCommits)]);
+  }
+
+  for (const commit of summary.latestPairedCommits || []) {
+    rows.push([
+      'latest_paired_commit',
+      `${commit.hash.slice(0, 8)}:${commit.subject || ''}`,
+      `${commit.author}|${(commit.coAuthors || []).join('|')}`,
+    ]);
+  }
+
+  return stringifyCsv(rows, false);
+}
+
+function printCodeSummary(screen: Screen, summary: PairingIndexResult): void {
+  screen.printLine('\n=== Code Summary ===\n');
+  screen.printLine(`Pairing Index: ${summary.pairingIndexPercentage ?? 0}%`);
+  screen.printLine(`Total Commits: ${summary.totalAnalyzedCommits ?? 0}`);
+  screen.printLine(`Paired Commits: ${summary.pairedCommits ?? 0}`);
+
+  if (summary.topPairings && summary.topPairings.length > 0) {
+    screen.printLine('\nWho paired the most with whom:');
+    for (const pair of summary.topPairings) {
+      screen.printLine(`- ${pair.author} + ${pair.coAuthor}: ${pair.pairedCommits}`);
+    }
+  }
+
+  if (summary.latestPairedCommits && summary.latestPairedCommits.length > 0) {
+    screen.printLine('\nLatest 20 paired commits:');
+    for (const commit of summary.latestPairedCommits) {
+      const date = new Date(commit.timestamp).toISOString();
+      screen.printLine(`- ${commit.hash.slice(0, 8)} ${date}`);
+      screen.printLine(`  Author: ${commit.author}`);
+      screen.printLine(`  Co-authors: ${commit.coAuthors.join(', ')}`);
+      screen.printLine(`  Subject: ${commit.subject || '(no subject)'}`);
+    }
+  }
+
+  screen.printLine('\n✅ Summary generated');
+}
 
 function resolveDevCodemaatScriptPath(): string | undefined {
   const candidates = [
@@ -153,63 +202,11 @@ export function createCodeCommands(program: SmmCommand): void {
         }
 
         if (options.output === 'csv') {
-          const rows: string[][] = [['section', 'metric', 'value']];
-          rows.push([
-            'pairing',
-            'pairing_index_percentage',
-            String(summary.pairingIndexPercentage ?? 0),
-          ]);
-          rows.push([
-            'pairing',
-            'total_analyzed_commits',
-            String(summary.totalAnalyzedCommits ?? 0),
-          ]);
-          rows.push(['pairing', 'paired_commits', String(summary.pairedCommits ?? 0)]);
-
-          for (const pair of summary.topPairings || []) {
-            rows.push([
-              'top_pair',
-              `${pair.author} + ${pair.coAuthor}`,
-              String(pair.pairedCommits),
-            ]);
-          }
-
-          for (const commit of summary.latestPairedCommits || []) {
-            rows.push([
-              'latest_paired_commit',
-              `${commit.hash.slice(0, 8)}:${commit.subject || ''}`,
-              `${commit.author}|${(commit.coAuthors || []).join('|')}`,
-            ]);
-          }
-
-          screen.printLine(stringifyCsv(rows, false));
+          screen.printLine(formatCodeSummaryCsv(summary));
           return;
         }
 
-        screen.printLine('\n=== Code Summary ===\n');
-        screen.printLine(`Pairing Index: ${summary.pairingIndexPercentage ?? 0}%`);
-        screen.printLine(`Total Commits: ${summary.totalAnalyzedCommits ?? 0}`);
-        screen.printLine(`Paired Commits: ${summary.pairedCommits ?? 0}`);
-
-        if (summary.topPairings && summary.topPairings.length > 0) {
-          screen.printLine('\nWho paired the most with whom:');
-          for (const pair of summary.topPairings) {
-            screen.printLine(`- ${pair.author} + ${pair.coAuthor}: ${pair.pairedCommits}`);
-          }
-        }
-
-        if (summary.latestPairedCommits && summary.latestPairedCommits.length > 0) {
-          screen.printLine('\nLatest 20 paired commits:');
-          for (const commit of summary.latestPairedCommits) {
-            const date = new Date(commit.timestamp).toISOString();
-            screen.printLine(`- ${commit.hash.slice(0, 8)} ${date}`);
-            screen.printLine(`  Author: ${commit.author}`);
-            screen.printLine(`  Co-authors: ${commit.coAuthors.join(', ')}`);
-            screen.printLine(`  Subject: ${commit.subject || '(no subject)'}`);
-          }
-        }
-
-        screen.printLine('\n✅ Summary generated');
+        printCodeSummary(screen, summary);
       } catch (error) {
         logger.error('Failed to generate code summary', error);
         process.exit(1);

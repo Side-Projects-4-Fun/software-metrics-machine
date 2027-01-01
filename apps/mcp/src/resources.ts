@@ -1,7 +1,7 @@
 import { FileConfigurationRepository } from '@smmachine/core';
 import { Logger } from '@smmachine/utils';
 import { resourceLogger } from './mcp-logger';
-import { createMcpMetricsReader } from './metrics-reader';
+import { createMcpMetricsReader, type McpMetricsReader } from './metrics-reader';
 import type { JsonValue, McpResourceDefinition, McpResourceTemplateDefinition } from './mcp-types';
 import { redactSecrets } from './redaction';
 import { listEngineeringHealthMetricCatalog } from './validation';
@@ -287,6 +287,57 @@ export function listResources(): McpResourceDefinition[] {
   ];
 }
 
+const PROJECT_RESOURCE_PATTERN =
+  /^smm:\/\/project\/([^/]+)\/(configuration|report|engineering-health|dora|architecture\/snapshots|architecture\/summary|evaluation\/(change-requests|pipelines|code|quality|architecture)|big-o|health-check|pipeline-dashboard|saved-filters|sonarqube\/(measurements|measurements\/history|component-tree|component-tree\/history))$/;
+
+type ProjectResourceHandler = (
+  uri: string,
+  reader: McpMetricsReader,
+  projectName: string
+) => Promise<ResourceReadResult>;
+
+const PROJECT_RESOURCE_HANDLERS: Record<string, ProjectResourceHandler> = {
+  report: async (uri, reader) => jsonResource(uri, await reader.getFullReport()),
+  'engineering-health': async (uri, reader, projectName) =>
+    jsonResource(uri, await reader.getEngineeringHealthEvaluation({ project: projectName })),
+  dora: async (uri, reader, projectName) =>
+    jsonResource(uri, await reader.getDoraMetrics({ project: projectName })),
+  'evaluation/change-requests': async (uri, reader) =>
+    jsonResource(uri, await reader.evaluateChangeRequests()),
+  'evaluation/pipelines': async (uri, reader) =>
+    jsonResource(uri, await reader.evaluatePipelines()),
+  'evaluation/code': async (uri, reader) => jsonResource(uri, await reader.evaluateCode()),
+  'evaluation/quality': async (uri, reader) => jsonResource(uri, await reader.evaluateQuality()),
+  'evaluation/architecture': async (uri, reader, projectName) =>
+    jsonResource(uri, await reader.evaluateArchitecture({ project: projectName })),
+  'big-o': async (uri, reader) => jsonResource(uri, await reader.listBigOFiles()),
+  'health-check': async (uri, reader) => jsonResource(uri, await reader.healthCheck()),
+  'architecture/summary': async (uri, reader) =>
+    jsonResource(uri, await reader.getArchitectureSummary()),
+  'architecture/snapshots': async (uri, reader) =>
+    jsonResource(uri, await reader.listArchitectureSnapshots()),
+  'pipeline-dashboard': async (uri, reader, projectName) =>
+    jsonResource(uri, await reader.getPipelineDashboard({ project: projectName })),
+  'saved-filters': async (uri, reader) => jsonResource(uri, await reader.listSavedFilters()),
+  'sonarqube/measurements': async (uri, reader) =>
+    jsonResource(uri, await reader.getSonarqubeMeasurements()),
+  'sonarqube/measurements/history': async (uri, reader) =>
+    jsonResource(uri, await reader.getSonarqubeMeasurementsHistory()),
+  'sonarqube/component-tree': async (uri, reader, projectName) =>
+    jsonResource(uri, await reader.getSonarqubeComponentTree({ project: projectName })),
+  'sonarqube/component-tree/history': async (uri, reader, projectName) =>
+    jsonResource(uri, await reader.getSonarqubeComponentTreeHistory({ project: projectName })),
+};
+
+function finishResourceRead(
+  uri: string,
+  startedAt: number,
+  result: ResourceReadResult
+): ResourceReadResult {
+  resourceLogger.debug(`Read resource ${uri} in ${Date.now() - startedAt}ms`);
+  return result;
+}
+
 export async function readResource(uri: string): Promise<ResourceReadResult> {
   const resourceStartedAt = Date.now();
   resourceLogger.debug(`Reading resource ${uri}`);
@@ -294,29 +345,31 @@ export async function readResource(uri: string): Promise<ResourceReadResult> {
 
   if (uri === 'smm://projects') {
     resourceLogger.debug('Listing projects for resource smm://projects');
-    const result = jsonResource(uri, {
-      projects: repository.getAllProjects().map((project) => ({
-        github_repository: project.github_repository,
-        git_provider: project.git_provider,
-      })),
-    });
-    resourceLogger.debug(`Read resource ${uri} in ${Date.now() - resourceStartedAt}ms`);
-    return result;
+    return finishResourceRead(
+      uri,
+      resourceStartedAt,
+      jsonResource(uri, {
+        projects: repository.getAllProjects().map((project) => ({
+          github_repository: project.github_repository,
+          git_provider: project.git_provider,
+        })),
+      })
+    );
   }
 
   if (uri === 'smm://engineering-health/metrics') {
     resourceLogger.debug('Returning engineering health metric catalog');
-    const result = jsonResource(uri, {
-      categories: ['delivery', 'quality', 'collaboration', 'architecture'],
-      metrics: listEngineeringHealthMetricCatalog(),
-    });
-    resourceLogger.debug(`Read resource ${uri} in ${Date.now() - resourceStartedAt}ms`);
-    return result;
+    return finishResourceRead(
+      uri,
+      resourceStartedAt,
+      jsonResource(uri, {
+        categories: ['delivery', 'quality', 'collaboration', 'architecture'],
+        metrics: listEngineeringHealthMetricCatalog(),
+      })
+    );
   }
 
-  const match = uri.match(
-    /^smm:\/\/project\/([^/]+)\/(configuration|report|engineering-health|dora|architecture\/snapshots|architecture\/summary|evaluation\/(change-requests|pipelines|code|quality|architecture)|big-o|health-check|pipeline-dashboard|saved-filters|sonarqube\/(measurements|measurements\/history|component-tree|component-tree\/history))$/
-  );
+  const match = uri.match(PROJECT_RESOURCE_PATTERN);
   if (!match) {
     resourceLogger.warn(`Unknown MCP resource requested: ${uri}`);
     throw new Error(`Unknown MCP resource: ${uri}`);
@@ -334,125 +387,19 @@ export async function readResource(uri: string): Promise<ResourceReadResult> {
 
   if (resourceType === 'configuration') {
     resourceLogger.debug(`Returning redacted configuration for ${projectName}`);
-    const result = jsonResource(uri, redactSecrets(project as JsonValue));
-    resourceLogger.debug(`Read resource ${uri} in ${Date.now() - resourceStartedAt}ms`);
-    return result;
+    return finishResourceRead(
+      uri,
+      resourceStartedAt,
+      jsonResource(uri, redactSecrets(project as JsonValue))
+    );
+  }
+
+  const handler = PROJECT_RESOURCE_HANDLERS[resourceType];
+  if (!handler) {
+    resourceLogger.warn(`Unknown MCP resource requested: ${uri}`);
+    throw new Error(`Unknown MCP resource: ${uri}`);
   }
 
   const reader = createMcpMetricsReader({ project: projectName });
-
-  if (resourceType === 'report') {
-    const result = jsonResource(uri, await reader.getFullReport());
-    resourceLogger.debug(`Read resource ${uri} in ${Date.now() - resourceStartedAt}ms`);
-    return result;
-  }
-
-  if (resourceType === 'engineering-health') {
-    const result = jsonResource(
-      uri,
-      await reader.getEngineeringHealthEvaluation({ project: projectName })
-    );
-    resourceLogger.debug(`Read resource ${uri} in ${Date.now() - resourceStartedAt}ms`);
-    return result;
-  }
-
-  if (resourceType === 'dora') {
-    const result = jsonResource(uri, await reader.getDoraMetrics({ project: projectName }));
-    resourceLogger.debug(`Read resource ${uri} in ${Date.now() - resourceStartedAt}ms`);
-    return result;
-  }
-
-  if (resourceType === 'evaluation/change-requests') {
-    const result = jsonResource(uri, await reader.evaluateChangeRequests());
-    resourceLogger.debug(`Read resource ${uri} in ${Date.now() - resourceStartedAt}ms`);
-    return result;
-  }
-
-  if (resourceType === 'evaluation/pipelines') {
-    const result = jsonResource(uri, await reader.evaluatePipelines());
-    resourceLogger.debug(`Read resource ${uri} in ${Date.now() - resourceStartedAt}ms`);
-    return result;
-  }
-
-  if (resourceType === 'evaluation/code') {
-    const result = jsonResource(uri, await reader.evaluateCode());
-    resourceLogger.debug(`Read resource ${uri} in ${Date.now() - resourceStartedAt}ms`);
-    return result;
-  }
-
-  if (resourceType === 'evaluation/quality') {
-    const result = jsonResource(uri, await reader.evaluateQuality());
-    resourceLogger.debug(`Read resource ${uri} in ${Date.now() - resourceStartedAt}ms`);
-    return result;
-  }
-
-  if (resourceType === 'evaluation/architecture') {
-    const result = jsonResource(uri, await reader.evaluateArchitecture({ project: projectName }));
-    resourceLogger.debug(`Read resource ${uri} in ${Date.now() - resourceStartedAt}ms`);
-    return result;
-  }
-
-  if (resourceType === 'big-o') {
-    const result = jsonResource(uri, await reader.listBigOFiles());
-    resourceLogger.debug(`Read resource ${uri} in ${Date.now() - resourceStartedAt}ms`);
-    return result;
-  }
-
-  if (resourceType === 'health-check') {
-    const result = jsonResource(uri, await reader.healthCheck());
-    resourceLogger.debug(`Read resource ${uri} in ${Date.now() - resourceStartedAt}ms`);
-    return result;
-  }
-
-  if (resourceType === 'architecture/summary') {
-    const result = jsonResource(uri, await reader.getArchitectureSummary());
-    resourceLogger.debug(`Read resource ${uri} in ${Date.now() - resourceStartedAt}ms`);
-    return result;
-  }
-
-  if (resourceType === 'pipeline-dashboard') {
-    const result = jsonResource(uri, await reader.getPipelineDashboard({ project: projectName }));
-    resourceLogger.debug(`Read resource ${uri} in ${Date.now() - resourceStartedAt}ms`);
-    return result;
-  }
-
-  if (resourceType === 'saved-filters') {
-    const result = jsonResource(uri, await reader.listSavedFilters());
-    resourceLogger.debug(`Read resource ${uri} in ${Date.now() - resourceStartedAt}ms`);
-    return result;
-  }
-
-  if (resourceType === 'sonarqube/measurements') {
-    const result = jsonResource(uri, await reader.getSonarqubeMeasurements());
-    resourceLogger.debug(`Read resource ${uri} in ${Date.now() - resourceStartedAt}ms`);
-    return result;
-  }
-
-  if (resourceType === 'sonarqube/measurements/history') {
-    const result = jsonResource(uri, await reader.getSonarqubeMeasurementsHistory());
-    resourceLogger.debug(`Read resource ${uri} in ${Date.now() - resourceStartedAt}ms`);
-    return result;
-  }
-
-  if (resourceType === 'sonarqube/component-tree') {
-    const result = jsonResource(
-      uri,
-      await reader.getSonarqubeComponentTree({ project: projectName })
-    );
-    resourceLogger.debug(`Read resource ${uri} in ${Date.now() - resourceStartedAt}ms`);
-    return result;
-  }
-
-  if (resourceType === 'sonarqube/component-tree/history') {
-    const result = jsonResource(
-      uri,
-      await reader.getSonarqubeComponentTreeHistory({ project: projectName })
-    );
-    resourceLogger.debug(`Read resource ${uri} in ${Date.now() - resourceStartedAt}ms`);
-    return result;
-  }
-
-  const snapshotsResult = jsonResource(uri, await reader.listArchitectureSnapshots());
-  resourceLogger.debug(`Read resource ${uri} in ${Date.now() - resourceStartedAt}ms`);
-  return snapshotsResult;
+  return finishResourceRead(uri, resourceStartedAt, await handler(uri, reader, projectName));
 }

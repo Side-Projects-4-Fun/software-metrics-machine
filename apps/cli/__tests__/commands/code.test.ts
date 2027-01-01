@@ -451,6 +451,67 @@ describe('cli: Code Commands', () => {
         endDate: '2025-01-31',
       });
     });
+
+    it('prints the summary as CSV rows', async () => {
+      pairingIndexSpy.mockResolvedValueOnce({
+        pairingIndexPercentage: 42.5,
+        totalAnalyzedCommits: 10,
+        pairedCommits: 4,
+        topPairings: [{ author: 'Alice', coAuthor: 'Bob', pairedCommits: 3 }],
+        latestPairedCommits: [
+          {
+            hash: 'abcdef123456',
+            author: 'Alice',
+            coAuthors: ['Bob', 'Cara'],
+            timestamp: '2025-01-02T00:00:00.000Z',
+            subject: 'Pair work',
+          },
+        ],
+      });
+
+      await program.parseAsync(['code', 'summary', '--output', 'csv'], { from: 'user' });
+
+      const output = getOutput();
+      expect(output).toContain('pairing,pairing_index_percentage,42.5');
+      expect(output).toContain('pairing,total_analyzed_commits,10');
+      expect(output).toContain('pairing,paired_commits,4');
+      expect(output).toContain('top_pair,Alice + Bob,3');
+      expect(output).toContain('latest_paired_commit,abcdef12:Pair work,Alice|Bob|Cara');
+    });
+
+    it('prints the summary as text including pairings and paired commits', async () => {
+      pairingIndexSpy.mockResolvedValueOnce({
+        pairingIndexPercentage: 42.5,
+        totalAnalyzedCommits: 10,
+        pairedCommits: 4,
+        topPairings: [{ author: 'Alice', coAuthor: 'Bob', pairedCommits: 3 }],
+        latestPairedCommits: [
+          {
+            hash: 'abcdef123456',
+            author: 'Alice',
+            coAuthors: ['Bob', 'Cara'],
+            timestamp: '2025-01-02T00:00:00.000Z',
+            subject: 'Pair work',
+          },
+        ],
+      });
+
+      await program.parseAsync(['code', 'summary'], { from: 'user' });
+
+      const output = getOutput();
+      expect(output).toContain('Code Summary');
+      expect(output).toContain('Pairing Index: 42.5%');
+      expect(output).toContain('Total Commits: 10');
+      expect(output).toContain('Paired Commits: 4');
+      expect(output).toContain('Who paired the most with whom:');
+      expect(output).toContain('- Alice + Bob: 3');
+      expect(output).toContain('Latest 20 paired commits:');
+      expect(output).toContain('- abcdef12 2025-01-02T00:00:00.000Z');
+      expect(output).toContain('Author: Alice');
+      expect(output).toContain('Co-authors: Bob, Cara');
+      expect(output).toContain('Subject: Pair work');
+      expect(output).toContain('Summary generated');
+    });
   });
 
   describe('code fetch-commits', () => {

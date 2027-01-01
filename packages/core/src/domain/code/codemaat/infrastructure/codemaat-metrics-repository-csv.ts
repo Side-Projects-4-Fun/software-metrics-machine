@@ -27,6 +27,13 @@ import type {
   CodeMetricsRepository,
 } from '../../../../domain/code/codemaat/repositories/codemaat-metrics-repository';
 
+interface FileCouplingColumns {
+  file1Index: number;
+  file2Index: number;
+  couplingIndex: number;
+  averageRevsIndex: number;
+}
+
 interface CodeChurnColumns {
   dateIndex: number;
   addedIndex: number;
@@ -263,72 +270,94 @@ export class CodeMaatMetricsCsvRepository implements CodeMetricsRepository {
         return [];
       }
 
-      const header = rows[0];
-
-      const file1Idx = header.findIndex(
-        (h) =>
-          h.toLowerCase() === 'entity' ||
-          h.toLowerCase() === 'file1' ||
-          h.toLowerCase() === 'entity1'
-      );
-      const file2Idx = header.findIndex(
-        (h) =>
-          h.toLowerCase() === 'coupled' ||
-          h.toLowerCase() === 'file2' ||
-          h.toLowerCase() === 'entity2'
-      );
-      const couplingIdx = header.findIndex(
-        (h) =>
-          h.toLowerCase() === 'degree' ||
-          h.toLowerCase() === 'coupling_strength' ||
-          h.toLowerCase() === 'strength'
-      );
-
-      const averageRevsIdx = header.findIndex((h) => h.toLowerCase().includes('average-revs'));
-
-      if (file1Idx < 0 || file2Idx < 0 || couplingIdx < 0) {
+      const columns = this.findFileCouplingColumns(rows[0]);
+      if (!columns) {
         this.logger.warn('Invalid file coupling CSV format. Missing required columns.');
         return [];
       }
 
       const coupleData: FileCoupling[] = [];
-
       for (const row of rows.slice(1)) {
-        if (row.length <= Math.max(file1Idx, file2Idx, couplingIdx)) {
-          continue;
+        const entry = this.parseFileCouplingRow(row, columns, options);
+        if (entry) {
+          coupleData.push(entry);
         }
-
-        const entity = row[file1Idx];
-        const coupled = row[file2Idx];
-        const degree = parseInt(row[couplingIdx], 10) || 0;
-        const averageRevs = averageRevsIdx >= 0 ? parseInt(row[averageRevsIdx], 10) || 0 : 0;
-
-        if (!this.matchesCouplingFilters(entity, coupled, options)) {
-          continue;
-        }
-
-        if (options?.minCoupling !== undefined && degree < options.minCoupling) {
-          continue;
-        }
-
-        coupleData.push({
-          entity,
-          coupled,
-          degree,
-          averageRevs,
-        });
       }
 
       this.logger.info(`Parsed ${coupleData.length} file coupling relationships`);
 
-      const sorted =
-        options?.sortBy === 'degree' ? coupleData.sort((a, b) => b.degree - a.degree) : coupleData;
-      return this.limitRows(sorted, options?.top);
+      return this.sortAndLimitCoupling(coupleData, options);
     } catch (error) {
       const errorMsg = error instanceof Error ? error.message : String(error);
       this.logger.error(`Failed to read file coupling: ${errorMsg}`);
       throw error;
     }
+  }
+
+  private findFileCouplingColumns(header: string[]): FileCouplingColumns | null {
+    const file1Index = header.findIndex(
+      (column) =>
+        column.toLowerCase() === 'entity' ||
+        column.toLowerCase() === 'file1' ||
+        column.toLowerCase() === 'entity1'
+    );
+    const file2Index = header.findIndex(
+      (column) =>
+        column.toLowerCase() === 'coupled' ||
+        column.toLowerCase() === 'file2' ||
+        column.toLowerCase() === 'entity2'
+    );
+    const couplingIndex = header.findIndex(
+      (column) =>
+        column.toLowerCase() === 'degree' ||
+        column.toLowerCase() === 'coupling_strength' ||
+        column.toLowerCase() === 'strength'
+    );
+    const averageRevsIndex = header.findIndex((column) =>
+      column.toLowerCase().includes('average-revs')
+    );
+
+    if (file1Index < 0 || file2Index < 0 || couplingIndex < 0) {
+      return null;
+    }
+
+    return { file1Index, file2Index, couplingIndex, averageRevsIndex };
+  }
+
+  private parseFileCouplingRow(
+    row: string[],
+    columns: FileCouplingColumns,
+    options?: CodeMaatEntityFilterOptions
+  ): FileCoupling | null {
+    if (row.length <= Math.max(columns.file1Index, columns.file2Index, columns.couplingIndex)) {
+      return null;
+    }
+
+    const entity = row[columns.file1Index];
+    const coupled = row[columns.file2Index];
+    const degree = parseInt(row[columns.couplingIndex], 10) || 0;
+    const averageRevs =
+      columns.averageRevsIndex >= 0 ? parseInt(row[columns.averageRevsIndex], 10) || 0 : 0;
+
+    if (!this.matchesCouplingFilters(entity, coupled, options)) {
+      return null;
+    }
+    if (options?.minCoupling !== undefined && degree < options.minCoupling) {
+      return null;
+    }
+
+    return { entity, coupled, degree, averageRevs };
+  }
+
+  private sortAndLimitCoupling(
+    coupleData: FileCoupling[],
+    options?: CodeMaatEntityFilterOptions
+  ): FileCoupling[] {
+    const sorted =
+      options?.sortBy === 'degree'
+        ? [...coupleData].sort((a, b) => b.degree - a.degree)
+        : coupleData;
+    return this.limitRows(sorted, options?.top);
   }
 
   async getFileCouplingHistory(

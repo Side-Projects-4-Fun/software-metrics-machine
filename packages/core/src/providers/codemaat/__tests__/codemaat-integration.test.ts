@@ -223,6 +223,19 @@ docs/readme.md,docs/changelog.md,78`;
       expect(result.length).toBe(2);
     });
 
+    it('should filter relationships below the minimum coupling threshold', async () => {
+      const csvContent = `entity,coupled,degree
+src/index.ts,src/utils.ts,45
+src/api.ts,src/utils.ts,78`;
+
+      fs.writeFileSync(path.join(tempDir, 'coupling.csv'), csvContent);
+
+      const result = await analyzer.getFileCoupling({ minCoupling: 50 });
+
+      expect(result.length).toBe(1);
+      expect(result[0].entity).toBe('src/api.ts');
+    });
+
     it('should reorder rows by degree descending when sortBy is "degree"', async () => {
       const csvContent = `entity,coupled,degree
 src/low.ts,src/utils.ts,10

@@ -188,35 +188,43 @@ async function askCoreQuestions(
   return inquirer.prompt(questions);
 }
 
-async function askIntegrationQuestions(
-  existing: SmmProjectConfig | undefined
-): Promise<ProjectIntegrationAnswers> {
-  const hasJira = Boolean(
-    existing?.jira_url || existing?.jira_email || existing?.jira_token || existing?.jira_project
-  );
-  const hasSonarqube = Boolean(
-    existing?.sonar_url || existing?.sonar_token || existing?.sonar_project
-  );
+function hasIntegrationValue(values: Array<string | undefined>): boolean {
+  return values.some((value) => Boolean(value));
+}
 
-  const questions: DistinctQuestion<ProjectIntegrationAnswers>[] = [
-    {
-      type: 'confirm',
-      name: 'configure_jira',
-      message: 'Configure Jira integration?',
-      default: hasJira,
-    },
+function hasExistingJiraConfiguration(existing?: SmmProjectConfig): boolean {
+  return hasIntegrationValue([
+    existing?.jira_url,
+    existing?.jira_email,
+    existing?.jira_token,
+    existing?.jira_project,
+  ]);
+}
+
+function hasExistingSonarqubeConfiguration(existing?: SmmProjectConfig): boolean {
+  return hasIntegrationValue([existing?.sonar_url, existing?.sonar_token, existing?.sonar_project]);
+}
+
+function defaultText(value?: string): string {
+  return value ?? '';
+}
+
+function buildJiraQuestions(
+  existing: SmmProjectConfig | undefined
+): DistinctQuestion<ProjectIntegrationAnswers>[] {
+  return [
     {
       type: 'input',
       name: 'jira_url',
       message: 'Jira URL (e.g. https://your-org.atlassian.net):',
-      default: existing?.jira_url ?? '',
+      default: defaultText(existing?.jira_url),
       when: (answers) => answers.configure_jira,
     },
     {
       type: 'input',
       name: 'jira_email',
       message: 'Jira email:',
-      default: existing?.jira_email ?? '',
+      default: defaultText(existing?.jira_email),
       when: (answers) => answers.configure_jira,
     },
     {
@@ -229,20 +237,21 @@ async function askIntegrationQuestions(
       type: 'input',
       name: 'jira_project',
       message: 'Jira project key (e.g. KAN):',
-      default: existing?.jira_project ?? '',
+      default: defaultText(existing?.jira_project),
       when: (answers) => answers.configure_jira,
     },
-    {
-      type: 'confirm',
-      name: 'configure_sonarqube',
-      message: 'Configure SonarQube integration?',
-      default: hasSonarqube,
-    },
+  ];
+}
+
+function buildSonarqubeQuestions(
+  existing: SmmProjectConfig | undefined
+): DistinctQuestion<ProjectIntegrationAnswers>[] {
+  return [
     {
       type: 'input',
       name: 'sonar_url',
       message: 'SonarQube URL (e.g. https://sonarcloud.io):',
-      default: existing?.sonar_url ?? '',
+      default: defaultText(existing?.sonar_url),
       when: (answers) => answers.configure_sonarqube,
     },
     {
@@ -255,9 +264,30 @@ async function askIntegrationQuestions(
       type: 'input',
       name: 'sonar_project',
       message: 'SonarQube project key:',
-      default: existing?.sonar_project ?? '',
+      default: defaultText(existing?.sonar_project),
       when: (answers) => answers.configure_sonarqube,
     },
+  ];
+}
+
+async function askIntegrationQuestions(
+  existing: SmmProjectConfig | undefined
+): Promise<ProjectIntegrationAnswers> {
+  const questions: DistinctQuestion<ProjectIntegrationAnswers>[] = [
+    {
+      type: 'confirm',
+      name: 'configure_jira',
+      message: 'Configure Jira integration?',
+      default: hasExistingJiraConfiguration(existing),
+    },
+    ...buildJiraQuestions(existing),
+    {
+      type: 'confirm',
+      name: 'configure_sonarqube',
+      message: 'Configure SonarQube integration?',
+      default: hasExistingSonarqubeConfiguration(existing),
+    },
+    ...buildSonarqubeQuestions(existing),
   ];
 
   return inquirer.prompt(questions);
