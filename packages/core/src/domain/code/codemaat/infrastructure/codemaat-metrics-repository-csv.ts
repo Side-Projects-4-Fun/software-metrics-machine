@@ -27,6 +27,13 @@ import type {
   CodeMetricsRepository,
 } from '../../../../domain/code/codemaat/repositories/codemaat-metrics-repository';
 
+interface AuthorChurnColumns {
+  authorIndex: number;
+  addedIndex: number;
+  deletedIndex: number;
+  commitsIndex: number;
+}
+
 interface FileCouplingColumns {
   file1Index: number;
   file2Index: number;
@@ -195,48 +202,19 @@ export class CodeMaatMetricsCsvRepository implements CodeMetricsRepository {
         return [];
       }
 
-      const header = rows[0];
-
-      const authorIdx = header.findIndex((h) => h.toLowerCase() === 'author');
-      const addedIdx = header.findIndex(
-        (h) => h.toLowerCase().includes('added') || h.toLowerCase().includes('insertions')
-      );
-      const deletedIdx = header.findIndex(
-        (h) => h.toLowerCase().includes('deleted') || h.toLowerCase().includes('deletions')
-      );
-      const commitsIdx = header.findIndex((h) => h.toLowerCase().includes('commit'));
-
-      if (authorIdx < 0 || addedIdx < 0 || deletedIdx < 0) {
+      const columns = this.findAuthorChurnColumns(rows[0]);
+      if (!columns) {
         this.logger.warn('Invalid author churn CSV format. Missing required columns.');
         return [];
       }
 
-      const authorFilter = options?.authors
-        ? new Set(options.authors.map((a) => a.toLowerCase()))
-        : undefined;
-
+      const authorFilter = this.resolveAuthorFilter(options?.authors);
       const data: AuthorChurnRecord[] = [];
-
       for (const row of rows.slice(1)) {
-        if (row.length <= Math.max(authorIdx, addedIdx, deletedIdx)) {
-          continue;
+        const record = this.parseAuthorChurnRow(row, columns, authorFilter);
+        if (record) {
+          data.push(record);
         }
-
-        const author = row[authorIdx];
-        const added = parseInt(row[addedIdx], 10);
-        const deleted = parseInt(row[deletedIdx], 10);
-
-        if (!author || isNaN(added) || isNaN(deleted)) {
-          continue;
-        }
-
-        if (authorFilter && !authorFilter.has(author.toLowerCase())) {
-          continue;
-        }
-
-        const commits = commitsIdx >= 0 ? parseInt(row[commitsIdx], 10) || 0 : 1;
-
-        data.push({ author, added, deleted, commits });
       }
 
       this.logger.info(`Parsed ${data.length} author churn records`);
@@ -246,6 +224,53 @@ export class CodeMaatMetricsCsvRepository implements CodeMetricsRepository {
       this.logger.error(`Failed to read author churn: ${errorMsg}`);
       throw error;
     }
+  }
+
+  private findAuthorChurnColumns(header: string[]): AuthorChurnColumns | null {
+    const authorIndex = header.findIndex((column) => column.toLowerCase() === 'author');
+    const addedIndex = header.findIndex(
+      (column) =>
+        column.toLowerCase().includes('added') || column.toLowerCase().includes('insertions')
+    );
+    const deletedIndex = header.findIndex(
+      (column) =>
+        column.toLowerCase().includes('deleted') || column.toLowerCase().includes('deletions')
+    );
+    const commitsIndex = header.findIndex((column) => column.toLowerCase().includes('commit'));
+
+    if (authorIndex < 0 || addedIndex < 0 || deletedIndex < 0) {
+      return null;
+    }
+
+    return { authorIndex, addedIndex, deletedIndex, commitsIndex };
+  }
+
+  private resolveAuthorFilter(authors?: string[]): Set<string> | undefined {
+    return authors ? new Set(authors.map((author) => author.toLowerCase())) : undefined;
+  }
+
+  private parseAuthorChurnRow(
+    row: string[],
+    columns: AuthorChurnColumns,
+    authorFilter?: Set<string>
+  ): AuthorChurnRecord | null {
+    if (row.length <= Math.max(columns.authorIndex, columns.addedIndex, columns.deletedIndex)) {
+      return null;
+    }
+
+    const author = row[columns.authorIndex];
+    const added = parseInt(row[columns.addedIndex], 10);
+    const deleted = parseInt(row[columns.deletedIndex], 10);
+
+    if (!author || isNaN(added) || isNaN(deleted)) {
+      return null;
+    }
+    if (authorFilter && !authorFilter.has(author.toLowerCase())) {
+      return null;
+    }
+
+    const commits = columns.commitsIndex >= 0 ? parseInt(row[columns.commitsIndex], 10) || 0 : 1;
+    return { author, added, deleted, commits };
   }
 
   async getFileCoupling(options?: CodeMaatEntityFilterOptions): Promise<FileCoupling[]> {

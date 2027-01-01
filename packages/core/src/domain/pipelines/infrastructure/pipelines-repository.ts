@@ -15,6 +15,17 @@ import type {
 } from '../repositories/pipeline-repository';
 import { PipelineMapToDomainRepository } from '../../../providers/github/pipeline-map-to-domain-repository';
 
+type PipelineRunFilterContext = {
+  start: number;
+  end: number;
+  weekends?: LoadPipelinesOptions['weekends'];
+  workflowPath?: string;
+  selectedStatuses: string[];
+  selectedConclusions: string[];
+  selectedBranches: string[];
+  selectedEvents: string[];
+};
+
 export class CachedPipelinesRepository
   extends ParseRawFiltersRepository
   implements PipelinesRepository
@@ -131,60 +142,68 @@ export class CachedPipelinesRepository
   }
 
   private filterRuns(runs: PipelineRun[], options: LoadPipelinesOptions): PipelineRun[] {
-    const selectedStatuses = this.parseCsvList(options.status).map((item) => item.toLowerCase());
-    const selectedConclusions = this.parseCsvList(options.conclusion).map((item) =>
-      item.toLowerCase()
-    );
-    const selectedBranches = this.parseCsvList(options.targetBranch);
-    const selectedEvents = this.parseCsvList(options.event);
-    const start = options.startDate ? this.toDateBoundaryTimestamp(options.startDate, 'start') : 0;
-    const end = options.endDate ? this.toDateBoundaryTimestamp(options.endDate, 'end') : 0;
+    const context: PipelineRunFilterContext = {
+      start: options.startDate ? this.toDateBoundaryTimestamp(options.startDate, 'start') : 0,
+      end: options.endDate ? this.toDateBoundaryTimestamp(options.endDate, 'end') : 0,
+      weekends: options.weekends,
+      workflowPath: options.workflowPath,
+      selectedStatuses: this.parseCsvList(options.status).map((item) => item.toLowerCase()),
+      selectedConclusions: this.parseCsvList(options.conclusion).map((item) => item.toLowerCase()),
+      selectedBranches: this.parseCsvList(options.targetBranch),
+      selectedEvents: this.parseCsvList(options.event),
+    };
 
-    const filteredRuns = runs.filter((run) => {
-      if (start || end) {
-        const runTimestamp = this.toTimestamp(this.getRunMetricDate(run));
-        if (start && runTimestamp < start) return false;
-        if (end && runTimestamp > end) return false;
-      }
-      if (
-        !shouldIncludeTimestampForWeekendsMode(
-          this.getRunMetricDate(run),
-          options.weekends,
-          (dateString) => this.isWeekday(dateString)
-        )
-      ) {
-        return false;
-      }
-      if (options.workflowPath && run.path !== options.workflowPath) {
-        return false;
-      }
-      if (
-        selectedStatuses.length > 0 &&
-        !selectedStatuses.includes((run.status || '').toLowerCase())
-      ) {
-        return false;
-      }
-      if (
-        selectedConclusions.length > 0 &&
-        !selectedConclusions.includes((run.conclusion || '').toLowerCase())
-      ) {
-        return false;
-      }
-      if (selectedBranches.length > 0 && !selectedBranches.includes(run.branch || '')) {
-        return false;
-      }
-      if (selectedEvents.length > 0 && !selectedEvents.includes(run.event || '')) {
-        return false;
-      }
-
-      return true;
-    });
+    const filteredRuns = runs.filter((run) => this.matchesRunFilters(run, context));
 
     if (options.sort_by?.created_at) {
       return this.sortRunsByMetricDate(filteredRuns, options.sort_by.created_at);
     }
 
     return filteredRuns;
+  }
+
+  private matchesRunFilters(run: PipelineRun, context: PipelineRunFilterContext): boolean {
+    if (!this.matchesRunDateRange(run, context.start, context.end)) {
+      return false;
+    }
+    if (
+      !shouldIncludeTimestampForWeekendsMode(
+        this.getRunMetricDate(run),
+        context.weekends,
+        (dateString) => this.isWeekday(dateString)
+      )
+    ) {
+      return false;
+    }
+    if (context.workflowPath && run.path !== context.workflowPath) {
+      return false;
+    }
+    if (!this.matchesSelectedValue((run.status || '').toLowerCase(), context.selectedStatuses)) {
+      return false;
+    }
+    if (
+      !this.matchesSelectedValue((run.conclusion || '').toLowerCase(), context.selectedConclusions)
+    ) {
+      return false;
+    }
+    if (!this.matchesSelectedValue(run.branch || '', context.selectedBranches)) {
+      return false;
+    }
+    return this.matchesSelectedValue(run.event || '', context.selectedEvents);
+  }
+
+  private matchesRunDateRange(run: PipelineRun, start: number, end: number): boolean {
+    if (!start && !end) {
+      return true;
+    }
+    const runTimestamp = this.toTimestamp(this.getRunMetricDate(run));
+    if (start && runTimestamp < start) return false;
+    if (end && runTimestamp > end) return false;
+    return true;
+  }
+
+  private matchesSelectedValue(value: string, selected: string[]): boolean {
+    return selected.length === 0 || selected.includes(value);
   }
 
   private isWeekday(dateString?: string): boolean {

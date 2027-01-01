@@ -102,6 +102,70 @@ describe('CodeMaat Analyzer Tests', () => {
     });
   });
 
+  describe('Author Churn Analysis', () => {
+    it('should handle missing author churn CSV file', async () => {
+      fs.rmSync(path.join(tempDir, 'author-churn.csv'), { force: true });
+
+      const result = await analyzer.getAuthorChurn();
+
+      expect(result).toEqual([]);
+    });
+
+    it('should parse valid author churn CSV', async () => {
+      const csvContent = `author,added,deleted,commits
+Alice,10,2,3
+Bob,5,1,2`;
+
+      fs.writeFileSync(path.join(tempDir, 'author-churn.csv'), csvContent);
+
+      const result = await analyzer.getAuthorChurn();
+
+      expect(result).toEqual([
+        { author: 'Alice', added: 10, deleted: 2, commits: 3 },
+        { author: 'Bob', added: 5, deleted: 1, commits: 2 },
+      ]);
+    });
+
+    it('should support alternate column names and default commits when missing', async () => {
+      const csvContent = `author,insertions,deletions
+Alice,10,2`;
+
+      fs.writeFileSync(path.join(tempDir, 'author-churn.csv'), csvContent);
+
+      const result = await analyzer.getAuthorChurn();
+
+      expect(result).toEqual([{ author: 'Alice', added: 10, deleted: 2, commits: 1 }]);
+    });
+
+    it('should filter author churn by authors case-insensitively', async () => {
+      const csvContent = `author,added,deleted,commits
+Alice,10,2,3
+Bob,5,1,2`;
+
+      fs.writeFileSync(path.join(tempDir, 'author-churn.csv'), csvContent);
+
+      const result = await analyzer.getAuthorChurn({ authors: ['ALICE'] });
+
+      expect(result).toEqual([{ author: 'Alice', added: 10, deleted: 2, commits: 3 }]);
+    });
+
+    it('should skip malformed author churn rows and reject missing required columns', async () => {
+      const csvContent = `author,added,deleted,commits
+Alice,10,2,3
+,4,1,1
+Bob,not-a-number,1,1
+Carol,7`;
+
+      fs.writeFileSync(path.join(tempDir, 'author-churn.csv'), csvContent);
+
+      const result = await analyzer.getAuthorChurn();
+      expect(result).toEqual([{ author: 'Alice', added: 10, deleted: 2, commits: 3 }]);
+
+      fs.writeFileSync(path.join(tempDir, 'author-churn.csv'), 'who,added,deleted\nAlice,1,2');
+      await expect(analyzer.getAuthorChurn()).resolves.toEqual([]);
+    });
+  });
+
   describe('File Coupling Analysis', () => {
     it('should handle missing coupling CSV file', async () => {
       const result = await analyzer.getFileCoupling();

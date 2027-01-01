@@ -352,6 +352,52 @@ describe('CachedPipelinesRepository loadPipelines', () => {
     ]);
   });
 
+  it('should filter runs by status, conclusion and branch', async () => {
+    const runs = [
+      new PipelineGitHubRunBuilder()
+        .id('run-a')
+        .status('completed')
+        .conclusion('success')
+        .branch('main')
+        .path('.github/workflows/ci.yml')
+        .event('push')
+        .createdAt('2026-05-10T00:00:00Z')
+        .updatedAt('2026-05-10T00:05:00Z')
+        .build(),
+      new PipelineGitHubRunBuilder()
+        .id('run-b')
+        .status('in_progress')
+        .conclusion('failure')
+        .branch('develop')
+        .path('.github/workflows/release.yml')
+        .event('pull_request')
+        .createdAt('2026-05-11T00:00:00Z')
+        .updatedAt('2026-05-11T00:05:00Z')
+        .build(),
+    ];
+
+    await pipelineRunRepository.saveAll(runs);
+    await pipelineJobsRepository.saveAll([]);
+
+    const repository = createRepository();
+    const byStatus = await repository.loadPipelines({ includeJobs: false, status: 'in_progress' });
+    const byConclusion = await repository.loadPipelines({
+      includeJobs: false,
+      conclusion: 'success',
+    });
+    const byBranch = await repository.loadPipelines({
+      includeJobs: false,
+      targetBranch: 'develop',
+    });
+
+    expect(byStatus).toHaveLength(1);
+    expect(byStatus[0].id).toBe('run-b');
+    expect(byConclusion).toHaveLength(1);
+    expect(byConclusion[0].id).toBe('run-a');
+    expect(byBranch).toHaveLength(1);
+    expect(byBranch[0].id).toBe('run-b');
+  });
+
   it('should filter runs by completed day', async () => {
     const runs = [
       new PipelineGitHubRunBuilder()
