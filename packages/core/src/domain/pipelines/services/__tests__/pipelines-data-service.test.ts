@@ -330,6 +330,94 @@ describe('PipelinesDataService', () => {
     expect(weekendsOnlyMetrics.successfulRuns).toBe(1);
   });
 
+  it('should filter runs by date range, workflow path, status, conclusion and event', async () => {
+    const customRuns = [
+      new PipelineRunBuilder()
+        .withId('run-a')
+        .withNumber(1)
+        .withStatus('completed')
+        .withConclusion('success')
+        .withBranch('main')
+        .withPath('.github/workflows/ci.yml')
+        .withEvent('push')
+        .withCreatedAt('2025-01-01T10:00:00Z')
+        .withUpdatedAt('2025-01-01T10:10:00Z')
+        .withCompletedAt('2025-01-01T10:10:00Z')
+        .build(),
+      new PipelineRunBuilder()
+        .withId('run-b')
+        .withNumber(2)
+        .withStatus('in_progress')
+        .withConclusion('failure')
+        .withBranch('develop')
+        .withPath('.github/workflows/release.yml')
+        .withEvent('pull_request')
+        .withCreatedAt('2025-01-02T10:00:00Z')
+        .withUpdatedAt('2025-01-02T10:10:00Z')
+        .withCompletedAt('2025-01-02T10:10:00Z')
+        .build(),
+    ];
+
+    dataService = new PipelinesDataService(customRuns, [], logger, new TimeZoneProvider('UTC'));
+
+    const byDate = await dataService.getMetrics({
+      startDate: '2025-01-02',
+      endDate: '2025-01-02',
+    });
+    const byWorkflow = await dataService.getMetrics({ workflowPath: '.github/workflows/ci.yml' });
+    const byStatus = await dataService.getMetrics({ status: 'in_progress' });
+    const byConclusion = await dataService.getMetrics({ conclusion: 'failure' });
+    const byEvent = await dataService.getMetrics({ event: 'push' });
+
+    expect(byDate.totalRuns).toBe(1);
+    expect(byWorkflow.totalRuns).toBe(1);
+    expect(byStatus.totalRuns).toBe(1);
+    expect(byConclusion.totalRuns).toBe(1);
+    expect(byEvent.totalRuns).toBe(1);
+  });
+
+  it('should filter runs by job name and job conclusion', async () => {
+    const customRuns = [
+      new PipelineRunBuilder()
+        .withId('run-with-test')
+        .withNumber(1)
+        .withJobs([
+          new PipelineJobBuilder()
+            .withId('job-build')
+            .withName('build')
+            .withConclusion('success')
+            .build(),
+          new PipelineJobBuilder()
+            .withId('job-test')
+            .withName('test')
+            .withConclusion('failure')
+            .build(),
+        ])
+        .build(),
+      new PipelineRunBuilder()
+        .withId('run-without-test')
+        .withNumber(2)
+        .withJobs([
+          new PipelineJobBuilder()
+            .withId('job-build-2')
+            .withName('build')
+            .withConclusion('failure')
+            .build(),
+        ])
+        .build(),
+    ];
+
+    dataService = new PipelinesDataService(customRuns, [], logger, new TimeZoneProvider('UTC'));
+
+    const byJobName = await dataService.getMetrics({ jobName: 'test' });
+    const byJobConclusion = await dataService.getMetrics({ jobConclusion: 'success' });
+    const byBoth = await dataService.getMetrics({ jobName: 'build', jobConclusion: 'failure' });
+
+    expect(byJobName.totalRuns).toBe(1);
+    expect(byJobConclusion.totalRuns).toBe(1);
+    expect(byBoth.totalRuns).toBe(1);
+  });
+
   it('should aggregate deployment frequency for configured workflow and job targets', async () => {
     const deployRuns = [
       new PipelineRunBuilder()

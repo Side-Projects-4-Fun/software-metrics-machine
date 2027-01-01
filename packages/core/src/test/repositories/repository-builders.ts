@@ -77,6 +77,17 @@ export class ReadChangeRequestsRepositoryBuilder {
  *
  *   const service = new DefaultPipelinesService(repo);
  */
+type PipelineBuilderFilterContext = {
+  start: number;
+  end: number;
+  weekends?: LoadPipelinesOptions['weekends'];
+  workflowPath?: string;
+  selectedBranches: string[];
+  selectedStatuses: string[];
+  selectedConclusions: string[];
+  selectedEvents: string[];
+};
+
 export class PipelinesRepositoryBuilder {
   private runs: PipelineRun[] = [];
 
@@ -99,75 +110,26 @@ export class PipelinesRepositoryBuilder {
       .concat(options.jobNames || [])
       .map((name) => name.trim().toLowerCase())
       .filter(Boolean);
-    const selectedBranches = this.parseCsvList(options.targetBranch);
-    const selectedStatuses = this.parseCsvList(options.status).map((status) =>
-      status.toLowerCase()
-    );
-    const selectedConclusions = this.parseCsvList(options.conclusion).map((conclusion) =>
-      conclusion.toLowerCase()
-    );
-    const selectedEvents = this.parseCsvList(options.event);
     const targetJobConclusion = options.jobConclusion?.trim().toLowerCase();
-    const start = options.startDate ? this.toDateBoundaryTimestamp(options.startDate, 'start') : 0;
-    const end = options.endDate ? this.toDateBoundaryTimestamp(options.endDate, 'end') : 0;
+    const context: PipelineBuilderFilterContext = {
+      start: options.startDate ? this.toDateBoundaryTimestamp(options.startDate, 'start') : 0,
+      end: options.endDate ? this.toDateBoundaryTimestamp(options.endDate, 'end') : 0,
+      weekends: options.weekends,
+      workflowPath: options.workflowPath,
+      selectedBranches: this.parseCsvList(options.targetBranch),
+      selectedStatuses: this.parseCsvList(options.status).map((status) => status.toLowerCase()),
+      selectedConclusions: this.parseCsvList(options.conclusion).map((conclusion) =>
+        conclusion.toLowerCase()
+      ),
+      selectedEvents: this.parseCsvList(options.event),
+    };
 
-    let runs = this.runs.filter((run) => {
-      if (start || end) {
-        const runTimestamp = this.toTimestamp(run.completedAt || run.createdAt);
-        if (start && runTimestamp < start) return false;
-        if (end && runTimestamp > end) return false;
-      }
-      if (
-        !shouldIncludeTimestampForWeekendsMode(
-          run.completedAt || run.createdAt,
-          options.weekends,
-          (dateString) => this.isWeekday(dateString)
-        )
-      ) {
-        return false;
-      }
-      if (options.workflowPath && run.path !== options.workflowPath) return false;
-      if (selectedBranches.length > 0 && !selectedBranches.includes(run.branch || '')) return false;
-      if (
-        selectedStatuses.length > 0 &&
-        !selectedStatuses.includes((run.status || '').toLowerCase())
-      ) {
-        return false;
-      }
-      if (
-        selectedConclusions.length > 0 &&
-        !selectedConclusions.includes((run.conclusion || '').toLowerCase())
-      ) {
-        return false;
-      }
-      if (
-        selectedEvents.length > 0 &&
-        !selectedEvents.includes((run as { event?: string }).event || '')
-      ) {
-        return false;
-      }
-
-      return true;
-    });
+    let runs = this.runs.filter((run) => this.matchesRunFilters(run, context));
 
     if (selectedJobNames.length > 0 || targetJobConclusion) {
-      runs = runs
-        .map((run) => ({
-          ...run,
-          jobs: (run.jobs || [])
-            .filter(
-              (job) =>
-                selectedJobNames.length === 0 ||
-                selectedJobNames.includes((job.name || '').toLowerCase())
-            )
-            .filter((job) => {
-              if (!targetJobConclusion) return true;
-              return (job.conclusion || '').toLowerCase() === targetJobConclusion;
-            }),
-        }))
-        .filter((run) => (run.jobs || []).length > 0);
+      runs = this.filterRunJobs(runs, selectedJobNames, targetJobConclusion);
     } else {
-      runs = runs.map((run) => ({ ...run, jobs: run.jobs ? [...run.jobs] : undefined }));
+      runs = this.cloneRuns(runs);
     }
 
     if (options.includeJobs === false) {
@@ -175,6 +137,76 @@ export class PipelinesRepositoryBuilder {
     }
 
     return runs;
+  }
+
+  private matchesRunFilters(run: PipelineRun, context: PipelineBuilderFilterContext): boolean {
+    if (!this.matchesRunDateRange(run, context.start, context.end)) {
+      return false;
+    }
+    if (
+      !shouldIncludeTimestampForWeekendsMode(
+        run.completedAt || run.createdAt,
+        context.weekends,
+        (dateString) => this.isWeekday(dateString)
+      )
+    ) {
+      return false;
+    }
+    if (context.workflowPath && run.path !== context.workflowPath) {
+      return false;
+    }
+    if (!this.matchesSelectedValue(run.branch || '', context.selectedBranches)) {
+      return false;
+    }
+    if (!this.matchesSelectedValue((run.status || '').toLowerCase(), context.selectedStatuses)) {
+      return false;
+    }
+    if (
+      !this.matchesSelectedValue((run.conclusion || '').toLowerCase(), context.selectedConclusions)
+    ) {
+      return false;
+    }
+    return this.matchesSelectedValue(run.event || '', context.selectedEvents);
+  }
+
+  private matchesRunDateRange(run: PipelineRun, start: number, end: number): boolean {
+    if (!start && !end) {
+      return true;
+    }
+    const runTimestamp = this.toTimestamp(run.completedAt || run.createdAt);
+    if (start && runTimestamp < start) return false;
+    if (end && runTimestamp > end) return false;
+    return true;
+  }
+
+  private matchesSelectedValue(value: string, selected: string[]): boolean {
+    return selected.length === 0 || selected.includes(value);
+  }
+
+  private filterRunJobs(
+    runs: PipelineRun[],
+    selectedJobNames: string[],
+    targetJobConclusion?: string
+  ): PipelineRun[] {
+    return runs
+      .map((run) => ({
+        ...run,
+        jobs: (run.jobs || [])
+          .filter(
+            (job) =>
+              selectedJobNames.length === 0 ||
+              selectedJobNames.includes((job.name || '').toLowerCase())
+          )
+          .filter((job) => {
+            if (!targetJobConclusion) return true;
+            return (job.conclusion || '').toLowerCase() === targetJobConclusion;
+          }),
+      }))
+      .filter((run) => (run.jobs || []).length > 0);
+  }
+
+  private cloneRuns(runs: PipelineRun[]): PipelineRun[] {
+    return runs.map((run) => ({ ...run, jobs: run.jobs ? [...run.jobs] : undefined }));
   }
 
   private parseCsvList(value?: string): string[] {

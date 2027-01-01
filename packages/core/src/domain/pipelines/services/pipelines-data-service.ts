@@ -45,6 +45,17 @@ import type {
   PipelineDateFields,
 } from '../service';
 
+type RunFilterCriteria = {
+  start: number;
+  end: number;
+  cleaning?: MetricCleaningOptions;
+  workflowPath?: string;
+  selectedStatuses: string[];
+  selectedConclusions: string[];
+  selectedBranches: string[];
+  selectedEvents: string[];
+};
+
 export class PipelinesDataService implements PipelinesService {
   private tz: TimeZoneProvider;
 
@@ -526,72 +537,97 @@ export class PipelinesDataService implements PipelinesService {
       return this.runs;
     }
 
-    const selectedStatuses = this.parseCsvList(filters.status);
-    const selectedConclusions = this.parseCsvList(filters.conclusion);
-    const selectedBranches = this.parseCsvList(filters.targetBranch);
-    const selectedEvents = this.parseCsvList(filters.event);
-    const start = filters.startDate ? this.toDateBoundaryTimestamp(filters.startDate, 'start') : 0;
-    const end = filters.endDate ? this.toDateBoundaryTimestamp(filters.endDate, 'end') : 0;
+    const criteria: RunFilterCriteria = {
+      start: filters.startDate ? this.toDateBoundaryTimestamp(filters.startDate, 'start') : 0,
+      end: filters.endDate ? this.toDateBoundaryTimestamp(filters.endDate, 'end') : 0,
+      cleaning: filters.cleaning,
+      workflowPath: filters.workflowPath,
+      selectedStatuses: this.parseCsvList(filters.status),
+      selectedConclusions: this.parseCsvList(filters.conclusion),
+      selectedBranches: this.parseCsvList(filters.targetBranch),
+      selectedEvents: this.parseCsvList(filters.event),
+    };
 
-    let filteredRuns = this.runs.filter((run) => {
-      if (start || end) {
-        const runTimestamp = this.toTimestamp(this.getRunMetricDate(run));
-        if (start && runTimestamp < start) return false;
-        if (end && runTimestamp > end) return false;
-      }
-      if (
-        filters.cleaning?.weekends &&
-        !shouldIncludeTimestampForWeekendsMode(
-          this.getRunMetricDate(run),
-          filters.cleaning.weekends,
-          (dateString) => this.isWeekday(dateString)
-        )
-      ) {
-        return false;
-      }
-      if (filters.workflowPath && run.path !== filters.workflowPath) {
-        return false;
-      }
-      if (
-        selectedStatuses.length > 0 &&
-        !selectedStatuses.includes((run.status || '').toLowerCase())
-      ) {
-        return false;
-      }
-      if (
-        selectedConclusions.length > 0 &&
-        !selectedConclusions.includes((run.conclusion || '').toLowerCase())
-      ) {
-        return false;
-      }
-      if (selectedBranches.length > 0 && !selectedBranches.includes(run.branch || '')) {
-        return false;
-      }
-      if (selectedEvents.length > 0 && !selectedEvents.includes(run.event || '')) {
-        return false;
-      }
-
-      return true;
-    });
+    let filteredRuns = this.runs.filter((run) => this.matchesRunFilters(run, criteria));
 
     if (filters.jobName || filters.jobConclusion) {
       const selectedJobNames = filters.jobName ? this.parseCsvList(filters.jobName) : [];
       const targetJobConclusion = filters.jobConclusion?.trim().toLowerCase();
-
       filteredRuns = filteredRuns.filter((run) =>
-        (run.jobs || []).some((job) => {
-          if (selectedJobNames.length > 0 && !selectedJobNames.includes(job.name)) {
-            return false;
-          }
-          if (targetJobConclusion && job.conclusion?.toLowerCase() !== targetJobConclusion) {
-            return false;
-          }
-          return true;
-        })
+        this.runHasMatchingJob(run, selectedJobNames, targetJobConclusion)
       );
     }
 
     return filteredRuns;
+  }
+
+  private matchesRunFilters(run: PipelineRun, criteria: RunFilterCriteria): boolean {
+    if (!this.matchesRunDateRange(run, criteria.start, criteria.end)) {
+      return false;
+    }
+    if (!this.matchesRunWeekendMode(run, criteria.cleaning)) {
+      return false;
+    }
+    if (criteria.workflowPath && run.path !== criteria.workflowPath) {
+      return false;
+    }
+    if (!this.matchesSelectedValue((run.status || '').toLowerCase(), criteria.selectedStatuses)) {
+      return false;
+    }
+    if (
+      !this.matchesSelectedValue((run.conclusion || '').toLowerCase(), criteria.selectedConclusions)
+    ) {
+      return false;
+    }
+    if (!this.matchesSelectedValue(run.branch || '', criteria.selectedBranches)) {
+      return false;
+    }
+    return this.matchesSelectedValue(run.event || '', criteria.selectedEvents);
+  }
+
+  private matchesRunDateRange(run: PipelineRun, start: number, end: number): boolean {
+    if (!start && !end) {
+      return true;
+    }
+    const runTimestamp = this.toTimestamp(this.getRunMetricDate(run));
+    if (start && runTimestamp < start) {
+      return false;
+    }
+    if (end && runTimestamp > end) {
+      return false;
+    }
+    return true;
+  }
+
+  private matchesRunWeekendMode(run: PipelineRun, cleaning?: MetricCleaningOptions): boolean {
+    if (!cleaning?.weekends) {
+      return true;
+    }
+    return shouldIncludeTimestampForWeekendsMode(
+      this.getRunMetricDate(run),
+      cleaning.weekends,
+      (dateString) => this.isWeekday(dateString)
+    );
+  }
+
+  private matchesSelectedValue(value: string, selected: string[]): boolean {
+    return selected.length === 0 || selected.includes(value);
+  }
+
+  private runHasMatchingJob(
+    run: PipelineRun,
+    selectedJobNames: string[],
+    targetJobConclusion?: string
+  ): boolean {
+    return (run.jobs || []).some((job) => {
+      if (selectedJobNames.length > 0 && !selectedJobNames.includes(job.name)) {
+        return false;
+      }
+      if (targetJobConclusion && job.conclusion?.toLowerCase() !== targetJobConclusion) {
+        return false;
+      }
+      return true;
+    });
   }
 
   private parseCsvList(value?: string): string[] {

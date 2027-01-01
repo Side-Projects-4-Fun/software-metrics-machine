@@ -1,8 +1,10 @@
 import type { SmmCommand } from './smm-command';
-import type { DashboardFilters, DashboardSection } from '@smmachine/core';
+import type { DashboardFilters, DashboardSection, SavedFilterEntry } from '@smmachine/core';
 import { defaultFilters } from '@smmachine/core';
 import { listFilters, saveFilter, showFilter, deleteFilter } from './helpers/filter-helper';
 
+import type { Screen } from '../screen';
+import type { OptionValues } from 'commander';
 const VALID_SECTIONS: DashboardSection[] = [
   'pipelines',
   'change-requests',
@@ -77,6 +79,46 @@ function parseArrayOption(value: unknown): string[] {
       .filter(Boolean);
   }
   return [];
+}
+
+function textOrNone(value?: string): string {
+  return value || '(none)';
+}
+
+function printFilterDetails(screen: Screen, entry: SavedFilterEntry): void {
+  screen.printLine(`\nFilter: ${entry.name}`);
+  screen.printLine(`Section: ${entry.section}`);
+  screen.printLine(`Repository: ${textOrNone(entry.repository)}`);
+  screen.printLine(`Created: ${entry.createdAt}`);
+  screen.printLine(`ID: ${entry.id}`);
+  screen.printLine('\nFilter values:');
+
+  const f = entry.filters;
+  screen.printLine(`  startDate: ${textOrNone(f.startDate)}`);
+  screen.printLine(`  endDate: ${textOrNone(f.endDate)}`);
+  screen.printLine(`  workflowSelector: ${textOrNone(f.workflowSelector)}`);
+  screen.printLine(`  jobSelector: ${textOrNone(f.jobSelector.join(', '))}`);
+  screen.printLine(`  authorSelect: ${textOrNone(f.authorSelect.join(', '))}`);
+  screen.printLine(`  excludeAuthorSelect: ${textOrNone(f.excludeAuthorSelect.join(', '))}`);
+  screen.printLine(`  excludeCommenterSelect: ${textOrNone(f.excludeCommenterSelect.join(', '))}`);
+  screen.printLine(`  labelSelector: ${textOrNone(f.labelSelector.join(', '))}`);
+  screen.printLine(`  changeRequestStatus: ${textOrNone(f.changeRequestStatus)}`);
+  screen.printLine(`  aggregateBy: ${f.aggregateBy}`);
+  screen.printLine(`  weekends: ${f.weekends}`);
+  screen.printLine(`  outlierMode: ${f.outlierMode}`);
+  screen.printLine(`  rawFilters: ${textOrNone(f.rawFilters)}`);
+  screen.printLine(`  ignorePatternFiles: ${textOrNone(f.ignorePatternFiles)}`);
+  screen.printLine(`  includePatternFiles: ${textOrNone(f.includePatternFiles)}`);
+  screen.printLine(`  topEntries: ${f.topEntries}`);
+  screen.printLine(`  typeChurn: ${textOrNone(f.typeChurn)}`);
+  screen.printLine(`  metric: ${textOrNone(f.metric)}`);
+  screen.printLine(`  category: ${textOrNone(f.category)}`);
+  screen.printLine(`  compareStartDate: ${textOrNone(f.compareStartDate)}`);
+  screen.printLine(`  compareEndDate: ${textOrNone(f.compareEndDate)}`);
+  screen.printLine(`  period: ${f.period}`);
+  screen.printLine(`  aggregateMetric: ${f.aggregateMetric}`);
+  screen.printLine(`  sonarqubeRemoveFolders: ${f.sonarqubeRemoveFolders}`);
+  screen.printLine(`  timezone: ${textOrNone(f.timezone)}`);
 }
 
 function formatEntryLine(
@@ -156,7 +198,7 @@ export function createFiltersCommands(program: SmmCommand): void {
     .option('--period <period>', 'Time period (day|week|month)')
     .option('--sonarqube-remove-folders', 'Remove folder prefix in SonarQube')
     .option('--timezone <tz>', 'Timezone (e.g., America/Sao_Paulo)')
-    .actionWithSmm(async (name: string, options, command) => {
+    .actionWithSmm(async (name: string, options: OptionValues, command: SmmCommand) => {
       const screen = command.getScreen();
 
       try {
@@ -180,7 +222,7 @@ export function createFiltersCommands(program: SmmCommand): void {
     .subcommand('show <name>')
     .description('Show details of a saved filter')
     .option('--output <format>', 'Output format (text|json)', 'text')
-    .actionWithSmm(async (name: string, options, command) => {
+    .actionWithSmm(async (name: string, options: OptionValues, command: SmmCommand) => {
       const screen = command.getScreen();
 
       try {
@@ -196,41 +238,7 @@ export function createFiltersCommands(program: SmmCommand): void {
           return;
         }
 
-        screen.printLine(`\nFilter: ${entry.name}`);
-        screen.printLine(`Section: ${entry.section}`);
-        screen.printLine(`Repository: ${entry.repository || '(none)'}`);
-        screen.printLine(`Created: ${entry.createdAt}`);
-        screen.printLine(`ID: ${entry.id}`);
-        screen.printLine('\nFilter values:');
-
-        const f = entry.filters;
-        screen.printLine(`  startDate: ${f.startDate || '(none)'}`);
-        screen.printLine(`  endDate: ${f.endDate || '(none)'}`);
-        screen.printLine(`  workflowSelector: ${f.workflowSelector || '(none)'}`);
-        screen.printLine(`  jobSelector: ${f.jobSelector.join(', ') || '(none)'}`);
-        screen.printLine(`  authorSelect: ${f.authorSelect.join(', ') || '(none)'}`);
-        screen.printLine(`  excludeAuthorSelect: ${f.excludeAuthorSelect.join(', ') || '(none)'}`);
-        screen.printLine(
-          `  excludeCommenterSelect: ${f.excludeCommenterSelect.join(', ') || '(none)'}`
-        );
-        screen.printLine(`  labelSelector: ${f.labelSelector.join(', ') || '(none)'}`);
-        screen.printLine(`  changeRequestStatus: ${f.changeRequestStatus || '(none)'}`);
-        screen.printLine(`  aggregateBy: ${f.aggregateBy}`);
-        screen.printLine(`  weekends: ${f.weekends}`);
-        screen.printLine(`  outlierMode: ${f.outlierMode}`);
-        screen.printLine(`  rawFilters: ${f.rawFilters || '(none)'}`);
-        screen.printLine(`  ignorePatternFiles: ${f.ignorePatternFiles || '(none)'}`);
-        screen.printLine(`  includePatternFiles: ${f.includePatternFiles || '(none)'}`);
-        screen.printLine(`  topEntries: ${f.topEntries}`);
-        screen.printLine(`  typeChurn: ${f.typeChurn || '(none)'}`);
-        screen.printLine(`  metric: ${f.metric || '(none)'}`);
-        screen.printLine(`  category: ${f.category || '(none)'}`);
-        screen.printLine(`  compareStartDate: ${f.compareStartDate || '(none)'}`);
-        screen.printLine(`  compareEndDate: ${f.compareEndDate || '(none)'}`);
-        screen.printLine(`  period: ${f.period}`);
-        screen.printLine(`  aggregateMetric: ${f.aggregateMetric}`);
-        screen.printLine(`  sonarqubeRemoveFolders: ${f.sonarqubeRemoveFolders}`);
-        screen.printLine(`  timezone: ${f.timezone || '(none)'}`);
+        printFilterDetails(screen, entry);
       } catch (error) {
         screen.printLine(
           `Error: ${error instanceof Error ? error.message : 'Failed to show filter'}`
@@ -242,7 +250,7 @@ export function createFiltersCommands(program: SmmCommand): void {
   filtersGroup
     .subcommand('delete <name>')
     .description('Delete a saved filter by name or ID')
-    .actionWithSmm(async (name: string, _options, command) => {
+    .actionWithSmm(async (name: string, _options: OptionValues, command: SmmCommand) => {
       const screen = command.getScreen();
 
       try {
