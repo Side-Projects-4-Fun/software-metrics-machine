@@ -71,7 +71,7 @@ export default [
     files: ['**/src/**/*.ts'],
     ignores: ['**/__tests__/**/*.ts', '**/*.test.ts', '**/*.d.ts'],
     rules: {
-      complexity: ['error', 25],
+      complexity: ['error', 24],
       'max-depth': ['error', 4],
       'max-params': ['error', 12],
       'max-statements': ['error', 120],
