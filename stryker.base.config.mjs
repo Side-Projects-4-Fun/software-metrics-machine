@@ -13,7 +13,14 @@ export const baseConfig = {
   incrementalFile: 'reports/stryker-incremental.json',
 };
 
-export const vitestMutate = ['src/**/*.ts', '!src/**/__tests__/**', '!src/**/*.d.ts'];
+export const vitestMutate = [
+  'src/**/*.ts',
+  '!src/**/__tests__/**',
+  '!src/**/*.d.ts',
+  '!src/index.ts',
+  '!src/main.ts',
+  '!src/bin.ts',
+];
 
 export function createVitestConfig(resolvePlugin, overrides = {}) {
   return {

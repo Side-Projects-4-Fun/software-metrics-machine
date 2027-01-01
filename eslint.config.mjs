@@ -23,7 +23,8 @@ const forbiddenTypeEscapeSelectors = [
   },
   {
     selector: 'TSAsExpression[typeAnnotation.type="TSNeverKeyword"]',
-    message: 'Do not use `as never`; implement the interface or use a typed test double/builder instead.',
+    message:
+      'Do not use `as never`; implement the interface or use a typed test double/builder instead.',
   },
 ];
 
@@ -31,7 +32,8 @@ const forbiddenTestTypeEscapes = [
   ...forbiddenTypeEscapeSelectors,
   {
     selector: 'TSAsExpression[typeAnnotation.type="TSUnknownKeyword"]',
-    message: 'Do not use `as unknown` casts; use a proper type, typed test double, or builder instead.',
+    message:
+      'Do not use `as unknown` casts; use a proper type, typed test double, or builder instead.',
   },
   {
     selector:
@@ -43,7 +45,13 @@ const forbiddenTestTypeEscapes = [
 
 export default [
   {
-    ignores: ['**/dist/**', '**/node_modules/**', '**/.next/**', '**/coverage/**'],
+    ignores: [
+      '**/dist/**',
+      '**/node_modules/**',
+      '**/.next/**',
+      '**/coverage/**',
+      '**/stryker-setup-*.js',
+    ],
   },
   {
     files: ['**/src/**/*.ts'],

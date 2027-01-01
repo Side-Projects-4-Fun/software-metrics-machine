@@ -528,6 +528,35 @@ pnpm --filter @smmachine/core exec vitest --watch
 
 `pnpm run coverage:all` collects each workspace's `lcov.info` and merges it into `coverage/lcov.info`. The merge script rewrites every `SF:` path to be relative to the repository root (for example `packages/core/src/domain/...`) so SonarQube can resolve coverage across workspaces. `sonar-project.properties` declares production sources under `sonar.sources`, test code under `sonar.tests` (with `sonar.test.inclusions` for co-located tests), and points `sonar.javascript.lcov.reportPaths` at the merged report.
 
+### Mutation testing
+
+Stryker runs per workspace through `pnpm --filter <workspace> test:mutation`; the shared options live in
+`stryker.base.config.mjs` and each workspace's `stryker.config.mjs` adds its own overrides. In CI the `mutation` job
+calls `scripts/mutation-changed.sh`, which mutates only the source files a change touched:
+
+```bash
+# Full mutation run for one workspace
+pnpm --filter @smmachine/rest test:mutation
+
+# Changed-files-only run, as CI does it
+BASE_REF=origin/main bash scripts/mutation-changed.sh apps/rest @smmachine/rest
+
+# Full run regardless of the diff
+STRYKER_FULL=1 BASE_REF= bash scripts/mutation-changed.sh apps/rest @smmachine/rest
+```
+
+- The workspace `mutate` patterns are the single source of truth for the mutable surface:
+  `scripts/mutation-file-list.mjs` intersects the changed files with them (honoring `!` negations), so files the config
+  negates never reach Stryker
+- Entry points and wiring that no test imports are negated in the config — `src/index.ts`, `src/main.ts` and
+  `src/bin.ts` in the shared list, plus the REST swagger and Nest logger adapters in `apps/rest/stryker.config.mjs`. Add
+  a negation there when you add another file no test can import; otherwise the workspace fails with
+  `ConfigError: No tests were executed` as soon as that file is the only source file a change touches
+- `vitest.related` stays enabled so coverage is mapped per test, which means a mutated file must be reachable from a
+  test file. When a change introduces a source file no test imports yet, the script reports a warning annotation and
+  skips mutation testing instead of failing the job
+- A change that only touches negated files exits immediately with a notice
+
 ### Test conventions
 
 - Test files live in `__tests__/` directories within each workspace; `packages/core` colocates them per domain slice and provider

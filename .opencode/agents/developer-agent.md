@@ -386,6 +386,23 @@ pnpm coverage:all:html             # opens merged HTML report in coverage/merged
 
 Uses `scripts/merge-coverage.mjs` to combine lcov reports.
 
+#### Mutation testing
+
+```bash
+pnpm --filter @smmachine/rest test:mutation                # full run for one workspace
+bash scripts/mutation-changed.sh apps/rest @smmachine/rest # changed-files-only run (what CI does)
+STRYKER_FULL=1 bash scripts/mutation-changed.sh apps/rest @smmachine/rest  # ignore the diff
+```
+
+- Shared options live in `stryker.base.config.mjs`; workspace overrides in `<workspace>/stryker.config.mjs`
+- The workspace `mutate` patterns (including `!` negations) define the mutable surface. `scripts/mutation-file-list.mjs`
+  intersects the changed files with them so entry points and wiring (`src/index.ts`, `src/main.ts`, `src/bin.ts` and the
+  REST swagger/nest-logger adapters) never reach Stryker. Negating a file there is the fix when a change touches only
+  files no test imports — otherwise Stryker aborts with `ConfigError: No tests were executed`
+- `vitest.related` stays enabled so coverage is mapped per test; a new source file with no importing test triggers a
+  warning annotation and the run is skipped instead of failing the job
+- CI job `mutation` (matrix: `utils`, `mcp`, `rest`) diffs against the base ref, so runtime tracks the diff size
+
 #### Docker
 
 ```bash
@@ -449,6 +466,7 @@ All workflows read pnpm and Node.js versions from `./envvars.for.actions` via th
 Key details:
 
 - The `build-typescript` job uses a second `actions/checkout` step to clone `react/react` into `internal-docs/project-example/react` with `fetch-depth: 500`. This provides real-world data for the build.
+- The `mutation` job runs Stryker in parallel with `test` (depends only on `build-typescript`) for the `utils`, `mcp` and `rest` workspaces, scoped to changed files by `scripts/mutation-changed.sh`.
 - `check-distribution` uses a shallow clone (`--shallow-since`) to speed up the simulation.
 - Every job installs with `pnpm install --ignore-scripts`, so `webapp-e2e` downloads the Cypress binary explicitly with `pnpm --filter @smmachine/webapp exec cypress install` (cached in `~/.cache/Cypress`).
 - `webapp-e2e` also installs Chrome for Testing with `browser-actions/setup-chrome` and passes its binary path as `E2E_CHROME_PATH`, because the suite's `defaultBrowser` is `chrome-for-testing` (Electron is deprecated as a test browser in Cypress 16).
