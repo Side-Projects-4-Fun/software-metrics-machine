@@ -197,55 +197,84 @@ function toBoolean(value: SearchParamValue, fallback: boolean): boolean {
   return fallback;
 }
 
+function pickParam<Fallback extends string | undefined>(
+  searchParams: SearchParamSource,
+  keys: string[],
+  fallback: Fallback
+): string | Fallback {
+  for (const key of keys) {
+    const value = getSingleValue(searchParams[key]);
+    if (value) {
+      return value;
+    }
+  }
+  return fallback;
+}
+
+function resolveChangeRequestStatus(
+  value: SearchParamValue,
+  fallback: DashboardFilters['changeRequestStatus']
+): DashboardFilters['changeRequestStatus'] {
+  return (getSingleValue(value) as DashboardFilters['changeRequestStatus']) || fallback;
+}
+
+function resolveTopEntries(value: SearchParamValue, fallback: number): number {
+  return toNumber(getSingleValue(value), fallback) || fallback;
+}
+
 export function parseDashboardFilters(
   searchParams: SearchParamSource,
   fallback: DashboardFilters = defaultFilters
 ): DashboardFilters {
   return {
     ...fallback,
-    startDate: getSingleValue(searchParams.startDate) || fallback.startDate,
-    endDate: getSingleValue(searchParams.endDate) || fallback.endDate,
-    timezone: getSingleValue(searchParams.timezone) || fallback.timezone,
-    workflowSelector: getSingleValue(searchParams.workflowSelector) || undefined,
+    startDate: pickParam(searchParams, ['startDate'], fallback.startDate),
+    endDate: pickParam(searchParams, ['endDate'], fallback.endDate),
+    timezone: pickParam(searchParams, ['timezone'], fallback.timezone),
+    workflowSelector: pickParam(searchParams, ['workflowSelector'], undefined),
     workflowStatus: getArrayValue(searchParams.workflowStatus),
     workflowConclusions: getArrayValue(searchParams.workflowConclusions),
     jobSelector: getArrayValue(searchParams.jobSelector),
     branch: getArrayValue(searchParams.branch),
     event: getArrayValue(searchParams.event),
-    aggregateMetric: getSingleValue(searchParams.aggregateMetric) || fallback.aggregateMetric,
-    ignorePatternFiles:
-      getSingleValue(searchParams.ignorePatternFiles) || fallback.ignorePatternFiles,
-    includePatternFiles:
-      getSingleValue(searchParams.includePatternFiles) || fallback.includePatternFiles,
+    aggregateMetric: pickParam(searchParams, ['aggregateMetric'], fallback.aggregateMetric),
+    ignorePatternFiles: pickParam(
+      searchParams,
+      ['ignorePatternFiles'],
+      fallback.ignorePatternFiles
+    ),
+    includePatternFiles: pickParam(
+      searchParams,
+      ['includePatternFiles'],
+      fallback.includePatternFiles
+    ),
     authorSelectSourceCode: getArrayValue(searchParams.authorSelectSourceCode),
-    topEntries:
-      toNumber(getSingleValue(searchParams.topEntries), fallback.topEntries) || fallback.topEntries,
-    typeChurn: getSingleValue(searchParams.typeChurn) || fallback.typeChurn,
+    topEntries: resolveTopEntries(searchParams.topEntries, fallback.topEntries),
+    typeChurn: pickParam(searchParams, ['typeChurn'], fallback.typeChurn),
     authorSelect: getArrayValue(searchParams.authorSelect),
     excludeAuthorSelect: getArrayValue(searchParams.excludeAuthorSelect),
     excludeCommenterSelect: getArrayValue(searchParams.excludeCommenterSelect),
     labelSelector: getArrayValue(searchParams.labelSelector),
-    changeRequestStatus:
-      (getSingleValue(
-        searchParams.changeRequestStatus
-      ) as DashboardFilters['changeRequestStatus']) || fallback.changeRequestStatus,
-    aggregateBy: getSingleValue(searchParams.aggregateBy) || fallback.aggregateBy,
+    changeRequestStatus: resolveChangeRequestStatus(
+      searchParams.changeRequestStatus,
+      fallback.changeRequestStatus
+    ),
+    aggregateBy: pickParam(searchParams, ['aggregateBy'], fallback.aggregateBy),
     weekends: parseWeekends(getSingleValue(searchParams.weekends), fallback.weekends),
     outlierMode: parseOutlierMode(getSingleValue(searchParams.outlierMode), fallback.outlierMode),
-    metric: getSingleValue(searchParams.metric) || fallback.metric,
-    category: getSingleValue(searchParams.category) || fallback.category,
-    compareStartDate:
-      getSingleValue(searchParams.compareStartDate) ||
-      getSingleValue(searchParams.compare_start_date) ||
-      fallback.compareStartDate,
-    compareEndDate:
-      getSingleValue(searchParams.compareEndDate) ||
-      getSingleValue(searchParams.compare_end_date) ||
-      fallback.compareEndDate,
-    rawFilters:
-      getSingleValue(searchParams.rawFilters) ||
-      getSingleValue(searchParams.raw_filters) ||
-      fallback.rawFilters,
+    metric: pickParam(searchParams, ['metric'], fallback.metric),
+    category: pickParam(searchParams, ['category'], fallback.category),
+    compareStartDate: pickParam(
+      searchParams,
+      ['compareStartDate', 'compare_start_date'],
+      fallback.compareStartDate
+    ),
+    compareEndDate: pickParam(
+      searchParams,
+      ['compareEndDate', 'compare_end_date'],
+      fallback.compareEndDate
+    ),
+    rawFilters: pickParam(searchParams, ['rawFilters', 'raw_filters'], fallback.rawFilters),
     period: parsePeriod(getSingleValue(searchParams.period), fallback.period),
     sonarqubeRemoveFolders: toBoolean(
       searchParams.sonarqubeRemoveFolders,

@@ -4,39 +4,11 @@ import type { AxiosInstance } from 'axios';
 import { GitHubIssuesClient } from '../github-issues-client';
 import { GitHubRateLimitManager } from '../github-rate-limit-manager';
 import { MockLoggerBuilder } from '../../../test/infrastructure/mock-logger-builder';
-import type { GitHubIssueJsonResponse } from '../github-response-types';
-
-function createGitHubIssue(
-  overrides: Partial<GitHubIssueJsonResponse> = {}
-): GitHubIssueJsonResponse {
-  return {
-    id: 1,
-    number: 10,
-    title: 'Fix the bug',
-    body: 'Body',
-    state: 'open',
-    html_url: 'https://github.com/owner/repo/issues/10',
-    url: 'https://api.github.com/repos/owner/repo/issues/10',
-    comments: 0,
-    created_at: '2026-05-01T10:00:00.000Z',
-    updated_at: '2026-05-02T10:00:00.000Z',
-    closed_at: null,
-    assignee: { login: 'alice' },
-    user: { login: 'bob' },
-    labels: [{ name: 'bug' }, 'backend'],
-    ...overrides,
-  };
-}
-
-function createIssueBatch(count: number, offset = 0): GitHubIssueJsonResponse[] {
-  return Array.from({ length: count }, (_, index) =>
-    createGitHubIssue({
-      id: offset + index + 1,
-      number: offset + index + 1,
-      created_at: `2026-05-01T10:${String(index % 60).padStart(2, '0')}:00.000Z`,
-    })
-  );
-}
+import {
+  GitHubIssueBatchBuilder,
+  GitHubIssueCommentJsonResponseBuilder,
+  GitHubIssueJsonResponseBuilder,
+} from '../../../test/github/github-builders';
 
 describe('GitHubIssuesClient', () => {
   let client: GitHubIssuesClient;
@@ -62,7 +34,7 @@ describe('GitHubIssuesClient', () => {
 
   describe('fetchIssues', () => {
     it('maps GitHub issues to the domain shape', async () => {
-      getMock.mockResolvedValueOnce({ data: [createGitHubIssue()] });
+      getMock.mockResolvedValueOnce({ data: [new GitHubIssueJsonResponseBuilder().build()] });
 
       const issues = await client.fetchIssues();
 
@@ -96,8 +68,8 @@ describe('GitHubIssuesClient', () => {
     it('maps story points from the default Effort issue field', async () => {
       getMock.mockResolvedValueOnce({
         data: [
-          createGitHubIssue({
-            issue_field_values: [
+          new GitHubIssueJsonResponseBuilder()
+            .withIssueFieldValues([
               {
                 issue_field_id: 1416532,
                 issue_field_name: 'Priority',
@@ -114,8 +86,8 @@ describe('GitHubIssuesClient', () => {
                 value: 2,
                 single_select_option: { id: 2, name: 'Medium', color: 'yellow' },
               },
-            ],
-          }),
+            ])
+            .build(),
         ],
       });
 
@@ -135,8 +107,8 @@ describe('GitHubIssuesClient', () => {
       );
       getMock.mockResolvedValueOnce({
         data: [
-          createGitHubIssue({
-            issue_field_values: [
+          new GitHubIssueJsonResponseBuilder()
+            .withIssueFieldValues([
               {
                 issue_field_id: 1416535,
                 issue_field_name: 'Effort',
@@ -151,8 +123,8 @@ describe('GitHubIssuesClient', () => {
                 data_type: 'number',
                 value: 8,
               },
-            ],
-          }),
+            ])
+            .build(),
         ],
       });
 
@@ -165,8 +137,8 @@ describe('GitHubIssuesClient', () => {
     it('maps text issue field values as strings', async () => {
       getMock.mockResolvedValueOnce({
         data: [
-          createGitHubIssue({
-            issue_field_values: [
+          new GitHubIssueJsonResponseBuilder()
+            .withIssueFieldValues([
               {
                 issue_field_id: 1416535,
                 issue_field_name: 'Effort',
@@ -174,8 +146,8 @@ describe('GitHubIssuesClient', () => {
                 data_type: 'text',
                 value: '5',
               },
-            ],
-          }),
+            ])
+            .build(),
         ],
       });
 
@@ -187,8 +159,8 @@ describe('GitHubIssuesClient', () => {
     it('leaves story points undefined when the field is absent or has no value', async () => {
       getMock.mockResolvedValueOnce({
         data: [
-          createGitHubIssue({
-            issue_field_values: [
+          new GitHubIssueJsonResponseBuilder()
+            .withIssueFieldValues([
               {
                 issue_field_id: 1416535,
                 issue_field_name: 'Effort',
@@ -196,12 +168,12 @@ describe('GitHubIssuesClient', () => {
                 data_type: 'number',
                 value: null,
               },
-            ],
-          }),
-          createGitHubIssue({
-            id: 2,
-            number: 11,
-            issue_field_values: [
+            ])
+            .build(),
+          new GitHubIssueJsonResponseBuilder()
+            .withId(2)
+            .withNumber(11)
+            .withIssueFieldValues([
               {
                 issue_field_id: 1416535,
                 issue_field_name: 'Other',
@@ -209,8 +181,8 @@ describe('GitHubIssuesClient', () => {
                 data_type: 'number',
                 value: 5,
               },
-            ],
-          }),
+            ])
+            .build(),
         ],
       });
 
@@ -222,7 +194,10 @@ describe('GitHubIssuesClient', () => {
 
     it('filters out pull requests returned by the issues endpoint', async () => {
       getMock.mockResolvedValueOnce({
-        data: [createGitHubIssue(), createGitHubIssue({ id: 2, number: 11, pull_request: {} })],
+        data: [
+          new GitHubIssueJsonResponseBuilder().build(),
+          new GitHubIssueJsonResponseBuilder().withId(2).withNumber(11).asPullRequest().build(),
+        ],
       });
 
       const issues = await client.fetchIssues();
@@ -256,8 +231,10 @@ describe('GitHubIssuesClient', () => {
 
     it('paginates until a short page is returned', async () => {
       getMock
-        .mockResolvedValueOnce({ data: createIssueBatch(100) })
-        .mockResolvedValueOnce({ data: createIssueBatch(1, 100) });
+        .mockResolvedValueOnce({ data: new GitHubIssueBatchBuilder().withCount(100).build() })
+        .mockResolvedValueOnce({
+          data: new GitHubIssueBatchBuilder().withCount(1).withStartId(101).build(),
+        });
 
       const issues = await client.fetchIssues();
 
@@ -268,9 +245,18 @@ describe('GitHubIssuesClient', () => {
     it('applies the exact creation window client-side', async () => {
       getMock.mockResolvedValueOnce({
         data: [
-          createGitHubIssue({ id: 1, created_at: '2026-04-01T00:00:00.000Z' }),
-          createGitHubIssue({ id: 2, created_at: '2026-05-10T00:00:00.000Z' }),
-          createGitHubIssue({ id: 3, created_at: '2026-06-01T00:00:00.000Z' }),
+          new GitHubIssueJsonResponseBuilder()
+            .withId(1)
+            .withCreatedAt('2026-04-01T00:00:00.000Z')
+            .build(),
+          new GitHubIssueJsonResponseBuilder()
+            .withId(2)
+            .withCreatedAt('2026-05-10T00:00:00.000Z')
+            .build(),
+          new GitHubIssueJsonResponseBuilder()
+            .withId(3)
+            .withCreatedAt('2026-06-01T00:00:00.000Z')
+            .build(),
         ],
       });
 
@@ -280,6 +266,58 @@ describe('GitHubIssuesClient', () => {
       });
 
       expect(issues.map((issue) => issue.id)).toEqual(['2']);
+    });
+
+    it('filters issues by status client-side', async () => {
+      getMock.mockResolvedValueOnce({
+        data: [
+          new GitHubIssueJsonResponseBuilder().withId(1).withNumber(1).withState('open').build(),
+          new GitHubIssueJsonResponseBuilder().withId(2).withNumber(2).withState('closed').build(),
+        ],
+      });
+
+      const issues = await client.fetchIssues({ status: 'closed' });
+
+      expect(issues).toHaveLength(1);
+      expect(issues[0].id).toBe('2');
+    });
+
+    it('includes open and closed issues when status is all', async () => {
+      getMock.mockResolvedValueOnce({
+        data: [
+          new GitHubIssueJsonResponseBuilder().withId(1).withNumber(1).withState('open').build(),
+          new GitHubIssueJsonResponseBuilder().withId(2).withNumber(2).withState('closed').build(),
+        ],
+      });
+
+      const issues = await client.fetchIssues({ status: 'all' });
+
+      expect(issues).toHaveLength(2);
+      expect(issues[0].status).toBe('open');
+      expect(issues[1].status).toBe('closed');
+    });
+
+    it('stops paginating after a full page that passes the end date', async () => {
+      getMock.mockResolvedValueOnce({
+        data: new GitHubIssueBatchBuilder()
+          .withCount(100)
+          .withLastCreatedAt('2026-06-01T00:00:00.000Z')
+          .build(),
+      });
+
+      const issues = await client.fetchIssues({ endDate: '2026-05-31T23:59:59.999Z' });
+
+      expect(getMock).toHaveBeenCalledTimes(1);
+      expect(issues).toHaveLength(99);
+    });
+
+    it('stops paginating on an empty page', async () => {
+      getMock.mockResolvedValueOnce({ data: [] });
+
+      const issues = await client.fetchIssues();
+
+      expect(getMock).toHaveBeenCalledTimes(1);
+      expect(issues).toEqual([]);
     });
 
     it('maps 401 responses to an authentication error', async () => {
@@ -300,15 +338,13 @@ describe('GitHubIssuesClient', () => {
     it('fetches and maps comments for a single issue', async () => {
       getMock.mockResolvedValueOnce({
         data: [
-          {
-            id: 42,
-            body: 'LGTM',
-            html_url: 'https://github.com/owner/repo/issues/10#issuecomment-42',
-            issue_url: 'https://api.github.com/repos/owner/repo/issues/10',
-            created_at: '2026-05-03T10:00:00.000Z',
-            updated_at: '2026-05-03T11:00:00.000Z',
-            user: { login: 'alice' },
-          },
+          new GitHubIssueCommentJsonResponseBuilder()
+            .withId(42)
+            .withBody('LGTM')
+            .withHtmlUrl('https://github.com/owner/repo/issues/10#issuecomment-42')
+            .withUpdatedAt('2026-05-03T11:00:00.000Z')
+            .withAuthor('alice')
+            .build(),
         ],
       });
 
@@ -335,30 +371,20 @@ describe('GitHubIssuesClient', () => {
     it('fetches repository-wide comments, excludes PR conversation comments and applies the window', async () => {
       getMock.mockResolvedValueOnce({
         data: [
-          {
-            id: 1,
-            body: 'issue comment',
-            html_url: 'https://github.com/owner/repo/issues/10#issuecomment-1',
-            issue_url: 'https://api.github.com/repos/owner/repo/issues/10',
-            created_at: '2026-05-03T10:00:00.000Z',
-            updated_at: '2026-05-03T10:00:00.000Z',
-          },
-          {
-            id: 2,
-            body: 'pr comment',
-            html_url: 'https://github.com/owner/repo/pull/11#issuecomment-2',
-            issue_url: 'https://api.github.com/repos/owner/repo/issues/11',
-            created_at: '2026-05-03T10:00:00.000Z',
-            updated_at: '2026-05-03T10:00:00.000Z',
-          },
-          {
-            id: 3,
-            body: 'outside window',
-            html_url: 'https://github.com/owner/repo/issues/12#issuecomment-3',
-            issue_url: 'https://api.github.com/repos/owner/repo/issues/12',
-            created_at: '2026-04-01T10:00:00.000Z',
-            updated_at: '2026-05-03T10:00:00.000Z',
-          },
+          new GitHubIssueCommentJsonResponseBuilder().withBody('issue comment').build(),
+          new GitHubIssueCommentJsonResponseBuilder()
+            .withId(2)
+            .withBody('pr comment')
+            .withHtmlUrl('https://github.com/owner/repo/pull/11#issuecomment-2')
+            .withIssueUrl('https://api.github.com/repos/owner/repo/issues/11')
+            .build(),
+          new GitHubIssueCommentJsonResponseBuilder()
+            .withId(3)
+            .withBody('outside window')
+            .withHtmlUrl('https://github.com/owner/repo/issues/12#issuecomment-3')
+            .withIssueUrl('https://api.github.com/repos/owner/repo/issues/12')
+            .withCreatedAt('2026-04-01T10:00:00.000Z')
+            .build(),
         ],
       });
 

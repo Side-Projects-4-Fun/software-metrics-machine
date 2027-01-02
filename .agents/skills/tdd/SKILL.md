@@ -1,6 +1,6 @@
 ---
 name: tdd
-description: "Test-Driven Development workflow for Software Metrics Machine behavioral code changes. Covers test frameworks (Vitest 5.x for CLI/MCP/REST/core/utils, Jest 30.x for webapp, bashunit + Cypress for e2e), MSW-backed provider integration tests, test patterns (describe/it, builder pattern, mocks via vi.fn), test commands, coverage requirements, and the Red-Green-Refactor cycle. USE FOR: writing tests for behavioral code changes, write tests, run tests, test this, add behavior tests, integration tests, MSW, msw, mock provider API, testing, coverage, behavioral TDD, test-driven development, vitest, jest, test pattern, test convention. DO NOT USE FOR: content-only updates such as documentation pages, README or VitePress prose, metric-reference URLs, labels, targets, citation metadata, static catalog copy, generated content, or configuration values; linting (use lint skill), building (use build commands directly), debugging production issues."
+description: "Test-Driven Development workflow for Software Metrics Machine behavioral code changes. Covers test frameworks (Vitest 5.x for CLI/MCP/REST/core/utils, Jest 30.x for webapp, bashunit + Cypress for e2e), MSW-backed provider integration tests, test patterns (describe/it, mandatory shared builder modules with no local fixture helpers, mocks via vi.fn), test commands, coverage requirements, and the Red-Green-Refactor cycle. USE FOR: writing tests for behavioral code changes, write tests, run tests, test this, add behavior tests, integration tests, MSW, msw, mock provider API, testing, coverage, behavioral TDD, test-driven development, vitest, jest, test pattern, test convention. DO NOT USE FOR: content-only updates such as documentation pages, README or VitePress prose, metric-reference URLs, labels, targets, citation metadata, static catalog copy, generated content, or configuration values; linting (use lint skill), building (use build commands directly), debugging production issues."
 ---
 
 # TDD Skill — Software Metrics Machine
@@ -100,45 +100,61 @@ describe('ServiceName', () => {
 - Use in-memory repository builders (`ReadPullRequestsRepositoryBuilder`, `PipelinesRepositoryBuilder`, `RepositoryBuilder<T>`) — these create real implementations, not mocks. If your test needs to spy on method calls, wrap with `vi.spyOn()` in the test itself.
 
 ### Builder Pattern (REQUIRED)
-All test data and mocks MUST be created through builders. Do NOT inline mock objects or raw data in test files — this avoids repeating setup across files.
+All test data, provider API responses, batches, and in-memory repositories MUST be created through shared builders. Do NOT inline mock objects or raw data in test files, and do NOT define local fixture helper functions (`createPullRequest()`, `makeIssue()`, `createIssueBatchEndingAfter()`, or similar) inside a test file. If a builder is missing a field or scenario, extend the shared builder module with a `with...()` method or a new builder class and use it from the test.
 
-**Domain data builders** (in `packages/core/__tests__/builders/builders.ts`):
+**Domain data builders** (`packages/core/src/test/domain/domain-builders.ts`, `packages/core/src/test/domain/configuration-builder.ts`):
 ```typescript
-import {
-  PullRequestBuilder, PipelineRunBuilder, CommitBuilder,
-  PullRequestJsonResponseBuilder, PullRequestCommentJsonResponseBuilder,
-} from './builders/builders';
+import { CommitBuilder, PipelineRunBuilder } from '../../test/domain/domain-builders';
+import { TestConfigurationBuilder } from '../../test/domain/configuration-builder';
 
-// Domain types
-const pr = new PullRequestBuilder()
-  .withAuthor('Alice')
-  .withTitle('Feature X')
-  .withCreatedAt('2024-01-01T00:00:00Z')
-  .withMergedAt('2024-01-05T00:00:00Z')
-  .withComments(3)
+const run = new PipelineRunBuilder()
+  .withId('run-1')
+  .withStatus('completed')
+  .withConclusion('success')
+  .withBranch('main')
   .build();
 
-// GitHub API response types (replaces ad-hoc createPullRequest() helpers)
+const config = new TestConfigurationBuilder().withGetPathFromGitProvider(tempDir).build();
+```
+
+**GitHub API response builders** (`packages/core/src/test/github/github-builders.ts`):
+```typescript
+import {
+  PullRequestJsonResponseBuilder,
+  PullRequestCommentJsonResponseBuilder,
+  GitHubIssueJsonResponseBuilder,
+  GitHubIssueBatchBuilder,
+  GitHubIssueCommentJsonResponseBuilder,
+} from '../../test/github/github-builders';
+
 const rawPr = new PullRequestJsonResponseBuilder()
   .withAuthor('alice')
   .withLabels([{ id: '1', node_id: '', url: '', name: 'bug', color: '', default: false, description: '' }])
   .withCreatedAt('2026-05-10T00:00:00Z')
   .build();
 
-const comment = new PullRequestCommentJsonResponseBuilder()
-  .withAuthor('reviewer')
-  .withBody('Looks good')
-  .withCreatedAt('2026-05-10T01:00:00Z')
+const issue = new GitHubIssueJsonResponseBuilder()
+  .withId(1)
+  .withNumber(10)
+  .withState('open')
+  .withIssueFieldValues([
+    { issue_field_id: 1, issue_field_name: 'Effort', data_type: 'number', value: 8 },
+  ])
+  .build();
+
+const page = new GitHubIssueBatchBuilder()
+  .withCount(100)
+  .withLastCreatedAt('2026-06-01T00:00:00.000Z')
   .build();
 ```
 
-**In-memory repository builders** (in `packages/core/__tests__/builders/builders.ts`):
+**In-memory repository builders** (`packages/core/src/test/repositories/repository-builders.ts`):
 ```typescript
 import {
   ReadPullRequestsRepositoryBuilder,
   PipelinesRepositoryBuilder,
   RepositoryBuilder,
-} from './builders/builders';
+} from '../../test/repositories/repository-builders';
 
 // IReadPullRequestsRepository (real in-memory impl)
 const prRepo = new ReadPullRequestsRepositoryBuilder()
@@ -225,7 +241,7 @@ Rules:
 - Read request details from `request.url` / `request.json()` when the test needs to assert a query, JQL string, body, or header.
 - Model pagination by branching on `startAt` / `page` query params and returning two pages.
 - Model auth and failure paths with `HttpResponse.json(body, { status: 401 })` and `new HttpResponse(null, { status: 404 })`.
-- Use builders for provider payloads when a builder exists; otherwise keep fixture helpers local to the provider test file.
+- Use builders for every provider payload — never keep fixture helper functions local to the provider test file. If the payload or batch needs something new, extend `packages/core/src/test/github/github-builders.ts` (or the matching shared builder module) and use it from the MSW handler.
 - Webapp Cypress already uses its own MSW server (`apps/webapp/cypress/mocks/`); keep that setup and do not reintroduce `cy.intercept`.
 - In webapp Cypress, every endpoint ANY visited route fetches must have a fixture in `apps/webapp/cypress/mocks/` (`rest-fixtures.mjs` per pathname, `pipelineDetectorResponses` + handler for query-param-keyed endpoints); an `[MSW] Warning: intercepted a request without a matching request handler` in `cy:run` output is a missing fixture, not noise. Fixture data must be realistic and internally consistent (totals = sum of series, percentages = underlying ratios, summary agrees with detail rows), never arbitrary or random placeholders.
 - A real-API test is never an acceptable alternative. Delete or convert `it.skipIf(!process.env.RUN_..._INTEGRATION_TESTS)` suites.
@@ -389,9 +405,8 @@ Make these edits directly and verify them with the relevant schema/content check
 - Integration tests go in `__tests__/providers/<name>/*.integration.test.ts` or `.test.ts`
 - Prefix unused callback params with `_` (consistent with ESLint rule)
 - Do NOT add `"type": "module"` to `packages/core` or `packages/utils` — this breaks Vitest
-- **All test data and in-memory repositories MUST go through builders** — never create inline data objects or ad-hoc helper functions like `createPullRequest()`. Always use the builders in `packages/core/__tests__/builders/builders.ts`. If a builder doesn't exist for your type, add one — don't create inline helpers.
+- **All test data, provider API responses, and in-memory repositories MUST go through shared builders** — never create inline data objects or ad-hoc fixture helper functions like `createPullRequest()`, `makeIssue()`, `createIssueBatch...()`, or local `buildX()` wrappers in a test file. Use the shared builder modules under `packages/core/src/test/` (`domain/domain-builders.ts`, `domain/configuration-builder.ts`, `github/github-builders.ts`, `repositories/repository-builders.ts`, `infrastructure/mock-logger-builder.ts`) and `apps/webapp/__tests__/builders/`. If a builder doesn't exist for your type or needs a new field/scenario, add a `with...()` method or builder class to the shared module — never create local helpers, and never copy inline payloads between tests.
 - **Builders must NEVER use `vi.fn()`** — they create real objects (plain data objects, in-memory implementations). If a test needs to spy on method calls or mock specific behavior, use `vi.spyOn()` or `vi.fn()` directly in the test file.
-- When adding a new builder, follow the naming convention: `{TypeName}Builder` with `with{FieldName}()` methods returning `this` for chaining, and a `build(): TypeName` method that returns a shallow clone (`{ ...this.data }`).
-- Source-level builders (like `PipelineGitHubRunBuilder` in `packages/core/src/test/`) are acceptable for production code, but test-only builders belong in `packages/core/__tests__/builders/builders.ts`.
-- Do NOT mock components under `@/components/` or reactjs hooks. 
-- Do NOT use map, filters, foor loops in test code. Use builders to create test data and repositories instead. Prefer jest.each, vitest.each, or parameterized tests for multiple scenarios.
+- When adding a new builder, follow the naming convention: `{TypeName}Builder` with `with{FieldName}()` methods returning `this` for chaining, and a `build(): TypeName` method that returns a shallow clone (`{ ...this.data }`). For multi-item API payloads add a batch builder (for example `GitHubIssueBatchBuilder` with `withCount()`, `withStartId()`, `withCreatedAt()`, `withLastCreatedAt()`) instead of loops or `Array.from` in tests.
+- Do NOT mock components under `@/components/` or reactjs hooks.
+- Do NOT use map, filters, for loops, or `Array.from` in test code. Use builders to create test data and repositories instead. Prefer jest.each, vitest.each, or parameterized tests for multiple scenarios.

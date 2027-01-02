@@ -10,7 +10,7 @@ Check the diff against these rules:
 - Abstract types are named without Hungarian prefixes: no `I`-prefixed interfaces, and no `T`-prefixed type aliases or generic parameters (`<T>`, `<TItem>`) — use the clean role name and keep concrete classes qualified when needed.
 - `packages/core` and `packages/utils` stay CommonJS; imports use `@smmachine/core` / `@smmachine/utils`, never `src/` or `dist/` paths directly.
 - Data mutability boundary is respected: only CLI commands generate/persist data; REST, webapp, and MCP stay read-only.
-- Tests use builders (never inline mock objects), avoid loops/conditionals inside test bodies, and use `renderWithProviders()` / `userEvent` for webapp tests.
+- Tests use shared builders for every fixture — domain data, provider API responses, batches, and in-memory repositories — instead of inline mock objects or local fixture helper functions (`createX()`, `makeX()`, local `buildX()` wrappers, `createIssueBatch...()`); flag any helper function declared inside a test file and require extending the shared builder module (including batch builders such as `GitHubIssueBatchBuilder`) instead. Tests avoid loops/conditionals/`Array.from` inside test bodies, and use `renderWithProviders()` / `userEvent` for webapp tests.
 - Provider integration tests use MSW (`msw/node`) with `onUnhandledFrame: 'error'`; no real external calls, network access, or `RUN_*_INTEGRATION_TESTS` gates.
 - Renames are atomic across layers (no deprecated aliases or compatibility shims).
 - Behavioral regressions have a test that reproduces the failure before the fix; content-only documentation, citation, and catalog copy updates do not require new tests

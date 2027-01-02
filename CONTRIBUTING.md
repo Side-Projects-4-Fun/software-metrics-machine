@@ -565,6 +565,7 @@ STRYKER_FULL=1 BASE_REF= bash scripts/mutation-changed.sh apps/rest @smmachine/r
 - Shared Vitest config lives in `vitest.base.config.ts`
 - `packages/core` runs with `isolate: false` (see `packages/core/vitest.config.ts`) so one worker reuses its module registry across files; never add module-level `vi.mock(...)` there — inject the collaborator instead (see `CommitTraverser`, `GitCloneService`, `SonarqubeMeasuresClient` dependency hooks) or later files inherit the mock
 - Provider integration tests mock HTTP with MSW (`msw` + `msw/node`), never real Jira/GitHub/GitLab/SonarQube endpoints; see the `tdd` skill for the canonical setup
+- All test data, provider API responses, batches, and in-memory repositories use the shared builders (`packages/core/src/test/domain/domain-builders.ts`, `packages/core/src/test/domain/configuration-builder.ts`, `packages/core/src/test/github/github-builders.ts`, `packages/core/src/test/repositories/repository-builders.ts`, `packages/core/src/test/infrastructure/mock-logger-builder.ts`, `apps/webapp/__tests__/builders/`). Do not declare ad-hoc fixture helper functions (`createX()`, `makeX()`, local `buildX()` wrappers or batch factories) or inline response payloads in test files — extend the shared builder module, including batch builders (for example `GitHubIssueBatchBuilder`) for multi-item API pages
 
 ### Writing tests
 

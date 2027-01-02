@@ -63,32 +63,33 @@ export function formatChangeRequestMetrics(
   }
 
   if (options.format === 'csv') {
-    const rows: string[][] = [['metric', 'value']];
-    if (data.totalChangeRequests !== undefined) {
-      rows.push(['total_prs', String(data.totalChangeRequests)]);
-    }
-    if (data.leadTime?.average !== undefined) {
-      rows.push(['lead_time_days', String(data.leadTime.average)]);
-    }
-    if (data.commentSummary?.total !== undefined) {
-      rows.push(['total_comments', String(data.commentSummary.total)]);
-    }
-    return stringifyCsv(rows, false);
+    return buildChangeRequestMetricsCsv(data);
   }
 
+  return buildChangeRequestMetricsText(data);
+}
+
+function buildChangeRequestMetricsCsv(data: ChangeRequestMetrics): string {
+  const rows: string[][] = [['metric', 'value']];
+  if (data.totalChangeRequests !== undefined) {
+    rows.push(['total_prs', String(data.totalChangeRequests)]);
+  }
+  if (data.leadTime?.average !== undefined) {
+    rows.push(['lead_time_days', String(data.leadTime.average)]);
+  }
+  if (data.commentSummary?.total !== undefined) {
+    rows.push(['total_comments', String(data.commentSummary.total)]);
+  }
+  return stringifyCsv(rows, false);
+}
+
+function buildChangeRequestMetricsText(data: ChangeRequestMetrics): string {
   let output = '\n📊 Change Request Metrics\n';
   output += '═══════════════════════════════════════\n';
   output += `Total change requests: ${data.totalChangeRequests || 'N/A'}\n`;
 
   if (data.leadTime) {
-    const unit = data.leadTime.unit || 'days';
-    const formattedDuration =
-      unit === 'days'
-        ? formatDuration(data.leadTime.average || 0, 'days')
-        : unit === 'hours'
-          ? formatDuration(data.leadTime.average || 0, 'hours')
-          : formatDuration(data.leadTime.average || 0, 'minutes');
-    output += `Lead Time: ${formattedDuration}\n`;
+    output += `Lead Time: ${formatLeadTimeDuration(data.leadTime)}\n`;
   }
 
   if (data.commentSummary) {
@@ -103,6 +104,17 @@ export function formatChangeRequestMetrics(
   }
 
   return output;
+}
+
+function formatLeadTimeDuration(leadTime: { average?: number; unit?: string }): string {
+  const unit = leadTime.unit || 'days';
+  if (unit === 'days') {
+    return formatDuration(leadTime.average || 0, 'days');
+  }
+  if (unit === 'hours') {
+    return formatDuration(leadTime.average || 0, 'hours');
+  }
+  return formatDuration(leadTime.average || 0, 'minutes');
 }
 
 export function formatDeploymentMetrics(

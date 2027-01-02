@@ -1,4 +1,8 @@
 import type {
+  GitHubIssueCommentJsonResponse,
+  GitHubIssueFieldValueJsonResponse,
+  GitHubIssueJsonResponse,
+  GitHubIssueLabelJsonResponse,
   PullRequestCommentJsonResponse,
   PullRequestJsonResponse,
   PullRequestLabelJsonResponse,
@@ -371,6 +375,184 @@ export class PipelineGitHubJobBuilder {
   }
 
   build(): WorkflowJobJsonResponse {
+    return { ...this.data };
+  }
+}
+
+export class GitHubIssueJsonResponseBuilder {
+  private data: GitHubIssueJsonResponse = {
+    id: 1,
+    number: 10,
+    title: 'Fix the bug',
+    body: 'Body',
+    state: 'open',
+    html_url: 'https://github.com/owner/repo/issues/10',
+    url: 'https://api.github.com/repos/owner/repo/issues/10',
+    comments: 0,
+    created_at: '2026-05-01T10:00:00.000Z',
+    updated_at: '2026-05-02T10:00:00.000Z',
+    closed_at: null,
+    assignee: { login: 'alice' },
+    user: { login: 'bob' },
+    labels: [{ name: 'bug' }, 'backend'],
+  };
+
+  withId(id: number): this {
+    this.data.id = id;
+    return this;
+  }
+
+  withNumber(number: number): this {
+    this.data.number = number;
+    return this;
+  }
+
+  withTitle(title: string): this {
+    this.data.title = title;
+    return this;
+  }
+
+  withBody(body: string): this {
+    this.data.body = body;
+    return this;
+  }
+
+  withState(state: GitHubIssueJsonResponse['state']): this {
+    this.data.state = state;
+    return this;
+  }
+
+  withCreatedAt(date: string): this {
+    this.data.created_at = date;
+    return this;
+  }
+
+  withUpdatedAt(date: string): this {
+    this.data.updated_at = date;
+    return this;
+  }
+
+  withClosedAt(date: string | null): this {
+    this.data.closed_at = date;
+    return this;
+  }
+
+  withAuthor(login: string): this {
+    this.data.user = { login };
+    return this;
+  }
+
+  withAssignee(login: string): this {
+    this.data.assignee = { login };
+    return this;
+  }
+
+  withLabels(labels: Array<GitHubIssueLabelJsonResponse | string>): this {
+    this.data.labels = [...labels];
+    return this;
+  }
+
+  withIssueFieldValues(values: GitHubIssueFieldValueJsonResponse[]): this {
+    this.data.issue_field_values = [...values];
+    return this;
+  }
+
+  asPullRequest(): this {
+    this.data.pull_request = {};
+    return this;
+  }
+
+  build(): GitHubIssueJsonResponse {
+    return { ...this.data };
+  }
+}
+
+export class GitHubIssueBatchBuilder {
+  private count = 1;
+  private startId = 1;
+  private createdAt = '2026-05-01T10:00:00.000Z';
+  private lastCreatedAt?: string;
+
+  withCount(count: number): this {
+    this.count = count;
+    return this;
+  }
+
+  withStartId(startId: number): this {
+    this.startId = startId;
+    return this;
+  }
+
+  withCreatedAt(createdAt: string): this {
+    this.createdAt = createdAt;
+    return this;
+  }
+
+  withLastCreatedAt(createdAt: string): this {
+    this.lastCreatedAt = createdAt;
+    return this;
+  }
+
+  build(): GitHubIssueJsonResponse[] {
+    return Array.from({ length: this.count }, (_, index) => {
+      const issueNumber = this.startId + index;
+      const isLast = index === this.count - 1;
+      return new GitHubIssueJsonResponseBuilder()
+        .withId(issueNumber)
+        .withNumber(issueNumber)
+        .withCreatedAt(isLast && this.lastCreatedAt ? this.lastCreatedAt : this.createdAt)
+        .build();
+    });
+  }
+}
+
+export class GitHubIssueCommentJsonResponseBuilder {
+  private data: GitHubIssueCommentJsonResponse = {
+    id: 1,
+    body: 'Issue comment',
+    html_url: 'https://github.com/owner/repo/issues/10#issuecomment-1',
+    issue_url: 'https://api.github.com/repos/owner/repo/issues/10',
+    created_at: '2026-05-03T10:00:00.000Z',
+    updated_at: '2026-05-03T10:00:00.000Z',
+    user: { login: 'alice' },
+  };
+
+  withId(id: number): this {
+    this.data.id = id;
+    return this;
+  }
+
+  withBody(body: string): this {
+    this.data.body = body;
+    return this;
+  }
+
+  withHtmlUrl(url: string): this {
+    this.data.html_url = url;
+    return this;
+  }
+
+  withIssueUrl(url: string): this {
+    this.data.issue_url = url;
+    return this;
+  }
+
+  withCreatedAt(date: string): this {
+    this.data.created_at = date;
+    return this;
+  }
+
+  withUpdatedAt(date: string): this {
+    this.data.updated_at = date;
+    return this;
+  }
+
+  withAuthor(login: string): this {
+    this.data.user = { login };
+    return this;
+  }
+
+  build(): GitHubIssueCommentJsonResponse {
     return { ...this.data };
   }
 }

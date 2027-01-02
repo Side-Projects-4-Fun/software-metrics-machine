@@ -903,5 +903,40 @@ describe('cli: Change Request Commands', () => {
       expect(output).toContain('total_prs,42');
       expect(output).toContain('lead_time_days,2.5');
     });
+
+    it('should format change request metrics with hour lead times and empty values', () => {
+      const output = formatChangeRequestMetrics(
+        {
+          totalChangeRequests: 0,
+          leadTime: { average: 3, unit: 'hours' },
+          commentSummary: { total: 0 },
+          labelSummary: {},
+        },
+        { format: 'text' }
+      );
+
+      expect(output).toContain('Total change requests: N/A');
+      expect(output).toContain('Lead Time: 3h');
+      expect(output).toContain('Total Comments: N/A');
+      expect(output).not.toContain('Labels:');
+    });
+
+    it('should format change request metrics with minute lead times when the unit is not days or hours', () => {
+      const output = formatChangeRequestMetrics(
+        { leadTime: { average: 45, unit: 'minutes' } },
+        { format: 'text' }
+      );
+
+      expect(output).toContain('Lead Time: 45 min');
+      expect(output).not.toContain('Total Comments:');
+    });
+
+    it('should omit absent optional metrics from the change request CSV output', () => {
+      const output = formatChangeRequestMetrics({ totalChangeRequests: 4 }, { format: 'csv' });
+
+      expect(output).toContain('total_prs,4');
+      expect(output).not.toContain('lead_time_days');
+      expect(output).not.toContain('total_comments');
+    });
   });
 });

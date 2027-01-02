@@ -147,52 +147,14 @@ export class GitHubIssuesClient implements IssuesClient {
         `Fetching GitHub issues page ${page} for ${this.owner}/${this.repo} (state: ${state})`
       );
 
-      const response = await this.retriableClient.rateLimitedGet<GitHubIssueJsonResponse[]>(
-        `/repos/${this.owner}/${this.repo}/issues`,
-        {
-          params: {
-            state,
-            sort: 'created',
-            direction: 'asc',
-            per_page: PAGE_SIZE,
-            page,
-            since: options?.startDate,
-            labels: options?.labels?.join(',') || undefined,
-          },
-        }
-      );
-
-      const batch = response.data;
+      const batch = await this.fetchIssuesPage(page, state, options);
       if (batch.length === 0) {
         break;
       }
 
-      for (const item of batch) {
-        if (item.pull_request) {
-          continue;
-        }
+      issues.push(...this.collectIssuesFromBatch(batch, options));
 
-        if (!isWithinWindow(item.created_at, options?.startDate, options?.endDate)) {
-          continue;
-        }
-
-        if (!this.matchesStatus(item, options?.status)) {
-          continue;
-        }
-
-        issues.push(this.toDomainIssue(item));
-      }
-
-      const lastCreatedAt = batch[batch.length - 1]?.created_at;
-      if (
-        options?.endDate &&
-        lastCreatedAt &&
-        new Date(lastCreatedAt).getTime() > new Date(options.endDate).getTime()
-      ) {
-        break;
-      }
-
-      if (batch.length < PAGE_SIZE) {
+      if (this.reachedIssuePaginationEnd(batch, options?.endDate)) {
         break;
       }
 
@@ -201,6 +163,64 @@ export class GitHubIssuesClient implements IssuesClient {
 
     this.logger.info(`Fetched ${issues.length} GitHub issues total`);
     return issues;
+  }
+
+  private async fetchIssuesPage(
+    page: number,
+    state: IssueState,
+    options?: IssueQueryOptions
+  ): Promise<GitHubIssueJsonResponse[]> {
+    const response = await this.retriableClient.rateLimitedGet<GitHubIssueJsonResponse[]>(
+      `/repos/${this.owner}/${this.repo}/issues`,
+      {
+        params: {
+          state,
+          sort: 'created',
+          direction: 'asc',
+          per_page: PAGE_SIZE,
+          page,
+          since: options?.startDate,
+          labels: options?.labels?.join(',') || undefined,
+        },
+      }
+    );
+
+    return response.data;
+  }
+
+  private collectIssuesFromBatch(
+    batch: GitHubIssueJsonResponse[],
+    options?: IssueQueryOptions
+  ): Issue[] {
+    const issues: Issue[] = [];
+    for (const item of batch) {
+      if (this.shouldSkipIssue(item, options)) {
+        continue;
+      }
+      issues.push(this.toDomainIssue(item));
+    }
+    return issues;
+  }
+
+  private shouldSkipIssue(item: GitHubIssueJsonResponse, options?: IssueQueryOptions): boolean {
+    if (item.pull_request) {
+      return true;
+    }
+    if (!isWithinWindow(item.created_at, options?.startDate, options?.endDate)) {
+      return true;
+    }
+    return !this.matchesStatus(item, options?.status);
+  }
+
+  private reachedIssuePaginationEnd(batch: GitHubIssueJsonResponse[], endDate?: string): boolean {
+    if (batch.length < PAGE_SIZE) {
+      return true;
+    }
+    const lastCreatedAt = batch[batch.length - 1]?.created_at;
+    if (!endDate || !lastCreatedAt) {
+      return false;
+    }
+    return new Date(lastCreatedAt).getTime() > new Date(endDate).getTime();
   }
 
   private async fetchCommentsForIssue(issueKey: string): Promise<IssueComment[]> {

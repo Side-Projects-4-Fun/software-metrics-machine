@@ -132,7 +132,7 @@ const config: DashboardGlobalConfiguration = {
 };
 ```
 
-**If a builder doesn't exist for a type, add one — don't create inline `makeX()` helpers.**
+**If a builder doesn't exist for a type, add one — don't create inline `createX()`/`makeX()` helpers or local fixture functions in test files.**
 
 Builder naming convention: `{TypeName}Builder` with `with{FieldName}()` methods returning `this` for chaining, and a `build(): TypeName` method that returns a shallow clone.
 
@@ -411,6 +411,7 @@ pnpm lint                                # Zero errors AND zero warnings
 ## Anti-Patterns to Avoid
 
 - ❌ Inline mock data in test files — use builders
+- ❌ Local fixture helper functions (`createX()`, `makeX()`, `buildX()`, or batch factories) in test files — extend the shared builder module instead
 - ❌ Manual provider wrapping in tests — use `renderWithProviders()`
 - ❌ Re-declaring global mocks — use `jest.requireMock()`
 - ❌ `jest.clearAllMocks()` — `clearMocks: true` handles this
