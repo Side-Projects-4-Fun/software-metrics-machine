@@ -165,10 +165,6 @@ describe('GithubPrsClient rate limit integration', () => {
   });
 
   describe('fetchPRs sort order', () => {
-    function makePR(id: string, createdAt: string): Record<string, string> {
-      return { id, number: id, created_at: createdAt, updated_at: createdAt, state: 'open' };
-    }
-
     it('should sort by created DESC (newest first) by default', async () => {
       mockGet.mockResolvedValue({ data: [], headers: {} });
 
@@ -183,11 +179,41 @@ describe('GithubPrsClient rate limit integration', () => {
     it('should include PRs with created_at >= startDate and stop when older', async () => {
       mockGet
         .mockResolvedValueOnce({
-          data: [makePR('4', '2026-06-20T12:00:00Z'), makePR('3', '2026-06-15T12:00:00Z')],
+          data: [
+            new PullRequestJsonResponseBuilder()
+              .withId('4')
+              .withNumber('4')
+              .withCreatedAt('2026-06-20T12:00:00Z')
+              .withUpdatedAt('2026-06-20T12:00:00Z')
+              .withState('open')
+              .build(),
+            new PullRequestJsonResponseBuilder()
+              .withId('3')
+              .withNumber('3')
+              .withCreatedAt('2026-06-15T12:00:00Z')
+              .withUpdatedAt('2026-06-15T12:00:00Z')
+              .withState('open')
+              .build(),
+          ],
           headers: {},
         })
         .mockResolvedValueOnce({
-          data: [makePR('2', '2026-06-10T12:00:00Z'), makePR('1', '2026-06-05T12:00:00Z')],
+          data: [
+            new PullRequestJsonResponseBuilder()
+              .withId('2')
+              .withNumber('2')
+              .withCreatedAt('2026-06-10T12:00:00Z')
+              .withUpdatedAt('2026-06-10T12:00:00Z')
+              .withState('open')
+              .build(),
+            new PullRequestJsonResponseBuilder()
+              .withId('1')
+              .withNumber('1')
+              .withCreatedAt('2026-06-05T12:00:00Z')
+              .withUpdatedAt('2026-06-05T12:00:00Z')
+              .withState('open')
+              .build(),
+          ],
           headers: {},
         });
 

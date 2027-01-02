@@ -1,22 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import type { PipelineRun } from '..';
 import { DefaultPipelinesService } from '..';
-import type { EnvironmentConfiguration } from '../../../infrastructure';
 import { TimeZoneProvider } from '../../../infrastructure';
 import { PipelineJobBuilder, PipelineRunBuilder } from '../../../test/domain/domain-builders';
+import { PipelineDeploymentRunBuilder } from '../../../test/domain/evaluation-builders';
 import { TestConfigurationBuilder } from '../../../test/domain/configuration-builder';
 import { MockLoggerBuilder } from '../../../test/infrastructure/mock-logger-builder';
 import { PipelinesRepositoryBuilder } from '../../../test/repositories/repository-builders';
 
 const logger = new MockLoggerBuilder().build();
-
-function buildDeploymentTargetConfig(): EnvironmentConfiguration {
-  return new TestConfigurationBuilder()
-    .withExtra('getDeploymentFrequencyTargets', () => [
-      { pipeline: '.github/workflows/release.yml', job: 'deploy-production' },
-    ])
-    .build();
-}
 
 describe('PipelinesService behavior', () => {
   it('calculates exact run totals and success rate from repository data', async () => {
@@ -89,13 +80,43 @@ describe('PipelinesService behavior', () => {
   it('fills daily deployment gaps for configured deployment targets', async () => {
     const repository = new PipelinesRepositoryBuilder()
       .withPipelineRuns([
-        buildDeployRun('deploy-1', 1, '2025-01-01T08:00:00Z', 'job-1'),
-        buildDeployRun('deploy-3', 2, '2025-01-03T08:00:00Z', 'job-3'),
+        new PipelineDeploymentRunBuilder()
+          .withDeployment({
+            id: 'deploy-1',
+            number: 1,
+            name: 'Build',
+            createdAt: '2025-01-01T08:00:00Z',
+            updatedAt: '2025-01-01T08:00:00Z',
+            path: '.github/workflows/release.yml',
+            jobId: 'job-1',
+            jobName: 'deploy-production',
+            jobStartedAt: '2025-01-01T08:00:00Z',
+            jobCompletedAt: '2025-01-01T08:00:00Z',
+          })
+          .build(),
+        new PipelineDeploymentRunBuilder()
+          .withDeployment({
+            id: 'deploy-3',
+            number: 2,
+            name: 'Build',
+            createdAt: '2025-01-03T08:00:00Z',
+            updatedAt: '2025-01-03T08:00:00Z',
+            path: '.github/workflows/release.yml',
+            jobId: 'job-3',
+            jobName: 'deploy-production',
+            jobStartedAt: '2025-01-03T08:00:00Z',
+            jobCompletedAt: '2025-01-03T08:00:00Z',
+          })
+          .build(),
       ])
       .build();
     const service = new DefaultPipelinesService(
       repository,
-      buildDeploymentTargetConfig(),
+      new TestConfigurationBuilder()
+        .withDeploymentFrequencyTargets([
+          { pipeline: '.github/workflows/release.yml', job: 'deploy-production' },
+        ])
+        .build(),
       logger,
       new TimeZoneProvider('UTC')
     );
@@ -112,13 +133,43 @@ describe('PipelinesService behavior', () => {
   it('aggregates deployment frequency by week using the timezone provider keys', async () => {
     const repository = new PipelinesRepositoryBuilder()
       .withPipelineRuns([
-        buildDeployRun('deploy-1', 1, '2025-01-01T08:00:00Z', 'job-1'),
-        buildDeployRun('deploy-3', 2, '2025-01-03T08:00:00Z', 'job-3'),
+        new PipelineDeploymentRunBuilder()
+          .withDeployment({
+            id: 'deploy-1',
+            number: 1,
+            name: 'Build',
+            createdAt: '2025-01-01T08:00:00Z',
+            updatedAt: '2025-01-01T08:00:00Z',
+            path: '.github/workflows/release.yml',
+            jobId: 'job-1',
+            jobName: 'deploy-production',
+            jobStartedAt: '2025-01-01T08:00:00Z',
+            jobCompletedAt: '2025-01-01T08:00:00Z',
+          })
+          .build(),
+        new PipelineDeploymentRunBuilder()
+          .withDeployment({
+            id: 'deploy-3',
+            number: 2,
+            name: 'Build',
+            createdAt: '2025-01-03T08:00:00Z',
+            updatedAt: '2025-01-03T08:00:00Z',
+            path: '.github/workflows/release.yml',
+            jobId: 'job-3',
+            jobName: 'deploy-production',
+            jobStartedAt: '2025-01-03T08:00:00Z',
+            jobCompletedAt: '2025-01-03T08:00:00Z',
+          })
+          .build(),
       ])
       .build();
     const service = new DefaultPipelinesService(
       repository,
-      buildDeploymentTargetConfig(),
+      new TestConfigurationBuilder()
+        .withDeploymentFrequencyTargets([
+          { pipeline: '.github/workflows/release.yml', job: 'deploy-production' },
+        ])
+        .build(),
       logger,
       new TimeZoneProvider('UTC')
     );
@@ -133,13 +184,43 @@ describe('PipelinesService behavior', () => {
   it('aggregates deployment frequency by month', async () => {
     const repository = new PipelinesRepositoryBuilder()
       .withPipelineRuns([
-        buildDeployRun('deploy-1', 1, '2025-01-01T08:00:00Z', 'job-1'),
-        buildDeployRun('deploy-3', 2, '2025-01-03T08:00:00Z', 'job-3'),
+        new PipelineDeploymentRunBuilder()
+          .withDeployment({
+            id: 'deploy-1',
+            number: 1,
+            name: 'Build',
+            createdAt: '2025-01-01T08:00:00Z',
+            updatedAt: '2025-01-01T08:00:00Z',
+            path: '.github/workflows/release.yml',
+            jobId: 'job-1',
+            jobName: 'deploy-production',
+            jobStartedAt: '2025-01-01T08:00:00Z',
+            jobCompletedAt: '2025-01-01T08:00:00Z',
+          })
+          .build(),
+        new PipelineDeploymentRunBuilder()
+          .withDeployment({
+            id: 'deploy-3',
+            number: 2,
+            name: 'Build',
+            createdAt: '2025-01-03T08:00:00Z',
+            updatedAt: '2025-01-03T08:00:00Z',
+            path: '.github/workflows/release.yml',
+            jobId: 'job-3',
+            jobName: 'deploy-production',
+            jobStartedAt: '2025-01-03T08:00:00Z',
+            jobCompletedAt: '2025-01-03T08:00:00Z',
+          })
+          .build(),
       ])
       .build();
     const service = new DefaultPipelinesService(
       repository,
-      buildDeploymentTargetConfig(),
+      new TestConfigurationBuilder()
+        .withDeploymentFrequencyTargets([
+          { pipeline: '.github/workflows/release.yml', job: 'deploy-production' },
+        ])
+        .build(),
       logger,
       new TimeZoneProvider('UTC')
     );
@@ -258,31 +339,3 @@ describe('PipelinesService behavior', () => {
     ]);
   });
 });
-
-function buildDeployRun(
-  id: string,
-  number: number,
-  completedAt: string,
-  jobId: string
-): PipelineRun {
-  return new PipelineRunBuilder()
-    .withId(id)
-    .withNumber(number)
-    .withStatus('completed')
-    .withConclusion('success')
-    .withCreatedAt(completedAt)
-    .withUpdatedAt(completedAt)
-    .withBranch('main')
-    .withPath('.github/workflows/release.yml')
-    .withJobs([
-      new PipelineJobBuilder()
-        .withId(jobId)
-        .withName('deploy-production')
-        .withStatus('completed')
-        .withConclusion('success')
-        .withStartedAt(completedAt)
-        .withCompletedAt(completedAt)
-        .build(),
-    ])
-    .build();
-}

@@ -11,30 +11,8 @@ import {
   DefaultChangeRequestsService,
   ChangeRequestFactory,
 } from '@smmachine/core';
-import type {
-  ChangeRequestDetails,
-  ChangeRequestFilters,
-  ChangeRequestSummaryResponse,
-} from '@smmachine/core';
-
-function createChangeRequestDetails(
-  overrides: Partial<ChangeRequestDetails> = {}
-): ChangeRequestDetails {
-  return {
-    id: 1,
-    number: 1,
-    title: 'Change request',
-    createdAt: '2026-01-01T00:00:00Z',
-    updatedAt: '2026-01-01T00:00:00Z',
-    author: { login: 'alice', id: 1 },
-    labels: [],
-    state: 'open',
-    url: 'https://github.com/acme/widgets/pull/1',
-    totalComments: 0,
-    comments: [],
-    ...overrides,
-  };
-}
+import { ChangeRequestBuilder } from '@smmachine/core/test/domain/domain-builders';
+import type { ChangeRequestFilters, ChangeRequestSummaryResponse } from '@smmachine/core';
 
 describe('cli: Change Request Commands', () => {
   let program: Command;
@@ -324,9 +302,42 @@ describe('cli: Change Request Commands', () => {
 
     it('loads change requests and calls fetchPRComments for each change request number', async () => {
       loadChangeRequestsWithFiltersMock.mockResolvedValueOnce([
-        createChangeRequestDetails({ number: 1 }),
-        createChangeRequestDetails({ number: 2 }),
-        createChangeRequestDetails({ number: 3 }),
+        new ChangeRequestBuilder()
+          .withId(1)
+          .withNumber(1)
+          .withTitle('Change request')
+          .withCreatedAt('2026-01-01T00:00:00Z')
+          .withUpdatedAt('2026-01-01T00:00:00Z')
+          .withAuthor('alice', 1)
+          .withLabels([])
+          .withState('open')
+          .withUrl('https://github.com/acme/widgets/pull/1')
+          .withComments([])
+          .build(),
+        new ChangeRequestBuilder()
+          .withId(1)
+          .withNumber(2)
+          .withTitle('Change request')
+          .withCreatedAt('2026-01-01T00:00:00Z')
+          .withUpdatedAt('2026-01-01T00:00:00Z')
+          .withAuthor('alice', 1)
+          .withLabels([])
+          .withState('open')
+          .withUrl('https://github.com/acme/widgets/pull/1')
+          .withComments([])
+          .build(),
+        new ChangeRequestBuilder()
+          .withId(1)
+          .withNumber(3)
+          .withTitle('Change request')
+          .withCreatedAt('2026-01-01T00:00:00Z')
+          .withUpdatedAt('2026-01-01T00:00:00Z')
+          .withAuthor('alice', 1)
+          .withLabels([])
+          .withState('open')
+          .withUrl('https://github.com/acme/widgets/pull/1')
+          .withComments([])
+          .build(),
       ]);
 
       await program.parseAsync(
@@ -388,7 +399,18 @@ describe('cli: Change Request Commands', () => {
 
     it('defaults force and update to undefined when not provided', async () => {
       loadChangeRequestsWithFiltersMock.mockResolvedValueOnce([
-        createChangeRequestDetails({ number: 42 }),
+        new ChangeRequestBuilder()
+          .withId(1)
+          .withNumber(42)
+          .withTitle('Change request')
+          .withCreatedAt('2026-01-01T00:00:00Z')
+          .withUpdatedAt('2026-01-01T00:00:00Z')
+          .withAuthor('alice', 1)
+          .withLabels([])
+          .withState('open')
+          .withUrl('https://github.com/acme/widgets/pull/1')
+          .withComments([])
+          .build(),
       ]);
 
       await program.parseAsync([...projectArgs, 'change-requests', 'fetch-comments'], {
@@ -697,14 +719,18 @@ describe('cli: Change Request Commands', () => {
 
     function seedCommentedChangeRequest(): void {
       loadChangeRequestsWithFiltersMock.mockResolvedValueOnce([
-        createChangeRequestDetails({
-          id: 101,
-          number: 7,
-          title: 'Add checkout flow',
-          url: 'https://github.com/acme/widgets/pull/7',
-          totalComments: comments.length,
-          comments,
-        }),
+        new ChangeRequestBuilder()
+          .withId(101)
+          .withNumber(7)
+          .withTitle('Add checkout flow')
+          .withCreatedAt('2026-01-01T00:00:00Z')
+          .withUpdatedAt('2026-01-01T00:00:00Z')
+          .withAuthor('alice', 1)
+          .withLabels([])
+          .withState('open')
+          .withUrl('https://github.com/acme/widgets/pull/7')
+          .withComments(comments)
+          .build(),
       ]);
     }
 

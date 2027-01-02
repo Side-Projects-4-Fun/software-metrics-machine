@@ -6,19 +6,10 @@ import {
   isSqliteDebugEnabled,
   logSqliteLoadStats,
   SQLITE_LOAD_WARNING_THRESHOLD_BYTES,
-  type SqliteLoadStats,
 } from '../sqlite-load-stats';
+import { SqliteLoadStatsBuilder } from '../../test/infrastructure/sqlite-load-stats-builder';
 
 const MEGABYTE = 1024 * 1024;
-
-function createStats(payloadSize: number): SqliteLoadStats {
-  return buildSqliteLoadStats({
-    namespace: 'github/prs.json',
-    rows: [{ payload: 'x'.repeat(payloadSize) }],
-    startedAtMs: Date.now(),
-    heapUsedBeforeBytes: 1024,
-  });
-}
 
 describe('sqlite load stats', () => {
   afterEach(() => {
@@ -76,7 +67,7 @@ describe('sqlite load stats', () => {
     const logger = new MockLoggerBuilder().withLevel('WARN').build();
     const stderrSpy = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
 
-    logSqliteLoadStats(logger, createStats(10), 5);
+    logSqliteLoadStats(logger, new SqliteLoadStatsBuilder().withPayloadSize(10).build(), 5);
 
     expect(logger.warn).not.toHaveBeenCalled();
     expect(stderrSpy).not.toHaveBeenCalled();
@@ -86,7 +77,7 @@ describe('sqlite load stats', () => {
     vi.stubEnv('SMM_SQLITE_DEBUG', 'true');
     const logger = new MockLoggerBuilder().withLevel('WARN').build();
 
-    logSqliteLoadStats(logger, createStats(10), 5);
+    logSqliteLoadStats(logger, new SqliteLoadStatsBuilder().withPayloadSize(10).build(), 5);
 
     expect(logger.warn).toHaveBeenCalledWith(
       expect.stringContaining('github/prs.json'),
@@ -114,7 +105,7 @@ describe('sqlite load stats', () => {
     vi.stubEnv('SMM_SQLITE_DEBUG', 'true');
     const logger = new MockLoggerBuilder().withLevel('INFO').build();
 
-    logSqliteLoadStats(logger, createStats(3), 5);
+    logSqliteLoadStats(logger, new SqliteLoadStatsBuilder().withPayloadSize(3).build(), 5);
 
     expect(logger.info).toHaveBeenCalledWith(
       expect.stringContaining('github/prs.json'),
@@ -143,7 +134,7 @@ describe('sqlite load stats', () => {
     const logger = new MockLoggerBuilder().withLevel('CRITICAL').build();
     const stderrSpy = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
 
-    logSqliteLoadStats(logger, createStats(10), 5);
+    logSqliteLoadStats(logger, new SqliteLoadStatsBuilder().withPayloadSize(10).build(), 5);
 
     expect(logger.warn).not.toHaveBeenCalled();
     expect(stderrSpy).toHaveBeenCalledWith(expect.stringContaining('github/prs.json'));
@@ -157,7 +148,7 @@ describe('sqlite load stats', () => {
     const logger = new MockLoggerBuilder().withLevel('CRITICAL').build();
     const stderrSpy = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
 
-    logSqliteLoadStats(logger, createStats(3), 5);
+    logSqliteLoadStats(logger, new SqliteLoadStatsBuilder().withPayloadSize(3).build(), 5);
 
     expect(logger.info).not.toHaveBeenCalled();
     expect(logger.warn).not.toHaveBeenCalled();

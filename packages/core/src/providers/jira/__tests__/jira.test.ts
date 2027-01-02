@@ -1,6 +1,7 @@
 import { vi, describe, it, expect, beforeEach, afterEach, type MockInstance } from 'vitest';
 import axios from 'axios';
 import { JiraIssuesClient } from '../../..';
+import { JiraIssueBatchBuilder } from '../../../test/jira/jira-builders';
 import { MockLoggerBuilder } from '../../../test/infrastructure/mock-logger-builder';
 
 describe('JiraIssuesClient', () => {
@@ -165,32 +166,16 @@ describe('JiraIssuesClient', () => {
     });
 
     it('should paginate until all issues are fetched', async () => {
-      const makeIssue = (
-        key: string
-      ): {
-        key: string;
-        fields: {
-          summary: string;
-          status: { name: string };
-          created: string;
-          assignee: null;
-          labels: string[];
-        };
-      } => ({
-        key,
-        fields: { summary: key, status: { name: 'Open' }, created: '', assignee: null, labels: [] },
-      });
-
       getMock
         .mockResolvedValueOnce({
           data: {
-            issues: Array.from({ length: 100 }, (_, i) => makeIssue(`PROJ-${i}`)),
+            issues: new JiraIssueBatchBuilder().withCount(100).withStartNumber(0).build(),
             total: 150,
           },
         })
         .mockResolvedValueOnce({
           data: {
-            issues: Array.from({ length: 50 }, (_, i) => makeIssue(`PROJ-${100 + i}`)),
+            issues: new JiraIssueBatchBuilder().withCount(50).withStartNumber(100).build(),
             total: 150,
           },
         });

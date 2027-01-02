@@ -7,10 +7,13 @@ import {
   PipelineFactory,
   PipelineImplementation,
   TimeZoneProvider,
-  type PipelineDashboard,
   type PipelinesRepository,
 } from '@smmachine/core';
 import { DeploymentFrequencyService } from '@smmachine/core/domain/pipelines/services/deployment-frequency-service';
+import {
+  PipelineDashboardBuilder,
+  PipelineDashboardSummaryBuilder,
+} from '@smmachine/core/test/domain/evaluation-builders';
 import { Logger } from '@smmachine/utils';
 
 type PipelineFactoryArtifacts = ReturnType<typeof PipelineFactory.create>;
@@ -60,37 +63,6 @@ function createPipelineFactoryArtifacts(
   return artifacts;
 }
 
-function createPipelineDashboard(overrides: Partial<PipelineDashboard> = {}): PipelineDashboard {
-  return {
-    summary: {
-      total_runs: 0,
-      successful_runs: 0,
-      failed_runs: 0,
-      cancelled_runs: 0,
-      skipped_runs: 0,
-      timed_out_runs: 0,
-      success_rate: 0,
-      value: 0,
-      method: 'average',
-      first_run: null,
-      last_run: null,
-      in_progress: 0,
-      queued: 0,
-    },
-    runs_by: [],
-    runs_duration: [],
-    jobs_by_status: [],
-    jobs_time: [],
-    jobs_time_by_day: [],
-    jobs_duration_by_workflow: [],
-    jobs_reruns_by_day: [],
-    job_steps_time_by_day: [],
-    jobs_summary: [],
-    job_steps_time: [],
-    ...overrides,
-  };
-}
-
 describe('cli: Pipelines Commands', () => {
   let program: Command;
   let consoleSpy: ReturnType<typeof vi.spyOn>;
@@ -123,29 +95,28 @@ describe('cli: Pipelines Commands', () => {
     );
 
     dashboardMock = vi.spyOn(PipelineImplementation.prototype, 'dashboard').mockResolvedValue(
-      createPipelineDashboard({
-        summary: {
-          total_runs: 10,
-          successful_runs: 7,
-          failed_runs: 2,
-          cancelled_runs: 1,
-          skipped_runs: 0,
-          timed_out_runs: 0,
-          success_rate: 70,
-          value: 42,
-          method: 'average',
-          first_run: null,
-          last_run: null,
-          in_progress: 0,
-          queued: 0,
-        },
-        runs_by: [
+      new PipelineDashboardBuilder()
+        .withEmpty()
+        .withSummary(
+          new PipelineDashboardSummaryBuilder()
+            .withTotalRuns(10)
+            .withSuccessfulRuns(7)
+            .withFailedRuns(2)
+            .withCancelledRuns(1)
+            .withSkippedRuns(0)
+            .withTimedOutRuns(0)
+            .withSuccessRate(70)
+            .withValue(42)
+            .withMethod('average')
+            .build()
+        )
+        .withRunsBy([
           { period: '2026-07-01', workflow: 'ci.yml', runs: 2 },
           { period: '2026-07-02', workflow: 'ci.yml', runs: 1 },
           { period: '2026-07-02', workflow: 'release.yml', runs: 5 },
           { period: '2026-08-01', workflow: 'ci.yml', runs: 4 },
-        ],
-        runs_duration: [
+        ])
+        .withRunsDuration([
           {
             workflow: 'ci.yml',
             value: 42,
@@ -154,8 +125,8 @@ describe('cli: Pipelines Commands', () => {
             max_duration: 90,
             total_runs: 10,
           },
-        ],
-      })
+        ])
+        .build()
     );
 
     runsByStatusMock = vi
@@ -416,8 +387,9 @@ describe('cli: Pipelines Commands', () => {
   describe('pipelines jobs-summary', () => {
     it('prints jobs summary in text output', async () => {
       dashboardMock.mockResolvedValueOnce(
-        createPipelineDashboard({
-          jobs_summary: [
+        new PipelineDashboardBuilder()
+          .withEmpty()
+          .withJobsSummary([
             {
               job_name: 'build',
               total_runs: 8,
@@ -429,8 +401,8 @@ describe('cli: Pipelines Commands', () => {
               success_count: 6,
               failure_count: 2,
             },
-          ],
-        })
+          ])
+          .build()
       );
 
       await program.parseAsync(['pipelines', 'jobs-summary'], { from: 'user' });
@@ -451,8 +423,9 @@ describe('cli: Pipelines Commands', () => {
   describe('pipelines jobs-time-execution', () => {
     it('prints job execution time details', async () => {
       dashboardMock.mockResolvedValueOnce(
-        createPipelineDashboard({
-          jobs_time: [
+        new PipelineDashboardBuilder()
+          .withEmpty()
+          .withJobsTime([
             {
               job_name: 'test',
               workflow_name: 'ci.yml',
@@ -460,8 +433,8 @@ describe('cli: Pipelines Commands', () => {
               method: 'average',
               count: 4,
             },
-          ],
-        })
+          ])
+          .build()
       );
 
       await program.parseAsync(['pipelines', 'jobs-time-execution'], { from: 'user' });
@@ -476,8 +449,9 @@ describe('cli: Pipelines Commands', () => {
 
     it('uses median method when --method=median is provided', async () => {
       dashboardMock.mockResolvedValueOnce(
-        createPipelineDashboard({
-          jobs_time: [
+        new PipelineDashboardBuilder()
+          .withEmpty()
+          .withJobsTime([
             {
               job_name: 'test',
               workflow_name: 'ci.yml',
@@ -485,8 +459,8 @@ describe('cli: Pipelines Commands', () => {
               method: 'median',
               count: 4,
             },
-          ],
-        })
+          ])
+          .build()
       );
 
       await program.parseAsync(['pipelines', 'jobs-time-execution', '--method', 'median'], {
@@ -511,12 +485,13 @@ describe('cli: Pipelines Commands', () => {
   describe('pipelines jobs-by-status', () => {
     it('prints jobs grouped by status', async () => {
       dashboardMock.mockResolvedValueOnce(
-        createPipelineDashboard({
-          jobs_by_status: [
+        new PipelineDashboardBuilder()
+          .withEmpty()
+          .withJobsByStatus([
             { Status: 'success', Count: 3 },
             { Status: 'failure', Count: 1 },
-          ],
-        })
+          ])
+          .build()
       );
 
       await program.parseAsync(['pipelines', 'jobs-by-status'], { from: 'user' });

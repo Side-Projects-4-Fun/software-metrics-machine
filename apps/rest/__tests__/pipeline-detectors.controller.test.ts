@@ -6,58 +6,118 @@ import {
   type PipelineRun,
 } from '@smmachine/core';
 import { PipelineDetectorsController } from '../src/controllers/pipeline-detectors.controller';
+import {
+  PipelineJobBuilder,
+  PipelineRunBuilder,
+  PipelineStepBuilder,
+} from '@smmachine/core/test/domain/domain-builders';
 
 const WORKFLOW_PATH = '.github/workflows/ci.yml';
 
-function createRun(
-  id: string,
-  number: number,
-  conclusion: string,
-  completedAt: string,
-  event?: string
-): PipelineRun {
-  const startedAt = new Date(Date.parse(completedAt) - 10 * 60 * 1000).toISOString();
+const successRun = new PipelineRunBuilder()
+  .withId('run-1')
+  .withNumber(1)
+  .withName('CI')
+  .withStatus('completed')
+  .withConclusion('success')
+  .withCreatedAt('2026-01-01T10:00:00.000Z')
+  .withUpdatedAt('2026-01-01T10:00:00.000Z')
+  .withCompletedAt('2026-01-01T10:00:00.000Z')
+  .withStartedAt(undefined)
+  .withRunAttempt(1)
+  .withBranch('main')
+  .withPath(WORKFLOW_PATH)
+  .withJobs([
+    new PipelineJobBuilder()
+      .withRunId('run-1')
+      .withId('job-run-1')
+      .withName('test')
+      .withStatus('completed')
+      .withConclusion('success')
+      .withStartedAt('2026-01-01T09:50:00.000Z')
+      .withCompletedAt('2026-01-01T10:00:00.000Z')
+      .withSteps([
+        new PipelineStepBuilder()
+          .withName('unit')
+          .withConclusion('success')
+          .withNumber(1)
+          .withStartedAt('2026-01-01T09:50:00.000Z')
+          .withCompletedAt('2026-01-01T10:00:00.000Z')
+          .build(),
+      ])
+      .build(),
+  ])
+  .build();
 
-  return {
-    id,
-    number,
-    name: 'CI',
-    status: 'completed',
-    conclusion,
-    createdAt: completedAt,
-    updatedAt: completedAt,
-    completedAt,
-    runAttempt: 1,
-    branch: 'main',
-    event,
-    path: WORKFLOW_PATH,
-    jobs: [
-      {
-        id: `job-${id}`,
-        runId: id,
-        name: 'test',
-        startedAt,
-        completedAt,
-        conclusion,
-        status: 'completed',
-        steps: [
-          {
-            name: 'unit',
-            status: 'completed',
-            conclusion,
-            number: 1,
-            startedAt,
-            completedAt,
-          },
-        ],
-      },
-    ],
-  };
-}
+const failureRun = new PipelineRunBuilder()
+  .withId('run-2')
+  .withNumber(2)
+  .withName('CI')
+  .withStatus('completed')
+  .withConclusion('failure')
+  .withCreatedAt('2026-02-01T10:00:00.000Z')
+  .withUpdatedAt('2026-02-01T10:00:00.000Z')
+  .withCompletedAt('2026-02-01T10:00:00.000Z')
+  .withStartedAt(undefined)
+  .withRunAttempt(1)
+  .withBranch('main')
+  .withPath(WORKFLOW_PATH)
+  .withJobs([
+    new PipelineJobBuilder()
+      .withRunId('run-2')
+      .withId('job-run-2')
+      .withName('test')
+      .withStatus('completed')
+      .withConclusion('failure')
+      .withStartedAt('2026-02-01T09:50:00.000Z')
+      .withCompletedAt('2026-02-01T10:00:00.000Z')
+      .withSteps([
+        new PipelineStepBuilder()
+          .withName('unit')
+          .withConclusion('failure')
+          .withNumber(1)
+          .withStartedAt('2026-02-01T09:50:00.000Z')
+          .withCompletedAt('2026-02-01T10:00:00.000Z')
+          .build(),
+      ])
+      .build(),
+  ])
+  .build();
 
-const successRun = createRun('run-1', 1, 'success', '2026-01-01T10:00:00.000Z');
-const failureRun = createRun('run-2', 2, 'failure', '2026-02-01T10:00:00.000Z');
-const thirdSuccessRun = createRun('run-3', 3, 'success', '2026-03-01T10:00:00.000Z');
+const thirdSuccessRun = new PipelineRunBuilder()
+  .withId('run-3')
+  .withNumber(3)
+  .withName('CI')
+  .withStatus('completed')
+  .withConclusion('success')
+  .withCreatedAt('2026-03-01T10:00:00.000Z')
+  .withUpdatedAt('2026-03-01T10:00:00.000Z')
+  .withCompletedAt('2026-03-01T10:00:00.000Z')
+  .withStartedAt(undefined)
+  .withRunAttempt(1)
+  .withBranch('main')
+  .withPath(WORKFLOW_PATH)
+  .withJobs([
+    new PipelineJobBuilder()
+      .withRunId('run-3')
+      .withId('job-run-3')
+      .withName('test')
+      .withStatus('completed')
+      .withConclusion('success')
+      .withStartedAt('2026-03-01T09:50:00.000Z')
+      .withCompletedAt('2026-03-01T10:00:00.000Z')
+      .withSteps([
+        new PipelineStepBuilder()
+          .withName('unit')
+          .withConclusion('success')
+          .withNumber(1)
+          .withStartedAt('2026-03-01T09:50:00.000Z')
+          .withCompletedAt('2026-03-01T10:00:00.000Z')
+          .build(),
+      ])
+      .build(),
+  ])
+  .build();
 
 describe('PipelineDetectorsController', () => {
   function createController(
@@ -274,14 +334,76 @@ describe('PipelineDetectorsController', () => {
   });
 
   it('forwards the event filter to the pipeline repository', async () => {
-    const pushRun = createRun('run-push', 1, 'success', '2026-01-01T10:00:00.000Z', 'push');
-    const pullRequestRun = createRun(
-      'run-pr',
-      2,
-      'failure',
-      '2026-02-01T10:00:00.000Z',
-      'pull_request'
-    );
+    const pushRun = new PipelineRunBuilder()
+      .withId('run-push')
+      .withNumber(1)
+      .withName('CI')
+      .withStatus('completed')
+      .withConclusion('success')
+      .withCreatedAt('2026-01-01T10:00:00.000Z')
+      .withUpdatedAt('2026-01-01T10:00:00.000Z')
+      .withCompletedAt('2026-01-01T10:00:00.000Z')
+      .withStartedAt(undefined)
+      .withRunAttempt(1)
+      .withBranch('main')
+      .withEvent('push')
+      .withPath(WORKFLOW_PATH)
+      .withJobs([
+        new PipelineJobBuilder()
+          .withRunId('run-push')
+          .withId('job-run-push')
+          .withName('test')
+          .withStatus('completed')
+          .withConclusion('success')
+          .withStartedAt('2026-01-01T09:50:00.000Z')
+          .withCompletedAt('2026-01-01T10:00:00.000Z')
+          .withSteps([
+            new PipelineStepBuilder()
+              .withName('unit')
+              .withConclusion('success')
+              .withNumber(1)
+              .withStartedAt('2026-01-01T09:50:00.000Z')
+              .withCompletedAt('2026-01-01T10:00:00.000Z')
+              .build(),
+          ])
+          .build(),
+      ])
+      .build();
+    const pullRequestRun = new PipelineRunBuilder()
+      .withId('run-pr')
+      .withNumber(2)
+      .withName('CI')
+      .withStatus('completed')
+      .withConclusion('failure')
+      .withCreatedAt('2026-02-01T10:00:00.000Z')
+      .withUpdatedAt('2026-02-01T10:00:00.000Z')
+      .withCompletedAt('2026-02-01T10:00:00.000Z')
+      .withStartedAt(undefined)
+      .withRunAttempt(1)
+      .withBranch('main')
+      .withEvent('pull_request')
+      .withPath(WORKFLOW_PATH)
+      .withJobs([
+        new PipelineJobBuilder()
+          .withRunId('run-pr')
+          .withId('job-run-pr')
+          .withName('test')
+          .withStatus('completed')
+          .withConclusion('failure')
+          .withStartedAt('2026-02-01T09:50:00.000Z')
+          .withCompletedAt('2026-02-01T10:00:00.000Z')
+          .withSteps([
+            new PipelineStepBuilder()
+              .withName('unit')
+              .withConclusion('failure')
+              .withNumber(1)
+              .withStartedAt('2026-02-01T09:50:00.000Z')
+              .withCompletedAt('2026-02-01T10:00:00.000Z')
+              .build(),
+          ])
+          .build(),
+      ])
+      .build();
     const { controller, pipelineRepository } = createController([pushRun, pullRequestRun]);
 
     await controller.detect(

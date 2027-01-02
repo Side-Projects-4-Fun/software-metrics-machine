@@ -3,10 +3,11 @@ import * as fc from 'fast-check';
 import { ComplexityMetric, CoverageMetric, DuplicationMetric } from '../adapters/quality';
 import type { EngineeringHealthDependencies } from '../dependencies';
 import type { EngineeringHealthMetricValue } from '../types';
-import type {
-  SonarqubeComponent,
-  SonarqubeComponentMeasure,
-} from '../../providers/sonarqube/types';
+import type { SonarqubeComponentMeasure } from '../../providers/sonarqube/types';
+import {
+  SonarqubeComponentBuilder,
+  SonarqubeComponentMeasureBuilder,
+} from '../../test/sonarqube/sonarqube-builders';
 import { buildEngineeringHealthDependencies } from './engineering-health-dependencies.builder';
 
 /**
@@ -37,27 +38,6 @@ const NOISE_METRICS = fc.constantFrom(
 );
 
 const kindArbitrary = fc.constantFrom<QualityAdapterKind>('complexity', 'coverage', 'duplication');
-
-function createMeasure(metric: string, value: string | number): SonarqubeComponent {
-  const measure: SonarqubeComponent = {
-    metric,
-    value: typeof value === 'number' ? '' : value,
-    bestValue: false,
-  };
-  if (typeof value === 'number') {
-    Object.defineProperty(measure, 'value', { value, enumerable: true, configurable: true });
-  }
-  return measure;
-}
-
-function createPayload(measures: SonarqubeComponent[]): SonarqubeComponentMeasure {
-  return {
-    id: 'project',
-    key: 'project',
-    name: 'project',
-    measures,
-  };
-}
 
 function buildDependencies(
   payload: SonarqubeComponentMeasure | null
@@ -103,10 +83,23 @@ describe('SonarQube quality adapters — semantic oracles', () => {
         fc.integer({ min: 0, max: 1000 }),
         fc.array(fc.record({ metric: NOISE_METRICS, value: fc.integer({ min: 0, max: 1000 }) })),
         async (kind, targetValue, noise) => {
-          const payload = createPayload([
-            ...noise.map((measure) => createMeasure(measure.metric, measure.value)),
-            createMeasure(ADAPTER_KEYS[kind], targetValue),
-          ]);
+          const payload = new SonarqubeComponentMeasureBuilder()
+            .withId('project')
+            .withKey('project')
+            .withName('project')
+            .withMeasures([
+              ...noise.map((measure) =>
+                new SonarqubeComponentBuilder()
+                  .withMetric(measure.metric)
+                  .withValue(measure.value)
+                  .build()
+              ),
+              new SonarqubeComponentBuilder()
+                .withMetric(ADAPTER_KEYS[kind])
+                .withValue(targetValue)
+                .build(),
+            ])
+            .build();
 
           const result = await calculate(kind, payload);
 
@@ -122,7 +115,17 @@ describe('SonarQube quality adapters — semantic oracles', () => {
         kindArbitrary,
         fc.integer({ min: 0, max: 1000 }),
         async (kind, targetValue) => {
-          const payload = createPayload([createMeasure(ADAPTER_KEYS[kind], String(targetValue))]);
+          const payload = new SonarqubeComponentMeasureBuilder()
+            .withId('project')
+            .withKey('project')
+            .withName('project')
+            .withMeasures([
+              new SonarqubeComponentBuilder()
+                .withMetric(ADAPTER_KEYS[kind])
+                .withValue(String(targetValue))
+                .build(),
+            ])
+            .build();
 
           const result = await calculate(kind, payload);
 
@@ -138,9 +141,19 @@ describe('SonarQube quality adapters — semantic oracles', () => {
         kindArbitrary,
         fc.array(fc.record({ metric: NOISE_METRICS, value: fc.integer({ min: 0, max: 1000 }) })),
         async (kind, noise) => {
-          const payload = createPayload(
-            noise.map((measure) => createMeasure(measure.metric, measure.value))
-          );
+          const payload = new SonarqubeComponentMeasureBuilder()
+            .withId('project')
+            .withKey('project')
+            .withName('project')
+            .withMeasures(
+              noise.map((measure) =>
+                new SonarqubeComponentBuilder()
+                  .withMetric(measure.metric)
+                  .withValue(measure.value)
+                  .build()
+              )
+            )
+            .build();
 
           const result = await calculate(kind, payload);
 

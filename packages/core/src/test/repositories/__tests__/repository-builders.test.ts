@@ -2,53 +2,34 @@ import { describe, expect, it } from 'vitest';
 import { PipelineJobBuilder, PipelineRunBuilder } from '../../domain';
 import { PipelinesRepositoryBuilder } from '../repository-builders';
 
-function createRun(
-  id: string,
-  options: {
-    status?: string;
-    conclusion?: string;
-    branch?: string;
-    path?: string;
-    event?: string;
-    createdAt?: string;
-    jobs?: ReturnType<PipelineJobBuilder['build']>[];
-  } = {}
-) {
-  return new PipelineRunBuilder()
-    .withId(id)
-    .withNumber(1)
-    .withStatus(options.status ?? 'completed')
-    .withConclusion(options.conclusion ?? 'success')
-    .withBranch(options.branch ?? 'main')
-    .withPath(options.path ?? '.github/workflows/ci.yml')
-    .withEvent(options.event ?? 'push')
-    .withCreatedAt(options.createdAt ?? '2025-01-01T10:00:00Z')
-    .withUpdatedAt('2025-01-01T10:10:00Z')
-    .withCompletedAt(options.createdAt ?? '2025-01-01T10:10:00Z')
-    .withJobs(options.jobs)
-    .build();
-}
-
 describe('PipelinesRepositoryBuilder', () => {
   it('filters runs by date range, workflow path, branch, status, conclusion and event', async () => {
     const repository = new PipelinesRepositoryBuilder()
       .withPipelineRuns([
-        createRun('run-a', {
-          status: 'completed',
-          conclusion: 'success',
-          branch: 'main',
-          path: '.github/workflows/ci.yml',
-          event: 'push',
-          createdAt: '2025-01-01T10:00:00Z',
-        }),
-        createRun('run-b', {
-          status: 'in_progress',
-          conclusion: 'failure',
-          branch: 'develop',
-          path: '.github/workflows/release.yml',
-          event: 'pull_request',
-          createdAt: '2025-01-02T10:00:00Z',
-        }),
+        new PipelineRunBuilder()
+          .withId('run-a')
+          .withNumber(1)
+          .withStatus('completed')
+          .withConclusion('success')
+          .withBranch('main')
+          .withPath('.github/workflows/ci.yml')
+          .withEvent('push')
+          .withCreatedAt('2025-01-01T10:00:00Z')
+          .withUpdatedAt('2025-01-01T10:10:00Z')
+          .withCompletedAt('2025-01-01T10:00:00Z')
+          .build(),
+        new PipelineRunBuilder()
+          .withId('run-b')
+          .withNumber(1)
+          .withStatus('in_progress')
+          .withConclusion('failure')
+          .withBranch('develop')
+          .withPath('.github/workflows/release.yml')
+          .withEvent('pull_request')
+          .withCreatedAt('2025-01-02T10:00:00Z')
+          .withUpdatedAt('2025-01-01T10:10:00Z')
+          .withCompletedAt('2025-01-02T10:00:00Z')
+          .build(),
       ])
       .build();
 
@@ -81,8 +62,18 @@ describe('PipelinesRepositoryBuilder', () => {
   it('filters jobs by jobName and jobConclusion and drops runs without matching jobs', async () => {
     const repository = new PipelinesRepositoryBuilder()
       .withPipelineRuns([
-        createRun('run-with-test', {
-          jobs: [
+        new PipelineRunBuilder()
+          .withId('run-with-test')
+          .withNumber(1)
+          .withStatus('completed')
+          .withConclusion('success')
+          .withBranch('main')
+          .withPath('.github/workflows/ci.yml')
+          .withEvent('push')
+          .withCreatedAt('2025-01-01T10:00:00Z')
+          .withUpdatedAt('2025-01-01T10:10:00Z')
+          .withCompletedAt('2025-01-01T10:00:00Z')
+          .withJobs([
             new PipelineJobBuilder()
               .withId('job-build')
               .withName('build')
@@ -93,17 +84,27 @@ describe('PipelinesRepositoryBuilder', () => {
               .withName('test')
               .withConclusion('failure')
               .build(),
-          ],
-        }),
-        createRun('run-without-test', {
-          jobs: [
+          ])
+          .build(),
+        new PipelineRunBuilder()
+          .withId('run-without-test')
+          .withNumber(1)
+          .withStatus('completed')
+          .withConclusion('success')
+          .withBranch('main')
+          .withPath('.github/workflows/ci.yml')
+          .withEvent('push')
+          .withCreatedAt('2025-01-01T10:00:00Z')
+          .withUpdatedAt('2025-01-01T10:10:00Z')
+          .withCompletedAt('2025-01-01T10:00:00Z')
+          .withJobs([
             new PipelineJobBuilder()
               .withId('job-build-2')
               .withName('build')
               .withConclusion('failure')
               .build(),
-          ],
-        }),
+          ])
+          .build(),
       ])
       .build();
 
@@ -126,7 +127,19 @@ describe('PipelinesRepositoryBuilder', () => {
 
   it('clones jobs by default and strips jobs when includeJobs is false', async () => {
     const job = new PipelineJobBuilder().withId('job-1').withName('test').build();
-    const sourceRun = createRun('run-1', { jobs: [job] });
+    const sourceRun = new PipelineRunBuilder()
+      .withId('run-1')
+      .withNumber(1)
+      .withStatus('completed')
+      .withConclusion('success')
+      .withBranch('main')
+      .withPath('.github/workflows/ci.yml')
+      .withEvent('push')
+      .withCreatedAt('2025-01-01T10:00:00Z')
+      .withUpdatedAt('2025-01-01T10:10:00Z')
+      .withCompletedAt('2025-01-01T10:00:00Z')
+      .withJobs([job])
+      .build();
     const repository = new PipelinesRepositoryBuilder().withPipelineRuns([sourceRun]).build();
 
     const clones = await repository.loadPipelines();

@@ -1,35 +1,33 @@
 import { describe, it, expect, vi } from 'vitest';
+import { PipelineImplementation, type PipelinesRepository } from '@smmachine/core';
 import {
-  PipelineImplementation,
-  type PipelineDashboard,
-  type PipelinesRepository,
-} from '@smmachine/core';
+  PipelineDashboardBuilder,
+  PipelineDashboardSummaryBuilder,
+} from '@smmachine/core/test/domain/evaluation-builders';
 import { TimeZoneProvider } from '@smmachine/core/infrastructure/timezone-provider';
 import { Logger } from '@smmachine/utils';
 import { PipelineEvaluationController } from '../src/controllers/pipeline-evaluation.controller';
 
-function makeDashboard(): PipelineDashboard {
-  return {
-    summary: {
-      total_runs: 10,
-      first_run: null,
-      last_run: null,
-      in_progress: 0,
-      queued: 0,
-      successful_runs: 9,
-      failed_runs: 1,
-      cancelled_runs: 0,
-      skipped_runs: 0,
-      timed_out_runs: 0,
-      success_rate: 90,
-      value: 10,
-      method: 'average',
-    },
-    jobs_by_status: [
+function createController() {
+  const mockDashboard = new PipelineDashboardBuilder()
+    .withSummary(
+      new PipelineDashboardSummaryBuilder()
+        .withTotalRuns(10)
+        .withSuccessfulRuns(9)
+        .withFailedRuns(1)
+        .withCancelledRuns(0)
+        .withSkippedRuns(0)
+        .withTimedOutRuns(0)
+        .withSuccessRate(90)
+        .withValue(10)
+        .withMethod('average')
+        .build()
+    )
+    .withJobsByStatus([
       { Status: 'success', Count: 9 },
       { Status: 'failure', Count: 1 },
-    ],
-    runs_duration: [
+    ])
+    .withRunsDuration([
       {
         workflow: 'ci.yml',
         value: 10,
@@ -38,12 +36,9 @@ function makeDashboard(): PipelineDashboard {
         max_duration: 20,
         total_runs: 10,
       },
-    ],
-    runs_by: [],
-    jobs_time: [{ job_name: 'build', value: 8, method: 'average', count: 10 }],
-    jobs_time_by_day: [],
-    jobs_duration_by_workflow: [{ workflow: 'ci.yml', jobs: { build: 8 } }],
-    jobs_summary: [
+    ])
+    .withJobsTime([{ job_name: 'build', value: 8, method: 'average', count: 10 }])
+    .withJobsSummary([
       {
         workflow_name: 'ci.yml',
         job_name: 'build',
@@ -56,15 +51,9 @@ function makeDashboard(): PipelineDashboard {
         failure_rate: 10,
         rerun_count: 0,
       },
-    ],
-    jobs_reruns_by_day: [],
-    job_steps_time: [],
-    job_steps_time_by_day: [],
-  };
-}
-
-function createController() {
-  const mockDashboard = makeDashboard();
+    ])
+    .withJobsDurationByWorkflow([{ workflow: 'ci.yml', jobs: { build: 8 } }])
+    .build();
   const pipelinesRepo: PipelinesRepository = {
     loadPipelines: vi.fn().mockResolvedValue([]),
     loadPipelineJobs: vi.fn().mockResolvedValue([]),

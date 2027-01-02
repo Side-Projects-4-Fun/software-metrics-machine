@@ -36,17 +36,6 @@ describe('PipelinesFetchRepository - pagination error handling and resume', () =
       logger
     );
 
-  const buildRun = (id: string, createdAt: string): WorkflowJsonResponse =>
-    new PipelineGitHubRunBuilder()
-      .id(id)
-      .number('1')
-      .name('CI')
-      .status('completed')
-      .createdAt(createdAt)
-      .branch('main')
-      .path('.github/workflows/ci.yml')
-      .build();
-
   it('should save partial progress and rethrow when fetchWorkflowRunsPage rejects with a non-422 status', async () => {
     const fetchWorkflowRunsPage = vi.fn().mockRejectedValueOnce({ status: 500 });
     const githubWorkflowClient: GithubWorkflowClient = {
@@ -74,7 +63,15 @@ describe('PipelinesFetchRepository - pagination error handling and resume', () =
   });
 
   it('should persist partial runs and the current page before rethrowing on a non-422 error', async () => {
-    const run1 = buildRun('run-1', '2026-05-10T00:00:00Z');
+    const run1 = new PipelineGitHubRunBuilder()
+      .id('run-1')
+      .number('1')
+      .name('CI')
+      .status('completed')
+      .createdAt('2026-05-10T00:00:00Z')
+      .branch('main')
+      .path('.github/workflows/ci.yml')
+      .build();
 
     const fetchWorkflowRunsPage = vi
       .fn()
@@ -102,7 +99,15 @@ describe('PipelinesFetchRepository - pagination error handling and resume', () =
   });
 
   it('should stop pagination gracefully when the 422 status is on the error directly (not nested under response)', async () => {
-    const run1 = buildRun('run-1', '2026-05-10T00:00:00Z');
+    const run1 = new PipelineGitHubRunBuilder()
+      .id('run-1')
+      .number('1')
+      .name('CI')
+      .status('completed')
+      .createdAt('2026-05-10T00:00:00Z')
+      .branch('main')
+      .path('.github/workflows/ci.yml')
+      .build();
 
     const fetchWorkflowRunsPage = vi
       .fn()
@@ -175,17 +180,6 @@ describe('PipelinesFetchRepository - resume from existing partial progress', () 
       logger
     );
 
-  const buildRun = (id: string, createdAt: string): WorkflowJsonResponse =>
-    new PipelineGitHubRunBuilder()
-      .id(id)
-      .number('1')
-      .name('CI')
-      .status('completed')
-      .createdAt(createdAt)
-      .branch('main')
-      .path('.github/workflows/ci.yml')
-      .build();
-
   const writeProgress = (progress: { page: number }): Promise<void> =>
     writeFile(join(tempDir, 'workflows_progress.json'), JSON.stringify(progress), 'utf-8');
 
@@ -195,7 +189,15 @@ describe('PipelinesFetchRepository - resume from existing partial progress', () 
   it('should resume pagination from the saved page rather than starting at page 1', async () => {
     await writeProgress({ page: 3 });
 
-    const runPage3 = buildRun('run-page-3', '2026-05-10T00:00:00Z');
+    const runPage3 = new PipelineGitHubRunBuilder()
+      .id('run-page-3')
+      .number('1')
+      .name('CI')
+      .status('completed')
+      .createdAt('2026-05-10T00:00:00Z')
+      .branch('main')
+      .path('.github/workflows/ci.yml')
+      .build();
     const fetchWorkflowRunsPage = vi.fn().mockResolvedValueOnce({
       runs: [runPage3],
       hasNext: false,
@@ -219,11 +221,27 @@ describe('PipelinesFetchRepository - resume from existing partial progress', () 
   });
 
   it('should include runs already in workflows_incompleted.json in the final result alongside newly fetched ones', async () => {
-    const priorRun = buildRun('prior-run', '2026-05-09T00:00:00Z');
+    const priorRun = new PipelineGitHubRunBuilder()
+      .id('prior-run')
+      .number('1')
+      .name('CI')
+      .status('completed')
+      .createdAt('2026-05-09T00:00:00Z')
+      .branch('main')
+      .path('.github/workflows/ci.yml')
+      .build();
     await writeProgress({ page: 2 });
     await writeIncompleted([priorRun]);
 
-    const newRun = buildRun('new-run', '2026-05-10T00:00:00Z');
+    const newRun = new PipelineGitHubRunBuilder()
+      .id('new-run')
+      .number('1')
+      .name('CI')
+      .status('completed')
+      .createdAt('2026-05-10T00:00:00Z')
+      .branch('main')
+      .path('.github/workflows/ci.yml')
+      .build();
     const fetchWorkflowRunsPage = vi.fn().mockResolvedValueOnce({
       runs: [newRun],
       hasNext: false,

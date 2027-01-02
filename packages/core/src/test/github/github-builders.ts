@@ -2,7 +2,6 @@ import type {
   GitHubIssueCommentJsonResponse,
   GitHubIssueFieldValueJsonResponse,
   GitHubIssueJsonResponse,
-  GitHubIssueLabelJsonResponse,
   PullRequestCommentJsonResponse,
   PullRequestJsonResponse,
   PullRequestLabelJsonResponse,
@@ -110,11 +109,6 @@ export class PullRequestJsonResponseBuilder {
   withClosedAt(date: string): this {
     this.data.closed_at = date;
     this.data.state = 'closed';
-    return this;
-  }
-
-  withBody(body: string): this {
-    this.data.body = body;
     return this;
   }
 
@@ -407,16 +401,6 @@ export class GitHubIssueJsonResponseBuilder {
     return this;
   }
 
-  withTitle(title: string): this {
-    this.data.title = title;
-    return this;
-  }
-
-  withBody(body: string): this {
-    this.data.body = body;
-    return this;
-  }
-
   withState(state: GitHubIssueJsonResponse['state']): this {
     this.data.state = state;
     return this;
@@ -424,31 +408,6 @@ export class GitHubIssueJsonResponseBuilder {
 
   withCreatedAt(date: string): this {
     this.data.created_at = date;
-    return this;
-  }
-
-  withUpdatedAt(date: string): this {
-    this.data.updated_at = date;
-    return this;
-  }
-
-  withClosedAt(date: string | null): this {
-    this.data.closed_at = date;
-    return this;
-  }
-
-  withAuthor(login: string): this {
-    this.data.user = { login };
-    return this;
-  }
-
-  withAssignee(login: string): this {
-    this.data.assignee = { login };
-    return this;
-  }
-
-  withLabels(labels: Array<GitHubIssueLabelJsonResponse | string>): this {
-    this.data.labels = [...labels];
     return this;
   }
 
@@ -470,7 +429,6 @@ export class GitHubIssueJsonResponseBuilder {
 export class GitHubIssueBatchBuilder {
   private count = 1;
   private startId = 1;
-  private createdAt = '2026-05-01T10:00:00.000Z';
   private lastCreatedAt?: string;
 
   withCount(count: number): this {
@@ -480,11 +438,6 @@ export class GitHubIssueBatchBuilder {
 
   withStartId(startId: number): this {
     this.startId = startId;
-    return this;
-  }
-
-  withCreatedAt(createdAt: string): this {
-    this.createdAt = createdAt;
     return this;
   }
 
@@ -500,7 +453,9 @@ export class GitHubIssueBatchBuilder {
       return new GitHubIssueJsonResponseBuilder()
         .withId(issueNumber)
         .withNumber(issueNumber)
-        .withCreatedAt(isLast && this.lastCreatedAt ? this.lastCreatedAt : this.createdAt)
+        .withCreatedAt(
+          isLast && this.lastCreatedAt ? this.lastCreatedAt : '2026-05-01T10:00:00.000Z'
+        )
         .build();
     });
   }

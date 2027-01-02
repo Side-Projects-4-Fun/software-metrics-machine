@@ -2,9 +2,9 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import type { PipelineRun, PipelinesRepository } from '../../..';
 import { DefaultPipelinesService } from '../../..';
 import { PipelineJobBuilder, PipelineRunBuilder, PipelineStepBuilder } from '../../../test/domain';
+import { PipelineDeploymentRunBuilder } from '../../../test/domain/evaluation-builders';
 import { PipelinesRepositoryBuilder } from '../../../test/repositories/repository-builders';
 import { MockLoggerBuilder } from '../../../test/infrastructure/mock-logger-builder';
-import type { EnvironmentConfiguration } from '../../../infrastructure';
 import { TimeZoneProvider } from '../../../infrastructure';
 import { TestConfigurationBuilder } from '../../../test/domain/configuration-builder';
 
@@ -13,65 +13,6 @@ const logger = new MockLoggerBuilder().build();
 describe('PipelinesService', () => {
   let pipelinesService: DefaultPipelinesService;
   let mockPipelineRepo: PipelinesRepository;
-
-  function buildDeploymentTargetConfig(): EnvironmentConfiguration {
-    return new TestConfigurationBuilder()
-      .withExtra('getDeploymentFrequencyTargets', () => [
-        { pipeline: '.github/workflows/release.yml', job: 'deploy-production' },
-      ])
-      .build();
-  }
-
-  function buildDeployRun({
-    id,
-    number,
-    name = 'Release',
-    createdAt,
-    updatedAt,
-    path,
-    jobId,
-    jobName,
-    jobStartedAt,
-    jobCompletedAt,
-  }: {
-    id: string;
-    number: number;
-    name?: string;
-    createdAt: string;
-    updatedAt: string;
-    path: string;
-    jobId: string;
-    jobName: string;
-    jobStartedAt: string;
-    jobCompletedAt?: string;
-  }): PipelineRun {
-    const jobs =
-      jobId && jobName
-        ? [
-            new PipelineJobBuilder()
-              .withId(jobId)
-              .withName(jobName)
-              .withStatus('completed')
-              .withConclusion('success')
-              .withStartedAt(jobStartedAt)
-              .withCompletedAt(jobCompletedAt)
-              .build(),
-          ]
-        : [];
-
-    return new PipelineRunBuilder()
-      .withId(id)
-      .withNumber(number)
-      .withName(name)
-      .withStatus('completed')
-      .withConclusion('success')
-      .withCreatedAt(createdAt)
-      .withUpdatedAt(updatedAt)
-      .withBranch('main')
-      .withPath(path)
-      .withJobs(jobs)
-      .build();
-  }
 
   beforeEach(() => {
     const runs = [
@@ -121,33 +62,41 @@ describe('PipelinesService', () => {
   it('should get deployment frequency by day', async () => {
     mockPipelineRepo = new PipelinesRepositoryBuilder()
       .withPipelineRuns([
-        buildDeployRun({
-          id: 'deploy-1',
-          number: 1,
-          createdAt: '2025-01-01T08:00:00Z',
-          updatedAt: '2025-01-01T08:15:00Z',
-          path: '.github/workflows/release.yml',
-          jobId: 'job-1',
-          jobName: 'deploy-production',
-          jobStartedAt: '2025-01-01T08:05:00Z',
-          jobCompletedAt: '2025-01-01T08:15:00Z',
-        }),
-        buildDeployRun({
-          id: 'deploy-3',
-          number: 2,
-          createdAt: '2025-01-03T08:00:00Z',
-          updatedAt: '2025-01-03T08:15:00Z',
-          path: '.github/workflows/release.yml',
-          jobId: 'job-3',
-          jobName: 'deploy-production',
-          jobStartedAt: '2025-01-03T08:05:00Z',
-          jobCompletedAt: '2025-01-03T08:15:00Z',
-        }),
+        new PipelineDeploymentRunBuilder()
+          .withDeployment({
+            id: 'deploy-1',
+            number: 1,
+            createdAt: '2025-01-01T08:00:00Z',
+            updatedAt: '2025-01-01T08:15:00Z',
+            path: '.github/workflows/release.yml',
+            jobId: 'job-1',
+            jobName: 'deploy-production',
+            jobStartedAt: '2025-01-01T08:05:00Z',
+            jobCompletedAt: '2025-01-01T08:15:00Z',
+          })
+          .build(),
+        new PipelineDeploymentRunBuilder()
+          .withDeployment({
+            id: 'deploy-3',
+            number: 2,
+            createdAt: '2025-01-03T08:00:00Z',
+            updatedAt: '2025-01-03T08:15:00Z',
+            path: '.github/workflows/release.yml',
+            jobId: 'job-3',
+            jobName: 'deploy-production',
+            jobStartedAt: '2025-01-03T08:05:00Z',
+            jobCompletedAt: '2025-01-03T08:15:00Z',
+          })
+          .build(),
       ])
       .build();
     pipelinesService = new DefaultPipelinesService(
       mockPipelineRepo,
-      buildDeploymentTargetConfig(),
+      new TestConfigurationBuilder()
+        .withDeploymentFrequencyTargets([
+          { pipeline: '.github/workflows/release.yml', job: 'deploy-production' },
+        ])
+        .build(),
       logger,
       new TimeZoneProvider('UTC')
     );
@@ -164,33 +113,41 @@ describe('PipelinesService', () => {
   it('should get deployment frequency by week', async () => {
     mockPipelineRepo = new PipelinesRepositoryBuilder()
       .withPipelineRuns([
-        buildDeployRun({
-          id: 'deploy-1',
-          number: 1,
-          createdAt: '2025-01-01T08:00:00Z',
-          updatedAt: '2025-01-01T08:15:00Z',
-          path: '.github/workflows/release.yml',
-          jobId: 'job-1',
-          jobName: 'deploy-production',
-          jobStartedAt: '2025-01-01T08:05:00Z',
-          jobCompletedAt: '2025-01-01T08:15:00Z',
-        }),
-        buildDeployRun({
-          id: 'deploy-3',
-          number: 2,
-          createdAt: '2025-01-03T08:00:00Z',
-          updatedAt: '2025-01-03T08:15:00Z',
-          path: '.github/workflows/release.yml',
-          jobId: 'job-3',
-          jobName: 'deploy-production',
-          jobStartedAt: '2025-01-03T08:05:00Z',
-          jobCompletedAt: '2025-01-03T08:15:00Z',
-        }),
+        new PipelineDeploymentRunBuilder()
+          .withDeployment({
+            id: 'deploy-1',
+            number: 1,
+            createdAt: '2025-01-01T08:00:00Z',
+            updatedAt: '2025-01-01T08:15:00Z',
+            path: '.github/workflows/release.yml',
+            jobId: 'job-1',
+            jobName: 'deploy-production',
+            jobStartedAt: '2025-01-01T08:05:00Z',
+            jobCompletedAt: '2025-01-01T08:15:00Z',
+          })
+          .build(),
+        new PipelineDeploymentRunBuilder()
+          .withDeployment({
+            id: 'deploy-3',
+            number: 2,
+            createdAt: '2025-01-03T08:00:00Z',
+            updatedAt: '2025-01-03T08:15:00Z',
+            path: '.github/workflows/release.yml',
+            jobId: 'job-3',
+            jobName: 'deploy-production',
+            jobStartedAt: '2025-01-03T08:05:00Z',
+            jobCompletedAt: '2025-01-03T08:15:00Z',
+          })
+          .build(),
       ])
       .build();
     pipelinesService = new DefaultPipelinesService(
       mockPipelineRepo,
-      buildDeploymentTargetConfig(),
+      new TestConfigurationBuilder()
+        .withDeploymentFrequencyTargets([
+          { pipeline: '.github/workflows/release.yml', job: 'deploy-production' },
+        ])
+        .build(),
       logger,
       new TimeZoneProvider('UTC')
     );
@@ -205,33 +162,41 @@ describe('PipelinesService', () => {
   it('should get deployment frequency by month', async () => {
     mockPipelineRepo = new PipelinesRepositoryBuilder()
       .withPipelineRuns([
-        buildDeployRun({
-          id: 'deploy-1',
-          number: 1,
-          createdAt: '2025-01-01T08:00:00Z',
-          updatedAt: '2025-01-01T08:15:00Z',
-          path: '.github/workflows/release.yml',
-          jobId: 'job-1',
-          jobName: 'deploy-production',
-          jobStartedAt: '2025-01-01T08:05:00Z',
-          jobCompletedAt: '2025-01-01T08:15:00Z',
-        }),
-        buildDeployRun({
-          id: 'deploy-3',
-          number: 2,
-          createdAt: '2025-01-03T08:00:00Z',
-          updatedAt: '2025-01-03T08:15:00Z',
-          path: '.github/workflows/release.yml',
-          jobId: 'job-3',
-          jobName: 'deploy-production',
-          jobStartedAt: '2025-01-03T08:05:00Z',
-          jobCompletedAt: '2025-01-03T08:15:00Z',
-        }),
+        new PipelineDeploymentRunBuilder()
+          .withDeployment({
+            id: 'deploy-1',
+            number: 1,
+            createdAt: '2025-01-01T08:00:00Z',
+            updatedAt: '2025-01-01T08:15:00Z',
+            path: '.github/workflows/release.yml',
+            jobId: 'job-1',
+            jobName: 'deploy-production',
+            jobStartedAt: '2025-01-01T08:05:00Z',
+            jobCompletedAt: '2025-01-01T08:15:00Z',
+          })
+          .build(),
+        new PipelineDeploymentRunBuilder()
+          .withDeployment({
+            id: 'deploy-3',
+            number: 2,
+            createdAt: '2025-01-03T08:00:00Z',
+            updatedAt: '2025-01-03T08:15:00Z',
+            path: '.github/workflows/release.yml',
+            jobId: 'job-3',
+            jobName: 'deploy-production',
+            jobStartedAt: '2025-01-03T08:05:00Z',
+            jobCompletedAt: '2025-01-03T08:15:00Z',
+          })
+          .build(),
       ])
       .build();
     pipelinesService = new DefaultPipelinesService(
       mockPipelineRepo,
-      buildDeploymentTargetConfig(),
+      new TestConfigurationBuilder()
+        .withDeploymentFrequencyTargets([
+          { pipeline: '.github/workflows/release.yml', job: 'deploy-production' },
+        ])
+        .build(),
       logger,
       new TimeZoneProvider('UTC')
     );
@@ -632,28 +597,32 @@ describe('PipelinesService', () => {
   describe('getDeploymentFrequency with configured targets', () => {
     beforeEach(() => {
       const deployRuns = [
-        buildDeployRun({
-          id: 'release-run-1',
-          number: 1,
-          createdAt: '2025-01-01T08:00:00Z',
-          updatedAt: '2025-01-01T08:15:00Z',
-          path: '.github/workflows/release.yml',
-          jobId: 'release-job-1',
-          jobName: 'deploy-production',
-          jobStartedAt: '2025-01-01T08:05:00Z',
-          jobCompletedAt: '2025-01-01T08:15:00Z',
-        }),
-        buildDeployRun({
-          id: 'release-run-2',
-          number: 2,
-          createdAt: '2025-01-02T08:00:00Z',
-          updatedAt: '2025-01-02T08:15:00Z',
-          path: '.github/workflows/release.yml',
-          jobId: 'release-job-2',
-          jobName: 'deploy-production',
-          jobStartedAt: '2025-01-02T08:05:00Z',
-          jobCompletedAt: '2025-01-02T08:15:00Z',
-        }),
+        new PipelineDeploymentRunBuilder()
+          .withDeployment({
+            id: 'release-run-1',
+            number: 1,
+            createdAt: '2025-01-01T08:00:00Z',
+            updatedAt: '2025-01-01T08:15:00Z',
+            path: '.github/workflows/release.yml',
+            jobId: 'release-job-1',
+            jobName: 'deploy-production',
+            jobStartedAt: '2025-01-01T08:05:00Z',
+            jobCompletedAt: '2025-01-01T08:15:00Z',
+          })
+          .build(),
+        new PipelineDeploymentRunBuilder()
+          .withDeployment({
+            id: 'release-run-2',
+            number: 2,
+            createdAt: '2025-01-02T08:00:00Z',
+            updatedAt: '2025-01-02T08:15:00Z',
+            path: '.github/workflows/release.yml',
+            jobId: 'release-job-2',
+            jobName: 'deploy-production',
+            jobStartedAt: '2025-01-02T08:05:00Z',
+            jobCompletedAt: '2025-01-02T08:15:00Z',
+          })
+          .build(),
       ];
 
       mockPipelineRepo = new PipelinesRepositoryBuilder().withPipelineRuns(deployRuns).build();
@@ -704,17 +673,19 @@ describe('PipelinesService', () => {
   describe('getDeploymentFrequencyWithAllIntervals edge cases', () => {
     it('should count a deployment when the job has only startedAt', async () => {
       const deployRuns = [
-        buildDeployRun({
-          id: 'release-run',
-          number: 1,
-          createdAt: '2025-01-01T08:00:00Z',
-          updatedAt: '2025-01-01T08:15:00Z',
-          path: '.github/workflows/release.yml',
-          jobId: 'release-job-no-timestamps',
-          jobName: 'deploy-production',
-          jobStartedAt: '2025-01-01T08:00:00Z',
-          jobCompletedAt: undefined,
-        }),
+        new PipelineDeploymentRunBuilder()
+          .withDeployment({
+            id: 'release-run',
+            number: 1,
+            createdAt: '2025-01-01T08:00:00Z',
+            updatedAt: '2025-01-01T08:15:00Z',
+            path: '.github/workflows/release.yml',
+            jobId: 'release-job-no-timestamps',
+            jobName: 'deploy-production',
+            jobStartedAt: '2025-01-01T08:00:00Z',
+            jobCompletedAt: undefined,
+          })
+          .build(),
       ];
 
       mockPipelineRepo = new PipelinesRepositoryBuilder().withPipelineRuns(deployRuns).build();
@@ -743,18 +714,20 @@ describe('PipelinesService', () => {
 
     it('should return an empty array when targets are configured but no deployments match', async () => {
       const deployRuns = [
-        buildDeployRun({
-          id: 'unrelated-run',
-          number: 1,
-          name: 'Other',
-          createdAt: '2025-01-01T08:00:00Z',
-          updatedAt: '2025-01-01T08:15:00Z',
-          path: '.github/workflows/other.yml',
-          jobId: 'other-job',
-          jobName: 'deploy-staging',
-          jobStartedAt: '2025-01-01T08:05:00Z',
-          jobCompletedAt: '2025-01-01T08:15:00Z',
-        }),
+        new PipelineDeploymentRunBuilder()
+          .withDeployment({
+            id: 'unrelated-run',
+            number: 1,
+            name: 'Other',
+            createdAt: '2025-01-01T08:00:00Z',
+            updatedAt: '2025-01-01T08:15:00Z',
+            path: '.github/workflows/other.yml',
+            jobId: 'other-job',
+            jobName: 'deploy-staging',
+            jobStartedAt: '2025-01-01T08:05:00Z',
+            jobCompletedAt: '2025-01-01T08:15:00Z',
+          })
+          .build(),
       ];
 
       mockPipelineRepo = new PipelinesRepositoryBuilder().withPipelineRuns(deployRuns).build();
@@ -776,28 +749,32 @@ describe('PipelinesService', () => {
 
     it('should report zero counts for days/weeks/months within the range that have no deployments', async () => {
       const deployRuns = [
-        buildDeployRun({
-          id: 'release-run-1',
-          number: 1,
-          createdAt: '2025-01-01T08:00:00Z',
-          updatedAt: '2025-01-01T08:15:00Z',
-          path: '.github/workflows/release.yml',
-          jobId: 'release-job-1',
-          jobName: 'deploy-production',
-          jobStartedAt: '2025-01-01T08:05:00Z',
-          jobCompletedAt: '2025-01-01T08:15:00Z',
-        }),
-        buildDeployRun({
-          id: 'release-run-3',
-          number: 2,
-          createdAt: '2025-01-03T08:00:00Z',
-          updatedAt: '2025-01-03T08:15:00Z',
-          path: '.github/workflows/release.yml',
-          jobId: 'release-job-3',
-          jobName: 'deploy-production',
-          jobStartedAt: '2025-01-03T08:05:00Z',
-          jobCompletedAt: '2025-01-03T08:15:00Z',
-        }),
+        new PipelineDeploymentRunBuilder()
+          .withDeployment({
+            id: 'release-run-1',
+            number: 1,
+            createdAt: '2025-01-01T08:00:00Z',
+            updatedAt: '2025-01-01T08:15:00Z',
+            path: '.github/workflows/release.yml',
+            jobId: 'release-job-1',
+            jobName: 'deploy-production',
+            jobStartedAt: '2025-01-01T08:05:00Z',
+            jobCompletedAt: '2025-01-01T08:15:00Z',
+          })
+          .build(),
+        new PipelineDeploymentRunBuilder()
+          .withDeployment({
+            id: 'release-run-3',
+            number: 2,
+            createdAt: '2025-01-03T08:00:00Z',
+            updatedAt: '2025-01-03T08:15:00Z',
+            path: '.github/workflows/release.yml',
+            jobId: 'release-job-3',
+            jobName: 'deploy-production',
+            jobStartedAt: '2025-01-03T08:05:00Z',
+            jobCompletedAt: '2025-01-03T08:15:00Z',
+          })
+          .build(),
       ];
 
       mockPipelineRepo = new PipelinesRepositoryBuilder().withPipelineRuns(deployRuns).build();
@@ -829,28 +806,32 @@ describe('PipelinesService', () => {
 
     it('should default weekly and monthly counts to zero for a mid-range day in a week/month with no deployments', async () => {
       const deployRuns = [
-        buildDeployRun({
-          id: 'release-run-jan',
-          number: 1,
-          createdAt: '2025-01-01T08:00:00Z',
-          updatedAt: '2025-01-01T08:15:00Z',
-          path: '.github/workflows/release.yml',
-          jobId: 'release-job-jan',
-          jobName: 'deploy-production',
-          jobStartedAt: '2025-01-01T08:05:00Z',
-          jobCompletedAt: '2025-01-01T08:15:00Z',
-        }),
-        buildDeployRun({
-          id: 'release-run-mar',
-          number: 2,
-          createdAt: '2025-03-01T08:00:00Z',
-          updatedAt: '2025-03-01T08:15:00Z',
-          path: '.github/workflows/release.yml',
-          jobId: 'release-job-mar',
-          jobName: 'deploy-production',
-          jobStartedAt: '2025-03-01T08:05:00Z',
-          jobCompletedAt: '2025-03-01T08:15:00Z',
-        }),
+        new PipelineDeploymentRunBuilder()
+          .withDeployment({
+            id: 'release-run-jan',
+            number: 1,
+            createdAt: '2025-01-01T08:00:00Z',
+            updatedAt: '2025-01-01T08:15:00Z',
+            path: '.github/workflows/release.yml',
+            jobId: 'release-job-jan',
+            jobName: 'deploy-production',
+            jobStartedAt: '2025-01-01T08:05:00Z',
+            jobCompletedAt: '2025-01-01T08:15:00Z',
+          })
+          .build(),
+        new PipelineDeploymentRunBuilder()
+          .withDeployment({
+            id: 'release-run-mar',
+            number: 2,
+            createdAt: '2025-03-01T08:00:00Z',
+            updatedAt: '2025-03-01T08:15:00Z',
+            path: '.github/workflows/release.yml',
+            jobId: 'release-job-mar',
+            jobName: 'deploy-production',
+            jobStartedAt: '2025-03-01T08:05:00Z',
+            jobCompletedAt: '2025-03-01T08:15:00Z',
+          })
+          .build(),
       ];
 
       mockPipelineRepo = new PipelinesRepositoryBuilder().withPipelineRuns(deployRuns).build();

@@ -1,136 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { PipelineEvaluationService } from '../pipeline-evaluation-service';
-import type { PipelineDashboard, PipelineDashboardSummary } from '../../pipeline-types';
-
-function makeSummary(overrides: Partial<PipelineDashboardSummary> = {}): PipelineDashboardSummary {
-  return {
-    total_runs: 100,
-    first_run: null,
-    last_run: null,
-    in_progress: 0,
-    queued: 0,
-    successful_runs: 90,
-    failed_runs: 8,
-    cancelled_runs: 1,
-    skipped_runs: 1,
-    timed_out_runs: 0,
-    success_rate: 90,
-    value: 12.5,
-    method: 'average',
-    ...overrides,
-  };
-}
-
-function makeDashboard(overrides: Partial<PipelineDashboard> = {}): PipelineDashboard {
-  return {
-    summary: makeSummary(),
-    jobs_by_status: [
-      { Status: 'success', Count: 90 },
-      { Status: 'failure', Count: 8 },
-      { Status: 'cancelled', Count: 2 },
-    ],
-    runs_duration: [
-      {
-        workflow: 'build.yml',
-        value: 8,
-        method: 'average',
-        min_duration: 2,
-        max_duration: 30,
-        total_runs: 40,
-      },
-      {
-        workflow: 'test.yml',
-        value: 15,
-        method: 'average',
-        min_duration: 5,
-        max_duration: 45,
-        total_runs: 35,
-      },
-      {
-        workflow: 'deploy.yml',
-        value: 3,
-        method: 'average',
-        min_duration: 1,
-        max_duration: 8,
-        total_runs: 25,
-      },
-    ],
-    runs_by: [],
-    jobs_time: [
-      {
-        job_name: 'slow-build',
-        workflow_name: 'build.yml',
-        value: 40,
-        method: 'average',
-        count: 40,
-      },
-      { job_name: 'lint', workflow_name: 'build.yml', value: 3, method: 'average', count: 40 },
-      { job_name: 'unit-test', workflow_name: 'test.yml', value: 15, method: 'average', count: 35 },
-      {
-        job_name: 'integration-test',
-        workflow_name: 'test.yml',
-        value: 25,
-        method: 'average',
-        count: 35,
-      },
-      { job_name: 'deploy', workflow_name: 'deploy.yml', value: 2, method: 'average', count: 25 },
-    ],
-    jobs_time_by_day: [],
-    jobs_duration_by_workflow: [
-      { workflow: 'build.yml', jobs: { 'slow-build': 40, lint: 3 } },
-      { workflow: 'test.yml', jobs: { 'unit-test': 15, 'integration-test': 25 } },
-    ],
-    jobs_summary: [
-      {
-        workflow_name: 'build.yml',
-        job_name: 'slow-build',
-        total_runs: 40,
-        value: 40,
-        method: 'average',
-        success_count: 32,
-        failure_count: 6,
-        success_rate: 80,
-        failure_rate: 15,
-        rerun_count: 5,
-      },
-      {
-        workflow_name: 'test.yml',
-        job_name: 'unit-test',
-        total_runs: 35,
-        value: 15,
-        method: 'average',
-        success_count: 33,
-        failure_count: 2,
-        success_rate: 94.29,
-        failure_rate: 5.71,
-        rerun_count: 1,
-      },
-      {
-        workflow_name: 'test.yml',
-        job_name: 'integration-test',
-        total_runs: 35,
-        value: 25,
-        method: 'average',
-        success_count: 30,
-        failure_count: 4,
-        success_rate: 85.71,
-        failure_rate: 11.43,
-        rerun_count: 3,
-      },
-    ],
-    jobs_reruns_by_day: [],
-    job_steps_time: [],
-    job_steps_time_by_day: [],
-    ...overrides,
-  };
-}
+import { PipelineDashboardBuilder } from '../../../../test/domain/evaluation-builders';
 
 describe('PipelineEvaluationService', () => {
   const service = new PipelineEvaluationService();
 
   describe('evaluate', () => {
     it('returns evaluation with generatedAt timestamp', () => {
-      const dashboard = makeDashboard();
+      const dashboard = new PipelineDashboardBuilder().build();
       const result = service.evaluate(dashboard);
 
       expect(result.generatedAt).toBeDefined();
@@ -138,7 +15,7 @@ describe('PipelineEvaluationService', () => {
     });
 
     it('includes all five signal types', () => {
-      const dashboard = makeDashboard();
+      const dashboard = new PipelineDashboardBuilder().build();
       const result = service.evaluate(dashboard);
 
       const ids = result.signals.map((s) => s.id);
@@ -150,7 +27,7 @@ describe('PipelineEvaluationService', () => {
     });
 
     it('builds summary with key metrics', () => {
-      const dashboard = makeDashboard();
+      const dashboard = new PipelineDashboardBuilder().build();
       const result = service.evaluate(dashboard);
 
       expect(result.summary.totalRuns).toBe(100);
@@ -161,7 +38,7 @@ describe('PipelineEvaluationService', () => {
     });
 
     it('identifies the slowest workflow', () => {
-      const dashboard = makeDashboard();
+      const dashboard = new PipelineDashboardBuilder().build();
       const result = service.evaluate(dashboard);
 
       expect(result.summary.slowestWorkflow).toBe('test.yml');
@@ -170,8 +47,8 @@ describe('PipelineEvaluationService', () => {
 
   describe('duration bottleneck', () => {
     it('flags job that dominates total time as critical', () => {
-      const dashboard = makeDashboard({
-        jobs_time: [
+      const dashboard = new PipelineDashboardBuilder()
+        .withJobsTime([
           {
             job_name: 'heavy-job',
             workflow_name: 'ci.yml',
@@ -186,8 +63,8 @@ describe('PipelineEvaluationService', () => {
             method: 'average',
             count: 20,
           },
-        ],
-      });
+        ])
+        .build();
       const result = service.evaluate(dashboard);
 
       const signal = result.signals.find((s) => s.id === 'duration_top_job');
@@ -197,16 +74,16 @@ describe('PipelineEvaluationService', () => {
     });
 
     it('reports good when jobs are balanced', () => {
-      const dashboard = makeDashboard({
-        jobs_time: [
+      const dashboard = new PipelineDashboardBuilder()
+        .withJobsTime([
           { job_name: 'job-a', workflow_name: 'ci.yml', value: 10, method: 'average', count: 20 },
           { job_name: 'job-b', workflow_name: 'ci.yml', value: 10, method: 'average', count: 20 },
           { job_name: 'job-c', workflow_name: 'ci.yml', value: 10, method: 'average', count: 20 },
           { job_name: 'job-d', workflow_name: 'ci.yml', value: 10, method: 'average', count: 20 },
           { job_name: 'job-e', workflow_name: 'ci.yml', value: 10, method: 'average', count: 20 },
           { job_name: 'job-f', workflow_name: 'ci.yml', value: 10, method: 'average', count: 20 },
-        ],
-      });
+        ])
+        .build();
       const result = service.evaluate(dashboard);
 
       const signal = result.signals.find((s) => s.id === 'duration_top_job');
@@ -217,8 +94,8 @@ describe('PipelineEvaluationService', () => {
 
   describe('stability bottleneck', () => {
     it('flags high failure rate as critical', () => {
-      const dashboard = makeDashboard({
-        jobs_summary: [
+      const dashboard = new PipelineDashboardBuilder()
+        .withJobsSummary([
           {
             workflow_name: 'ci.yml',
             job_name: 'flaky-job',
@@ -231,8 +108,8 @@ describe('PipelineEvaluationService', () => {
             failure_rate: 40,
             rerun_count: 2,
           },
-        ],
-      });
+        ])
+        .build();
       const result = service.evaluate(dashboard);
 
       const signal = result.signals.find((s) => s.id === 'stability_worst_job');
@@ -242,8 +119,8 @@ describe('PipelineEvaluationService', () => {
     });
 
     it('reports good when all jobs have low failure rate', () => {
-      const dashboard = makeDashboard({
-        jobs_summary: [
+      const dashboard = new PipelineDashboardBuilder()
+        .withJobsSummary([
           {
             workflow_name: 'ci.yml',
             job_name: 'stable-job',
@@ -256,8 +133,8 @@ describe('PipelineEvaluationService', () => {
             failure_rate: 1,
             rerun_count: 0,
           },
-        ],
-      });
+        ])
+        .build();
       const result = service.evaluate(dashboard);
 
       const signal = result.signals.find((s) => s.id === 'stability_worst_job');
@@ -267,8 +144,8 @@ describe('PipelineEvaluationService', () => {
 
   describe('rerun analysis', () => {
     it('flags high rerun ratio as critical', () => {
-      const dashboard = makeDashboard({
-        jobs_summary: [
+      const dashboard = new PipelineDashboardBuilder()
+        .withJobsSummary([
           {
             workflow_name: 'ci.yml',
             job_name: 'test',
@@ -281,8 +158,8 @@ describe('PipelineEvaluationService', () => {
             failure_rate: 10,
             rerun_count: 5,
           },
-        ],
-      });
+        ])
+        .build();
       const result = service.evaluate(dashboard);
 
       const signal = result.signals.find((s) => s.id === 'rerun_analysis');
@@ -292,8 +169,8 @@ describe('PipelineEvaluationService', () => {
     });
 
     it('reports good when no reruns', () => {
-      const dashboard = makeDashboard({
-        jobs_summary: [
+      const dashboard = new PipelineDashboardBuilder()
+        .withJobsSummary([
           {
             workflow_name: 'ci.yml',
             job_name: 'test',
@@ -306,8 +183,8 @@ describe('PipelineEvaluationService', () => {
             failure_rate: 0,
             rerun_count: 0,
           },
-        ],
-      });
+        ])
+        .build();
       const result = service.evaluate(dashboard);
 
       const signal = result.signals.find((s) => s.id === 'rerun_analysis');
@@ -317,8 +194,8 @@ describe('PipelineEvaluationService', () => {
 
   describe('slowest workflow', () => {
     it('flags outlier workflow as critical', () => {
-      const dashboard = makeDashboard({
-        runs_duration: [
+      const dashboard = new PipelineDashboardBuilder()
+        .withRunsDuration([
           {
             workflow: 'fast-a.yml',
             value: 2,
@@ -343,8 +220,8 @@ describe('PipelineEvaluationService', () => {
             max_duration: 60,
             total_runs: 10,
           },
-        ],
-      });
+        ])
+        .build();
       const result = service.evaluate(dashboard);
 
       const signal = result.signals.find((s) => s.id === 'slowest_workflow');
@@ -354,8 +231,8 @@ describe('PipelineEvaluationService', () => {
     });
 
     it('reports good when durations are balanced', () => {
-      const dashboard = makeDashboard({
-        runs_duration: [
+      const dashboard = new PipelineDashboardBuilder()
+        .withRunsDuration([
           {
             workflow: 'a.yml',
             value: 10,
@@ -372,8 +249,8 @@ describe('PipelineEvaluationService', () => {
             max_duration: 18,
             total_runs: 10,
           },
-        ],
-      });
+        ])
+        .build();
       const result = service.evaluate(dashboard);
 
       const signal = result.signals.find((s) => s.id === 'slowest_workflow');
@@ -383,12 +260,12 @@ describe('PipelineEvaluationService', () => {
 
   describe('job overview', () => {
     it('computes failure rate from jobs_by_status', () => {
-      const dashboard = makeDashboard({
-        jobs_by_status: [
+      const dashboard = new PipelineDashboardBuilder()
+        .withJobsByStatus([
           { Status: 'success', Count: 80 },
           { Status: 'failure', Count: 20 },
-        ],
-      });
+        ])
+        .build();
       const result = service.evaluate(dashboard);
 
       const signal = result.signals.find((s) => s.id === 'job_overview');
@@ -398,12 +275,12 @@ describe('PipelineEvaluationService', () => {
     });
 
     it('reports good when failure rate is low', () => {
-      const dashboard = makeDashboard({
-        jobs_by_status: [
+      const dashboard = new PipelineDashboardBuilder()
+        .withJobsByStatus([
           { Status: 'success', Count: 99 },
           { Status: 'failure', Count: 1 },
-        ],
-      });
+        ])
+        .build();
       const result = service.evaluate(dashboard);
 
       const signal = result.signals.find((s) => s.id === 'job_overview');
@@ -413,26 +290,7 @@ describe('PipelineEvaluationService', () => {
 
   describe('empty data', () => {
     it('handles completely empty dashboard', () => {
-      const dashboard: PipelineDashboard = {
-        summary: makeSummary({
-          total_runs: 0,
-          successful_runs: 0,
-          failed_runs: 0,
-          success_rate: 0,
-          value: 0,
-          method: 'average',
-        }),
-        jobs_by_status: [],
-        runs_duration: [],
-        runs_by: [],
-        jobs_time: [],
-        jobs_time_by_day: [],
-        jobs_duration_by_workflow: [],
-        jobs_summary: [],
-        jobs_reruns_by_day: [],
-        job_steps_time: [],
-        job_steps_time_by_day: [],
-      };
+      const dashboard = new PipelineDashboardBuilder().withEmpty().build();
       const result = service.evaluate(dashboard);
 
       expect(result.signals.length).toBeGreaterThan(0);

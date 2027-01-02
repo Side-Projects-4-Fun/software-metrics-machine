@@ -8,39 +8,10 @@ import { MockLoggerBuilder } from '../../../test/infrastructure/mock-logger-buil
 import { TestConfigurationBuilder } from '../../../test/domain/configuration-builder';
 import { TimeZoneProvider } from '../../../infrastructure/timezone-provider';
 import type { Issue, IssueComment } from '../../../domain-types';
-import type { IssuesClient } from '../../../providers';
 import type { EnvironmentConfiguration } from '../../../infrastructure/configuration';
 import { RepositoryFactory } from '../../../infrastructure/repository-factory';
-
-function createIssue(overrides: Partial<Issue> = {}): Issue {
-  return {
-    id: '1',
-    key: 'PROJ-1',
-    title: 'Test issue',
-    status: 'Open',
-    createdAt: '2026-05-01T00:00:00.000Z',
-    ...overrides,
-  };
-}
-
-function createComment(overrides: Partial<IssueComment> = {}): IssueComment {
-  return {
-    id: 'comment-1',
-    issueKey: 'PROJ-1',
-    body: 'A comment',
-    createdAt: '2026-05-01T00:00:00.000Z',
-    ...overrides,
-  };
-}
-
-function createIssuesClient(overrides: Partial<IssuesClient> = {}): IssuesClient {
-  return {
-    provider: 'jira',
-    fetchIssues: vi.fn().mockResolvedValue([]),
-    fetchComments: vi.fn().mockResolvedValue([]),
-    ...overrides,
-  };
-}
+import { IssueBuilder, IssueCommentBuilder } from '../../../test/domain/domain-builders';
+import { IssuesClientBuilder } from '../../../test/repositories/issues-client-builder';
 
 function createSqliteConfig(baseDir: string): EnvironmentConfiguration {
   return new TestConfigurationBuilder().withBaseDirectory(baseDir).build();
@@ -74,14 +45,29 @@ describe('IssuesRepository', () => {
     it('incremental update with a non-empty cache fetches issues updated after the latest cached date and merges them', async () => {
       const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), 'smm-issues-incr-'));
       const cachedIssues = [
-        createIssue({ id: '1', createdAt: '2026-05-01T00:00:00.000Z' }),
-        createIssue({ id: '2', createdAt: '2026-05-05T00:00:00.000Z' }),
+        new IssueBuilder()
+          .withId('1')
+          .withKey('PROJ-1')
+          .withStatus('Open')
+          .withCreatedAt('2026-05-01T00:00:00.000Z')
+          .build(),
+        new IssueBuilder()
+          .withId('2')
+          .withKey('PROJ-1')
+          .withStatus('Open')
+          .withCreatedAt('2026-05-05T00:00:00.000Z')
+          .build(),
       ];
       await seedIssues(cacheDir, cachedIssues);
 
-      const freshIssue = createIssue({ id: '3', createdAt: '2026-05-20T00:00:00.000Z' });
-      const fetchIssues = vi.fn().mockResolvedValue([freshIssue]);
-      const issuesClient = createIssuesClient({ fetchIssues });
+      const freshIssue = new IssueBuilder()
+        .withId('3')
+        .withKey('PROJ-1')
+        .withStatus('Open')
+        .withCreatedAt('2026-05-20T00:00:00.000Z')
+        .build();
+      const issuesClient = new IssuesClientBuilder().build();
+      const fetchIssues = vi.spyOn(issuesClient, 'fetchIssues').mockResolvedValue([freshIssue]);
 
       const repository = new IssuesFetchRepository(
         issuesClient,
@@ -107,15 +93,17 @@ describe('IssuesRepository', () => {
     it('incremental update uses updatedAt as the cursor when present', async () => {
       const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), 'smm-issues-incr-updated-'));
       await seedIssues(cacheDir, [
-        createIssue({
-          id: '1',
-          createdAt: '2026-05-01T00:00:00.000Z',
-          updatedAt: '2026-05-20T00:00:00.000Z',
-        }),
+        new IssueBuilder()
+          .withId('1')
+          .withKey('PROJ-1')
+          .withStatus('Open')
+          .withCreatedAt('2026-05-01T00:00:00.000Z')
+          .withUpdatedAt('2026-05-20T00:00:00.000Z')
+          .build(),
       ]);
 
-      const fetchIssues = vi.fn().mockResolvedValue([]);
-      const issuesClient = createIssuesClient({ fetchIssues });
+      const issuesClient = new IssuesClientBuilder().build();
+      const fetchIssues = vi.spyOn(issuesClient, 'fetchIssues').mockResolvedValue([]);
 
       const repository = new IssuesFetchRepository(
         issuesClient,
@@ -137,9 +125,16 @@ describe('IssuesRepository', () => {
 
     it('incremental update with an empty cache falls through to a plain fetch', async () => {
       const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), 'smm-issues-incr-empty-'));
-      const fresh = [createIssue({ id: '1', createdAt: '2026-04-15T00:00:00.000Z' })];
-      const fetchIssues = vi.fn().mockResolvedValue(fresh);
-      const issuesClient = createIssuesClient({ fetchIssues });
+      const fresh = [
+        new IssueBuilder()
+          .withId('1')
+          .withKey('PROJ-1')
+          .withStatus('Open')
+          .withCreatedAt('2026-04-15T00:00:00.000Z')
+          .build(),
+      ];
+      const issuesClient = new IssuesClientBuilder().build();
+      const fetchIssues = vi.spyOn(issuesClient, 'fetchIssues').mockResolvedValue(fresh);
 
       const repository = new IssuesFetchRepository(
         issuesClient,
@@ -163,12 +158,22 @@ describe('IssuesRepository', () => {
 
     it('manual date range with a non-empty cache fetches for that range and merges with the cache', async () => {
       const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), 'smm-issues-range-'));
-      const cachedIssue = createIssue({ id: '1', createdAt: '2026-04-01T00:00:00.000Z' });
+      const cachedIssue = new IssueBuilder()
+        .withId('1')
+        .withKey('PROJ-1')
+        .withStatus('Open')
+        .withCreatedAt('2026-04-01T00:00:00.000Z')
+        .build();
       await seedIssues(cacheDir, [cachedIssue]);
 
-      const freshIssue = createIssue({ id: '2', createdAt: '2026-04-15T00:00:00.000Z' });
-      const fetchIssues = vi.fn().mockResolvedValue([freshIssue]);
-      const issuesClient = createIssuesClient({ fetchIssues });
+      const freshIssue = new IssueBuilder()
+        .withId('2')
+        .withKey('PROJ-1')
+        .withStatus('Open')
+        .withCreatedAt('2026-04-15T00:00:00.000Z')
+        .build();
+      const issuesClient = new IssuesClientBuilder().build();
+      const fetchIssues = vi.spyOn(issuesClient, 'fetchIssues').mockResolvedValue([freshIssue]);
 
       const repository = new IssuesFetchRepository(
         issuesClient,
@@ -195,14 +200,34 @@ describe('IssuesRepository', () => {
 
     it('applies exact datetime filters after merging cached and fresh issues', async () => {
       const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), 'smm-issues-datetime-range-'));
-      const beforeRange = createIssue({ id: '1', createdAt: '2026-04-01T07:00:00.000Z' });
-      const cachedInRange = createIssue({ id: '2', createdAt: '2026-04-01T08:00:00.000Z' });
+      const beforeRange = new IssueBuilder()
+        .withId('1')
+        .withKey('PROJ-1')
+        .withStatus('Open')
+        .withCreatedAt('2026-04-01T07:00:00.000Z')
+        .build();
+      const cachedInRange = new IssueBuilder()
+        .withId('2')
+        .withKey('PROJ-1')
+        .withStatus('Open')
+        .withCreatedAt('2026-04-01T08:00:00.000Z')
+        .build();
       await seedIssues(cacheDir, [beforeRange, cachedInRange]);
 
-      const freshInRange = createIssue({ id: '3', createdAt: '2026-04-01T16:00:00.000Z' });
-      const afterRange = createIssue({ id: '4', createdAt: '2026-04-01T18:00:00.000Z' });
-      const fetchIssues = vi.fn().mockResolvedValue([freshInRange, afterRange]);
-      const issuesClient = createIssuesClient({ fetchIssues });
+      const freshInRange = new IssueBuilder()
+        .withId('3')
+        .withKey('PROJ-1')
+        .withStatus('Open')
+        .withCreatedAt('2026-04-01T16:00:00.000Z')
+        .build();
+      const afterRange = new IssueBuilder()
+        .withId('4')
+        .withKey('PROJ-1')
+        .withStatus('Open')
+        .withCreatedAt('2026-04-01T18:00:00.000Z')
+        .build();
+      const issuesClient = new IssuesClientBuilder().build();
+      vi.spyOn(issuesClient, 'fetchIssues').mockResolvedValue([freshInRange, afterRange]);
 
       const repository = new IssuesFetchRepository(
         issuesClient,
@@ -222,9 +247,16 @@ describe('IssuesRepository', () => {
 
     it('manual date range with an empty cache falls through to a plain fetch', async () => {
       const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), 'smm-issues-range-empty-'));
-      const fresh = [createIssue({ id: '1', createdAt: '2026-04-15T00:00:00.000Z' })];
-      const fetchIssues = vi.fn().mockResolvedValue(fresh);
-      const issuesClient = createIssuesClient({ fetchIssues });
+      const fresh = [
+        new IssueBuilder()
+          .withId('1')
+          .withKey('PROJ-1')
+          .withStatus('Open')
+          .withCreatedAt('2026-04-15T00:00:00.000Z')
+          .build(),
+      ];
+      const issuesClient = new IssuesClientBuilder().build();
+      const fetchIssues = vi.spyOn(issuesClient, 'fetchIssues').mockResolvedValue(fresh);
 
       const repository = new IssuesFetchRepository(
         issuesClient,
@@ -251,11 +283,24 @@ describe('IssuesRepository', () => {
 
     it('returns cached issues directly without fetching when no date range or incremental flag is set', async () => {
       const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), 'smm-issues-cache-hit-'));
-      const cachedIssues = [createIssue({ id: '1' }), createIssue({ id: '2' })];
+      const cachedIssues = [
+        new IssueBuilder()
+          .withId('1')
+          .withKey('PROJ-1')
+          .withStatus('Open')
+          .withCreatedAt('2026-05-01T00:00:00.000Z')
+          .build(),
+        new IssueBuilder()
+          .withId('2')
+          .withKey('PROJ-1')
+          .withStatus('Open')
+          .withCreatedAt('2026-05-01T00:00:00.000Z')
+          .build(),
+      ];
       await seedIssues(cacheDir, cachedIssues);
 
-      const fetchIssues = vi.fn();
-      const issuesClient = createIssuesClient({ fetchIssues });
+      const issuesClient = new IssuesClientBuilder().build();
+      const fetchIssues = vi.spyOn(issuesClient, 'fetchIssues');
 
       const repository = new IssuesFetchRepository(
         issuesClient,
@@ -273,12 +318,22 @@ describe('IssuesRepository', () => {
 
     it('forceRefresh does NOT bypass the incremental branch when incrementalUpdate is also set on a non-empty cache', async () => {
       const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), 'smm-issues-force-incr-'));
-      const cachedIssue = createIssue({ id: '1', createdAt: '2026-05-01T00:00:00.000Z' });
+      const cachedIssue = new IssueBuilder()
+        .withId('1')
+        .withKey('PROJ-1')
+        .withStatus('Open')
+        .withCreatedAt('2026-05-01T00:00:00.000Z')
+        .build();
       await seedIssues(cacheDir, [cachedIssue]);
 
-      const freshIssue = createIssue({ id: '2', createdAt: '2026-06-01T00:00:00.000Z' });
-      const fetchIssues = vi.fn().mockResolvedValue([freshIssue]);
-      const issuesClient = createIssuesClient({ fetchIssues });
+      const freshIssue = new IssueBuilder()
+        .withId('2')
+        .withKey('PROJ-1')
+        .withStatus('Open')
+        .withCreatedAt('2026-06-01T00:00:00.000Z')
+        .build();
+      const issuesClient = new IssuesClientBuilder().build();
+      const fetchIssues = vi.spyOn(issuesClient, 'fetchIssues').mockResolvedValue([freshIssue]);
 
       const repository = new IssuesFetchRepository(
         issuesClient,
@@ -305,22 +360,24 @@ describe('IssuesRepository', () => {
 
     it('merging by id: the incoming fresh issue wins over the stale cached issue on collision', async () => {
       const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), 'smm-issues-merge-collision-'));
-      const cachedIssue = createIssue({
-        id: '1',
-        createdAt: '2026-05-01T00:00:00.000Z',
-        status: 'Open',
-        title: 'Stale title',
-      });
+      const cachedIssue = new IssueBuilder()
+        .withId('1')
+        .withKey('PROJ-1')
+        .withCreatedAt('2026-05-01T00:00:00.000Z')
+        .withStatus('Open')
+        .withTitle('Stale title')
+        .build();
       await seedIssues(cacheDir, [cachedIssue]);
 
-      const incomingIssue = createIssue({
-        id: '1',
-        createdAt: '2026-05-01T00:00:00.000Z',
-        status: 'Done',
-        title: 'Updated title',
-      });
-      const fetchIssues = vi.fn().mockResolvedValue([incomingIssue]);
-      const issuesClient = createIssuesClient({ fetchIssues });
+      const incomingIssue = new IssueBuilder()
+        .withId('1')
+        .withKey('PROJ-1')
+        .withCreatedAt('2026-05-01T00:00:00.000Z')
+        .withStatus('Done')
+        .withTitle('Updated title')
+        .build();
+      const issuesClient = new IssuesClientBuilder().build();
+      vi.spyOn(issuesClient, 'fetchIssues').mockResolvedValue([incomingIssue]);
 
       const repository = new IssuesFetchRepository(
         issuesClient,
@@ -340,12 +397,24 @@ describe('IssuesRepository', () => {
     it('filters cached issues by label', async () => {
       const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), 'smm-issues-labels-'));
       await seedIssues(cacheDir, [
-        createIssue({ id: '1', labels: ['backend'] }),
-        createIssue({ id: '2', labels: ['frontend'] }),
+        new IssueBuilder()
+          .withId('1')
+          .withKey('PROJ-1')
+          .withStatus('Open')
+          .withCreatedAt('2026-05-01T00:00:00.000Z')
+          .withLabels(['backend'])
+          .build(),
+        new IssueBuilder()
+          .withId('2')
+          .withKey('PROJ-1')
+          .withStatus('Open')
+          .withCreatedAt('2026-05-01T00:00:00.000Z')
+          .withLabels(['frontend'])
+          .build(),
       ]);
 
-      const fetchIssues = vi.fn();
-      const issuesClient = createIssuesClient({ fetchIssues });
+      const issuesClient = new IssuesClientBuilder().build();
+      const fetchIssues = vi.spyOn(issuesClient, 'fetchIssues');
 
       const repository = new IssuesFetchRepository(
         issuesClient,
@@ -367,18 +436,20 @@ describe('IssuesRepository', () => {
     it('returns cached issues filtered by status, labels and date without any client', async () => {
       const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), 'smm-issues-read-'));
       await seedIssues(cacheDir, [
-        createIssue({
-          id: '1',
-          createdAt: '2026-05-01T00:00:00.000Z',
-          status: 'Open',
-          labels: ['backend'],
-        }),
-        createIssue({
-          id: '2',
-          createdAt: '2026-06-01T00:00:00.000Z',
-          status: 'Done',
-          labels: ['frontend'],
-        }),
+        new IssueBuilder()
+          .withId('1')
+          .withKey('PROJ-1')
+          .withCreatedAt('2026-05-01T00:00:00.000Z')
+          .withStatus('Open')
+          .withLabels(['backend'])
+          .build(),
+        new IssueBuilder()
+          .withId('2')
+          .withKey('PROJ-1')
+          .withCreatedAt('2026-06-01T00:00:00.000Z')
+          .withStatus('Done')
+          .withLabels(['frontend'])
+          .build(),
       ]);
 
       const repository = new CachedIssuesRepository(
@@ -418,21 +489,21 @@ describe('IssuesRepository', () => {
     it('returns cached comments filtered by issue and window without any client', async () => {
       const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), 'smm-comments-read-'));
       await seedComments(cacheDir, [
-        createComment({
-          id: 'comment-1',
-          issueKey: 'PROJ-1',
-          createdAt: '2026-05-10T00:00:00.000Z',
-        }),
-        createComment({
-          id: 'comment-2',
-          issueKey: 'PROJ-1',
-          createdAt: '2026-04-01T00:00:00.000Z',
-        }),
-        createComment({
-          id: 'comment-3',
-          issueKey: 'PROJ-2',
-          createdAt: '2026-05-10T00:00:00.000Z',
-        }),
+        new IssueCommentBuilder()
+          .withId('comment-1')
+          .withIssueKey('PROJ-1')
+          .withCreatedAt('2026-05-10T00:00:00.000Z')
+          .build(),
+        new IssueCommentBuilder()
+          .withId('comment-2')
+          .withIssueKey('PROJ-1')
+          .withCreatedAt('2026-04-01T00:00:00.000Z')
+          .build(),
+        new IssueCommentBuilder()
+          .withId('comment-3')
+          .withIssueKey('PROJ-2')
+          .withCreatedAt('2026-05-10T00:00:00.000Z')
+          .build(),
       ]);
 
       const repository = new CachedIssuesRepository(
@@ -456,9 +527,9 @@ describe('IssuesRepository', () => {
   describe('fetchComments', () => {
     it('fetches and caches comments for a single issue', async () => {
       const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), 'smm-comments-issue-'));
-      const fetched = [createComment({ id: 'comment-1' })];
-      const fetchComments = vi.fn().mockResolvedValue(fetched);
-      const issuesClient = createIssuesClient({ fetchComments });
+      const fetched = [new IssueCommentBuilder().withId('comment-1').build()];
+      const issuesClient = new IssuesClientBuilder().build();
+      const fetchComments = vi.spyOn(issuesClient, 'fetchComments').mockResolvedValue(fetched);
 
       const repository = new IssuesFetchRepository(
         issuesClient,
@@ -476,11 +547,11 @@ describe('IssuesRepository', () => {
 
     it('returns cached comments for a single issue without fetching', async () => {
       const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), 'smm-comments-cache-'));
-      const cached = [createComment({ id: 'comment-1' })];
+      const cached = [new IssueCommentBuilder().withId('comment-1').build()];
       await seedComments(cacheDir, cached);
 
-      const fetchComments = vi.fn();
-      const issuesClient = createIssuesClient({ fetchComments });
+      const issuesClient = new IssuesClientBuilder().build();
+      const fetchComments = vi.spyOn(issuesClient, 'fetchComments');
 
       const repository = new IssuesFetchRepository(
         issuesClient,
@@ -499,13 +570,15 @@ describe('IssuesRepository', () => {
     it('forceRefresh replaces only the requested issue comments', async () => {
       const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), 'smm-comments-force-'));
       await seedComments(cacheDir, [
-        createComment({ id: 'comment-1', issueKey: 'PROJ-1' }),
-        createComment({ id: 'comment-2', issueKey: 'PROJ-2' }),
+        new IssueCommentBuilder().withId('comment-1').withIssueKey('PROJ-1').build(),
+        new IssueCommentBuilder().withId('comment-2').withIssueKey('PROJ-2').build(),
       ]);
 
-      const fetched = [createComment({ id: 'comment-3', issueKey: 'PROJ-1' })];
-      const fetchComments = vi.fn().mockResolvedValue(fetched);
-      const issuesClient = createIssuesClient({ fetchComments });
+      const fetched = [
+        new IssueCommentBuilder().withId('comment-3').withIssueKey('PROJ-1').build(),
+      ];
+      const issuesClient = new IssuesClientBuilder().build();
+      vi.spyOn(issuesClient, 'fetchComments').mockResolvedValue(fetched);
 
       const repository = new IssuesFetchRepository(
         issuesClient,
@@ -524,9 +597,9 @@ describe('IssuesRepository', () => {
 
     it('fetches a comment window when no issue key is given', async () => {
       const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), 'smm-comments-window-'));
-      const fetched = [createComment({ id: 'comment-1' })];
-      const fetchComments = vi.fn().mockResolvedValue(fetched);
-      const issuesClient = createIssuesClient({ fetchComments });
+      const fetched = [new IssueCommentBuilder().withId('comment-1').build()];
+      const issuesClient = new IssuesClientBuilder().build();
+      const fetchComments = vi.spyOn(issuesClient, 'fetchComments').mockResolvedValue(fetched);
 
       const repository = new IssuesFetchRepository(
         issuesClient,
@@ -551,22 +624,22 @@ describe('IssuesRepository', () => {
     it('incremental update merges new comments by id', async () => {
       const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), 'smm-comments-incr-'));
       await seedComments(cacheDir, [
-        createComment({
-          id: 'comment-1',
-          createdAt: '2026-05-01T00:00:00.000Z',
-          updatedAt: '2026-05-10T00:00:00.000Z',
-        }),
+        new IssueCommentBuilder()
+          .withId('comment-1')
+          .withCreatedAt('2026-05-01T00:00:00.000Z')
+          .withUpdatedAt('2026-05-10T00:00:00.000Z')
+          .build(),
       ]);
 
       const fetched = [
-        createComment({
-          id: 'comment-2',
-          createdAt: '2026-05-20T00:00:00.000Z',
-          updatedAt: '2026-05-20T00:00:00.000Z',
-        }),
+        new IssueCommentBuilder()
+          .withId('comment-2')
+          .withCreatedAt('2026-05-20T00:00:00.000Z')
+          .withUpdatedAt('2026-05-20T00:00:00.000Z')
+          .build(),
       ];
-      const fetchComments = vi.fn().mockResolvedValue(fetched);
-      const issuesClient = createIssuesClient({ fetchComments });
+      const issuesClient = new IssuesClientBuilder().build();
+      const fetchComments = vi.spyOn(issuesClient, 'fetchComments').mockResolvedValue(fetched);
 
       const repository = new IssuesFetchRepository(
         issuesClient,
@@ -588,12 +661,18 @@ describe('IssuesRepository', () => {
     it('filters cached comments by the requested window after merging an empty fetch', async () => {
       const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), 'smm-comments-window-cache-'));
       await seedComments(cacheDir, [
-        createComment({ id: 'inside', createdAt: '2026-05-10T00:00:00.000Z' }),
-        createComment({ id: 'outside', createdAt: '2026-04-01T00:00:00.000Z' }),
+        new IssueCommentBuilder()
+          .withId('inside')
+          .withCreatedAt('2026-05-10T00:00:00.000Z')
+          .build(),
+        new IssueCommentBuilder()
+          .withId('outside')
+          .withCreatedAt('2026-04-01T00:00:00.000Z')
+          .build(),
       ]);
 
-      const fetchComments = vi.fn().mockResolvedValue([]);
-      const issuesClient = createIssuesClient({ fetchComments });
+      const issuesClient = new IssuesClientBuilder().build();
+      const fetchComments = vi.spyOn(issuesClient, 'fetchComments').mockResolvedValue([]);
 
       const repository = new IssuesFetchRepository(
         issuesClient,

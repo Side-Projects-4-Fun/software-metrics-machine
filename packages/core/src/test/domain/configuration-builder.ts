@@ -1,7 +1,6 @@
 import {
   EnvironmentConfiguration,
   type ConfigurableDeploymentFrequencyTarget,
-  type ConfigurableTestTarget,
 } from '../../infrastructure/configuration';
 
 export class TestConfigurationBuilder {
@@ -28,11 +27,6 @@ export class TestConfigurationBuilder {
   withDeploymentFrequencyTargets(targets: ConfigurableDeploymentFrequencyTarget[]): this {
     this.values.getDeploymentFrequencyTargets = (): ConfigurableDeploymentFrequencyTarget[] =>
       targets;
-    return this;
-  }
-
-  withTestTargets(targets: ConfigurableTestTarget[]): this {
-    this.values.getTestTargets = (): ConfigurableTestTarget[] => targets;
     return this;
   }
 

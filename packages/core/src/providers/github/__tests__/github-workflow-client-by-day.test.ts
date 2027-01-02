@@ -3,42 +3,12 @@ import { PipelineGitHubRunBuilder } from '../../../test/github/github-builders';
 import { HttpGithubWorkflowClient } from '../github-workflow-client';
 import { GitHubRateLimitManager } from '../github-rate-limit-manager';
 import { MockLoggerBuilder } from '../../../test/infrastructure/mock-logger-builder';
-import type { WorkflowJsonResponse } from '../github-response-types';
 
 describe('GithubWorkflowClient - Fetch workflows by day', () => {
   const token = 'test-token';
   const owner = 'test-owner';
   const repo = 'test-repo';
   const logger = new MockLoggerBuilder().build();
-  const buildRun = ({
-    id,
-    number,
-    createdAt,
-    updatedAt,
-    startedAt,
-    commit,
-  }: {
-    id: string;
-    number: string;
-    createdAt: string;
-    updatedAt: string;
-    startedAt: string;
-    commit: string;
-  }): WorkflowJsonResponse =>
-    new PipelineGitHubRunBuilder()
-      .id(id)
-      .number(number)
-      .name('CI')
-      .status('completed')
-      .conclusion('success')
-      .createdAt(createdAt)
-      .updatedAt(updatedAt)
-      .startedAt(startedAt)
-      .commit(commit)
-      .branch('main')
-      .path('.github/workflows/ci.yml')
-      .build();
-
   it('should fetch workflows by day when byDay is true', async () => {
     const client = new HttpGithubWorkflowClient(
       token,
@@ -49,25 +19,35 @@ describe('GithubWorkflowClient - Fetch workflows by day', () => {
     );
 
     const mockRuns1 = [
-      buildRun({
-        id: '1',
-        number: '1',
-        createdAt: '2026-05-10T10:00:00Z',
-        updatedAt: '2026-05-10T10:05:00Z',
-        startedAt: '2026-05-10T10:00:00Z',
-        commit: 'abc123',
-      }),
+      new PipelineGitHubRunBuilder()
+        .id('1')
+        .number('1')
+        .name('CI')
+        .status('completed')
+        .conclusion('success')
+        .createdAt('2026-05-10T10:00:00Z')
+        .updatedAt('2026-05-10T10:05:00Z')
+        .startedAt('2026-05-10T10:00:00Z')
+        .commit('abc123')
+        .branch('main')
+        .path('.github/workflows/ci.yml')
+        .build(),
     ];
 
     const mockRuns2 = [
-      buildRun({
-        id: '2',
-        number: '2',
-        createdAt: '2026-05-11T10:00:00Z',
-        updatedAt: '2026-05-11T10:05:00Z',
-        startedAt: '2026-05-11T10:00:00Z',
-        commit: 'def456',
-      }),
+      new PipelineGitHubRunBuilder()
+        .id('2')
+        .number('2')
+        .name('CI')
+        .status('completed')
+        .conclusion('success')
+        .createdAt('2026-05-11T10:00:00Z')
+        .updatedAt('2026-05-11T10:05:00Z')
+        .startedAt('2026-05-11T10:00:00Z')
+        .commit('def456')
+        .branch('main')
+        .path('.github/workflows/ci.yml')
+        .build(),
     ];
 
     const fetchWorkflowRunsPageSpy = vi
@@ -107,36 +87,51 @@ describe('GithubWorkflowClient - Fetch workflows by day', () => {
     );
 
     const mockPage1Day1 = [
-      buildRun({
-        id: '1',
-        number: '1',
-        createdAt: '2026-05-10T10:00:00Z',
-        updatedAt: '2026-05-10T10:05:00Z',
-        startedAt: '2026-05-10T10:00:00Z',
-        commit: 'abc123',
-      }),
+      new PipelineGitHubRunBuilder()
+        .id('1')
+        .number('1')
+        .name('CI')
+        .status('completed')
+        .conclusion('success')
+        .createdAt('2026-05-10T10:00:00Z')
+        .updatedAt('2026-05-10T10:05:00Z')
+        .startedAt('2026-05-10T10:00:00Z')
+        .commit('abc123')
+        .branch('main')
+        .path('.github/workflows/ci.yml')
+        .build(),
     ];
 
     const mockPage2Day1 = [
-      buildRun({
-        id: '2',
-        number: '2',
-        createdAt: '2026-05-10T11:00:00Z',
-        updatedAt: '2026-05-10T11:05:00Z',
-        startedAt: '2026-05-10T11:00:00Z',
-        commit: 'def456',
-      }),
+      new PipelineGitHubRunBuilder()
+        .id('2')
+        .number('2')
+        .name('CI')
+        .status('completed')
+        .conclusion('success')
+        .createdAt('2026-05-10T11:00:00Z')
+        .updatedAt('2026-05-10T11:05:00Z')
+        .startedAt('2026-05-10T11:00:00Z')
+        .commit('def456')
+        .branch('main')
+        .path('.github/workflows/ci.yml')
+        .build(),
     ];
 
     const mockDay2 = [
-      buildRun({
-        id: '3',
-        number: '3',
-        createdAt: '2026-05-11T10:00:00Z',
-        updatedAt: '2026-05-11T10:05:00Z',
-        startedAt: '2026-05-11T10:00:00Z',
-        commit: 'ghi789',
-      }),
+      new PipelineGitHubRunBuilder()
+        .id('3')
+        .number('3')
+        .name('CI')
+        .status('completed')
+        .conclusion('success')
+        .createdAt('2026-05-11T10:00:00Z')
+        .updatedAt('2026-05-11T10:05:00Z')
+        .startedAt('2026-05-11T10:00:00Z')
+        .commit('ghi789')
+        .branch('main')
+        .path('.github/workflows/ci.yml')
+        .build(),
     ];
 
     const fetchWorkflowRunsPageSpy = vi
@@ -189,14 +184,19 @@ describe('GithubWorkflowClient - Fetch workflows by day', () => {
     );
 
     const mockRuns = [
-      buildRun({
-        id: '1',
-        number: '1',
-        createdAt: '2026-05-10T10:00:00Z',
-        updatedAt: '2026-05-10T10:05:00Z',
-        startedAt: '2026-05-10T10:00:00Z',
-        commit: 'abc123',
-      }),
+      new PipelineGitHubRunBuilder()
+        .id('1')
+        .number('1')
+        .name('CI')
+        .status('completed')
+        .conclusion('success')
+        .createdAt('2026-05-10T10:00:00Z')
+        .updatedAt('2026-05-10T10:05:00Z')
+        .startedAt('2026-05-10T10:00:00Z')
+        .commit('abc123')
+        .branch('main')
+        .path('.github/workflows/ci.yml')
+        .build(),
     ];
 
     const fetchWorkflowRunsPageSpy = vi
@@ -258,14 +258,19 @@ describe('GithubWorkflowClient - Fetch workflows by day', () => {
     );
 
     const mockRuns = [
-      buildRun({
-        id: '1',
-        number: '1',
-        createdAt: '2026-05-10T10:00:00Z',
-        updatedAt: '2026-05-10T10:05:00Z',
-        startedAt: '2026-05-10T10:00:00Z',
-        commit: 'abc123',
-      }),
+      new PipelineGitHubRunBuilder()
+        .id('1')
+        .number('1')
+        .name('CI')
+        .status('completed')
+        .conclusion('success')
+        .createdAt('2026-05-10T10:00:00Z')
+        .updatedAt('2026-05-10T10:05:00Z')
+        .startedAt('2026-05-10T10:00:00Z')
+        .commit('abc123')
+        .branch('main')
+        .path('.github/workflows/ci.yml')
+        .build(),
     ];
 
     const fetchWorkflowRunsPageSpy = vi
@@ -294,14 +299,19 @@ describe('GithubWorkflowClient - Fetch workflows by day', () => {
     );
 
     const mockRuns = [
-      buildRun({
-        id: '1',
-        number: '1',
-        createdAt: '2026-05-10T10:00:00Z',
-        updatedAt: '2026-05-10T10:05:00Z',
-        startedAt: '2026-05-10T10:00:00Z',
-        commit: 'abc123',
-      }),
+      new PipelineGitHubRunBuilder()
+        .id('1')
+        .number('1')
+        .name('CI')
+        .status('completed')
+        .conclusion('success')
+        .createdAt('2026-05-10T10:00:00Z')
+        .updatedAt('2026-05-10T10:05:00Z')
+        .startedAt('2026-05-10T10:00:00Z')
+        .commit('abc123')
+        .branch('main')
+        .path('.github/workflows/ci.yml')
+        .build(),
     ];
 
     const fetchWorkflowRunsPageSpy = vi
@@ -331,14 +341,19 @@ describe('GithubWorkflowClient - Fetch workflows by day', () => {
     );
 
     const mockRuns = [
-      buildRun({
-        id: '1',
-        number: '1',
-        createdAt: '2026-05-10T10:00:00Z',
-        updatedAt: '2026-05-10T10:05:00Z',
-        startedAt: '2026-05-10T10:00:00Z',
-        commit: 'abc123',
-      }),
+      new PipelineGitHubRunBuilder()
+        .id('1')
+        .number('1')
+        .name('CI')
+        .status('completed')
+        .conclusion('success')
+        .createdAt('2026-05-10T10:00:00Z')
+        .updatedAt('2026-05-10T10:05:00Z')
+        .startedAt('2026-05-10T10:00:00Z')
+        .commit('abc123')
+        .branch('main')
+        .path('.github/workflows/ci.yml')
+        .build(),
     ];
 
     const fetchWorkflowRunsPageSpy = vi

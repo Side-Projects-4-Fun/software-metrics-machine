@@ -6,6 +6,7 @@ import { FileConfigurationRepository } from '@smmachine/core';
 import type { DashboardFilters, SavedFiltersDocument } from '@smmachine/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { FiltersController } from '../src/controllers/filters.controller';
+import { SavedFilterEntryBuilder } from '@smmachine/core/test/domain/filters-builders';
 
 const logger = new Logger('FiltersControllerTest', 'CRITICAL');
 
@@ -53,27 +54,23 @@ describe('FiltersController', () => {
     writeFileSync(join(baseDir, 'saved-filters.json'), JSON.stringify(document), 'utf-8');
   }
 
-  function repoAEntry(): SavedFiltersDocument['filters'][number] {
-    return {
-      id: 'filter-a',
-      name: 'Repo A Pipeline View',
-      section: 'pipelines',
-      filters: minimalDashboardFilters,
-      repository: 'org/repo-a',
-      createdAt: '2026-01-01T00:00:00.000Z',
-    };
-  }
+  const repoAEntry = new SavedFilterEntryBuilder()
+    .withId('filter-a')
+    .withName('Repo A Pipeline View')
+    .withSection('pipelines')
+    .withFilters(minimalDashboardFilters)
+    .withRepository('org/repo-a')
+    .withCreatedAt('2026-01-01T00:00:00.000Z')
+    .build();
 
-  function repoBEntry(): SavedFiltersDocument['filters'][number] {
-    return {
-      id: 'filter-b',
-      name: 'Repo B Source Code View',
-      section: 'source-code',
-      filters: minimalDashboardFilters,
-      repository: 'org/repo-b',
-      createdAt: '2026-01-02T00:00:00.000Z',
-    };
-  }
+  const repoBEntry = new SavedFilterEntryBuilder()
+    .withId('filter-b')
+    .withName('Repo B Source Code View')
+    .withSection('source-code')
+    .withFilters(minimalDashboardFilters)
+    .withRepository('org/repo-b')
+    .withCreatedAt('2026-01-02T00:00:00.000Z')
+    .build();
 
   beforeEach(() => {
     tempDir = mkdtempSync(join(tmpdir(), 'smm-filters-controller-'));
@@ -99,7 +96,7 @@ describe('FiltersController', () => {
   it('returns only the saved views of the given project when a project is requested', async () => {
     writeSavedFilters('org/repo-a', {
       version: 1,
-      filters: [repoAEntry()],
+      filters: [repoAEntry],
       reports: [
         {
           id: 'report-a',
@@ -112,7 +109,7 @@ describe('FiltersController', () => {
     });
     writeSavedFilters('org/repo-b', {
       version: 1,
-      filters: [repoBEntry()],
+      filters: [repoBEntry],
     });
 
     const controller = createController();
@@ -127,7 +124,7 @@ describe('FiltersController', () => {
   it('aggregates saved views from every project when no project is given', async () => {
     writeSavedFilters('org/repo-a', {
       version: 1,
-      filters: [repoAEntry()],
+      filters: [repoAEntry],
       reports: [
         {
           id: 'report-a',
@@ -140,7 +137,7 @@ describe('FiltersController', () => {
     });
     writeSavedFilters('org/repo-b', {
       version: 1,
-      filters: [repoBEntry()],
+      filters: [repoBEntry],
       reports: [
         {
           id: 'report-b',
@@ -175,11 +172,11 @@ describe('FiltersController', () => {
   it('falls back to the active configuration when an unknown project is requested', async () => {
     writeSavedFilters('org/repo-a', {
       version: 1,
-      filters: [repoAEntry()],
+      filters: [repoAEntry],
     });
     writeSavedFilters('org/repo-b', {
       version: 1,
-      filters: [repoBEntry()],
+      filters: [repoBEntry],
     });
 
     const controller = createController();

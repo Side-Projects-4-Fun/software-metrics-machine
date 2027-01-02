@@ -5,84 +5,92 @@ import {
   type SonarqubeComponentTreeMeasure,
   type TimestampedStore,
 } from '@smmachine/core';
+import {
+  CodeMetricBuilder,
+  SonarqubeComponentBuilder,
+  SonarqubeComponentMeasureBuilder,
+  SonarqubeComponentTreeMeasureBuilder,
+} from '@smmachine/core/test/sonarqube/sonarqube-builders';
 import { SonarqubeEvaluationController } from '../src/controllers/sonarqube-evaluation.controller';
 import { createEmptyRepository } from './helpers/empty-repository';
-
-function makeQualityMeasures(): SonarqubeComponentMeasure {
-  return {
-    id: 'comp-1',
-    key: 'test-project',
-    name: 'Test Project',
-    measures: [
-      { metric: 'reliability_rating', value: '2', bestValue: false },
-      { metric: 'security_rating', value: '1', bestValue: false },
-      {
-        metric: 'sqale_rating',
-        value: '3',
-        bestValue: false,
-      },
-      {
-        metric: 'duplicated_lines_density',
-        value: '4.5',
-        bestValue: false,
-      },
-    ],
-  };
-}
-
-function makeComponentTree(): SonarqubeComponentTreeMeasure[] {
-  return [
-    {
-      key: 'file-a.ts',
-      name: 'file-a.ts',
-      measures: [
-        {
-          key: 'complexity',
-          name: 'complexity',
-          metric: 'complexity',
-          value: '25',
-          formatter: 'NUMBER',
-        },
-        {
-          key: 'cognitive_complexity',
-          name: 'cognitive_complexity',
-          metric: 'cognitive_complexity',
-          value: '15',
-          formatter: 'NUMBER',
-        },
-        {
-          key: 'ncloc',
-          name: 'ncloc',
-          metric: 'ncloc',
-          value: '200',
-          formatter: 'NUMBER',
-        },
-        {
-          key: 'coverage',
-          name: 'coverage',
-          metric: 'coverage',
-          value: '45',
-          formatter: 'PERCENT',
-        },
-        {
-          key: 'sqale_rating',
-          name: 'sqale_rating',
-          metric: 'sqale_rating',
-          value: '3',
-          formatter: 'RATING',
-        },
-      ],
-    },
-  ];
-}
 
 function makeController() {
   const mockRepo = new SonarqubeRepository(
     createEmptyRepository<TimestampedStore<SonarqubeComponentMeasure>>(),
     createEmptyRepository<TimestampedStore<SonarqubeComponentTreeMeasure[]>>()
   );
-  const loadAll = vi.spyOn(mockRepo, 'loadAll').mockResolvedValue(makeQualityMeasures());
-  vi.spyOn(mockRepo, 'loadComponentTree').mockResolvedValue(makeComponentTree());
+  const loadAll = vi.spyOn(mockRepo, 'loadAll').mockResolvedValue(
+    new SonarqubeComponentMeasureBuilder()
+      .withId('comp-1')
+      .withKey('test-project')
+      .withName('Test Project')
+      .withMeasures([
+        new SonarqubeComponentBuilder()
+          .withMetric('reliability_rating')
+          .withValue('2')
+          .withBestValue(false)
+          .build(),
+        new SonarqubeComponentBuilder()
+          .withMetric('security_rating')
+          .withValue('1')
+          .withBestValue(false)
+          .build(),
+        new SonarqubeComponentBuilder()
+          .withMetric('sqale_rating')
+          .withValue('3')
+          .withBestValue(false)
+          .build(),
+        new SonarqubeComponentBuilder()
+          .withMetric('duplicated_lines_density')
+          .withValue('4.5')
+          .withBestValue(false)
+          .build(),
+      ])
+      .build()
+  );
+  vi.spyOn(mockRepo, 'loadComponentTree').mockResolvedValue([
+    new SonarqubeComponentTreeMeasureBuilder()
+      .withKey('file-a.ts')
+      .withName('file-a.ts')
+      .withMeasures([
+        new CodeMetricBuilder()
+          .withKey('complexity')
+          .withName('complexity')
+          .withMetric('complexity')
+          .withValue('25')
+          .withFormatter('NUMBER')
+          .build(),
+        new CodeMetricBuilder()
+          .withKey('cognitive_complexity')
+          .withName('cognitive_complexity')
+          .withMetric('cognitive_complexity')
+          .withValue('15')
+          .withFormatter('NUMBER')
+          .build(),
+        new CodeMetricBuilder()
+          .withKey('ncloc')
+          .withName('ncloc')
+          .withMetric('ncloc')
+          .withValue('200')
+          .withFormatter('NUMBER')
+          .build(),
+        new CodeMetricBuilder()
+          .withKey('coverage')
+          .withName('coverage')
+          .withMetric('coverage')
+          .withValue('45')
+          .withFormatter('PERCENT')
+          .build(),
+        new CodeMetricBuilder()
+          .withKey('sqale_rating')
+          .withName('sqale_rating')
+          .withMetric('sqale_rating')
+          .withValue('3')
+          .withFormatter('RATING')
+          .build(),
+      ])
+      .build(),
+  ]);
 
   const controller = new SonarqubeEvaluationController(mockRepo);
   return { controller, mockRepo, loadAll };

@@ -1,48 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { SonarqubeEvaluationService } from '../sonarqube-evaluation-service';
-import type { SonarqubeDashboardData } from '../sonarqube-evaluation-types';
-
-function makeEmptyData(): SonarqubeDashboardData {
-  return { quality: null, componentTree: [] };
-}
-
-function makeRichData(): SonarqubeDashboardData {
-  return {
-    quality: {
-      reliabilityRating: 2,
-      securityRating: 1,
-      maintainabilityRating: 3,
-      duplicationDensity: 7,
-    },
-    componentTree: [
-      {
-        key: 'src/main.ts',
-        name: 'src/main.ts',
-        complexity: 25,
-        cognitiveComplexity: 15,
-        ncloc: 200,
-        coverage: 45,
-        maintainabilityRating: 3,
-      },
-      {
-        key: 'src/utils.ts',
-        name: 'src/utils.ts',
-        complexity: 5,
-        cognitiveComplexity: 3,
-        ncloc: 80,
-        coverage: 90,
-        maintainabilityRating: 1,
-      },
-    ],
-  };
-}
+import { SonarqubeDashboardDataBuilder } from '../../../../test/domain/evaluation-builders';
 
 describe('SonarqubeEvaluationService', () => {
   const service = new SonarqubeEvaluationService();
 
   describe('evaluate', () => {
     it('returns evaluation with signals and summary', () => {
-      const result = service.evaluate(makeRichData());
+      const result = service.evaluate(new SonarqubeDashboardDataBuilder().build());
       expect(result.generatedAt).toBeDefined();
       expect(Array.isArray(result.signals)).toBe(true);
       expect(result.signals.length).toBeGreaterThan(0);
@@ -50,7 +15,7 @@ describe('SonarqubeEvaluationService', () => {
     });
 
     it('returns insufficient data signals for empty input', () => {
-      const result = service.evaluate(makeEmptyData());
+      const result = service.evaluate(new SonarqubeDashboardDataBuilder().withEmpty().build());
       expect(result.signals.length).toBeGreaterThan(0);
       for (const signal of result.signals) {
         expect(signal.severity).toBe('good');
@@ -58,7 +23,7 @@ describe('SonarqubeEvaluationService', () => {
     });
 
     it('evaluates reliability rating', () => {
-      const data = makeRichData();
+      const data = new SonarqubeDashboardDataBuilder().build();
       const result = service.evaluate(data);
       const rel = result.signals.find((s) => s.id === 'reliability_rating');
       expect(rel).toBeDefined();
@@ -66,7 +31,7 @@ describe('SonarqubeEvaluationService', () => {
     });
 
     it('flags critical reliability at rating 4', () => {
-      const data = makeRichData();
+      const data = new SonarqubeDashboardDataBuilder().build();
       data.quality!.reliabilityRating = 4;
       const result = service.evaluate(data);
       const rel = result.signals.find((s) => s.id === 'reliability_rating');
@@ -74,7 +39,7 @@ describe('SonarqubeEvaluationService', () => {
     });
 
     it('evaluates security rating', () => {
-      const data = makeRichData();
+      const data = new SonarqubeDashboardDataBuilder().build();
       const result = service.evaluate(data);
       const sec = result.signals.find((s) => s.id === 'security_rating');
       expect(sec).toBeDefined();
@@ -82,7 +47,7 @@ describe('SonarqubeEvaluationService', () => {
     });
 
     it('evaluates maintainability rating', () => {
-      const data = makeRichData();
+      const data = new SonarqubeDashboardDataBuilder().build();
       const result = service.evaluate(data);
       const maint = result.signals.find((s) => s.id === 'maintainability_rating');
       expect(maint).toBeDefined();
@@ -90,7 +55,7 @@ describe('SonarqubeEvaluationService', () => {
     });
 
     it('evaluates duplication density', () => {
-      const data = makeRichData();
+      const data = new SonarqubeDashboardDataBuilder().build();
       const result = service.evaluate(data);
       const dup = result.signals.find((s) => s.id === 'duplication_density');
       expect(dup).toBeDefined();
@@ -98,7 +63,7 @@ describe('SonarqubeEvaluationService', () => {
     });
 
     it('flags critical duplication at 15%', () => {
-      const data = makeRichData();
+      const data = new SonarqubeDashboardDataBuilder().build();
       data.quality!.duplicationDensity = 15;
       const result = service.evaluate(data);
       const dup = result.signals.find((s) => s.id === 'duplication_density');
@@ -106,14 +71,14 @@ describe('SonarqubeEvaluationService', () => {
     });
 
     it('evaluates coverage health from component tree', () => {
-      const data = makeRichData();
+      const data = new SonarqubeDashboardDataBuilder().build();
       const result = service.evaluate(data);
       const cov = result.signals.find((s) => s.id === 'coverage_health');
       expect(cov).toBeDefined();
     });
 
     it('detects complexity outlier', () => {
-      const data = makeRichData();
+      const data = new SonarqubeDashboardDataBuilder().build();
       const result = service.evaluate(data);
       const comp = result.signals.find((s) => s.id === 'complexity_outlier');
       expect(comp).toBeDefined();
@@ -121,14 +86,14 @@ describe('SonarqubeEvaluationService', () => {
     });
 
     it('detects coverage outlier', () => {
-      const data = makeRichData();
+      const data = new SonarqubeDashboardDataBuilder().build();
       const result = service.evaluate(data);
       const covOut = result.signals.find((s) => s.id === 'coverage_outlier');
       expect(covOut).toBeDefined();
     });
 
     it('builds summary correctly', () => {
-      const data = makeRichData();
+      const data = new SonarqubeDashboardDataBuilder().build();
       const result = service.evaluate(data);
       expect(result.summary.totalComponents).toBe(2);
       expect(result.summary.avgComplexity).toBe(15);
@@ -137,7 +102,7 @@ describe('SonarqubeEvaluationService', () => {
     });
 
     it('all signals have expected structure', () => {
-      const result = service.evaluate(makeRichData());
+      const result = service.evaluate(new SonarqubeDashboardDataBuilder().build());
       for (const signal of result.signals) {
         expect(signal).toHaveProperty('id');
         expect(signal).toHaveProperty('title');

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ChangeRequestDescriptionQualityService } from '../change-request-description-quality-service';
 import { DefaultChangeRequestsService } from '../change-requests-service';
-import type { ChangeRequestDetails } from '../../change-request-types';
 import { ChangeRequestBuilder } from '../../../../test/domain/domain-builders';
 import { ReadChangeRequestsRepositoryBuilder } from '../../../../test/repositories/repository-builders';
 import { MockLoggerBuilder } from '../../../../test/infrastructure/mock-logger-builder';
@@ -23,31 +22,27 @@ const detailedDescription = [
   'Fixes #42',
 ].join('\n');
 
-function buildDetailedChangeRequest(): ChangeRequestDetails {
-  return new ChangeRequestBuilder()
-    .withId(1)
-    .withNumber(1)
-    .withAuthor('Alice')
-    .withTitle('Add description quality')
-    .withDescription(detailedDescription)
-    .build();
-}
+const detailedChangeRequest = new ChangeRequestBuilder()
+  .withId(1)
+  .withNumber(1)
+  .withAuthor('Alice')
+  .withTitle('Add description quality')
+  .withDescription(detailedDescription)
+  .build();
 
-function buildMissingChangeRequest(): ChangeRequestDetails {
-  return new ChangeRequestBuilder()
-    .withId(2)
-    .withNumber(2)
-    .withAuthor('Bob')
-    .withTitle('Fix typo')
-    .withDescription('')
-    .build();
-}
+const missingChangeRequest = new ChangeRequestBuilder()
+  .withId(2)
+  .withNumber(2)
+  .withAuthor('Bob')
+  .withTitle('Fix typo')
+  .withDescription('')
+  .build();
 
 describe('ChangeRequestDescriptionQualityService', () => {
   const service = new ChangeRequestDescriptionQualityService();
 
   it('aggregates scores, grades, coverage and rankings', () => {
-    const quality = service.assess([buildDetailedChangeRequest(), buildMissingChangeRequest()]);
+    const quality = service.assess([detailedChangeRequest, missingChangeRequest]);
 
     expect(quality.totalChangeRequests).toBe(2);
     expect(quality.withDescription).toBe(1);
@@ -75,7 +70,7 @@ describe('ChangeRequestDescriptionQualityService', () => {
   it('groups authors by average score and limits ranked lists', () => {
     const quality = service.assess(
       [
-        buildDetailedChangeRequest(),
+        detailedChangeRequest,
         new ChangeRequestBuilder()
           .withId(3)
           .withNumber(3)
@@ -105,7 +100,7 @@ describe('ChangeRequestDescriptionQualityService', () => {
 
   it('exposes description quality through the change requests service', async () => {
     const repository = new ReadChangeRequestsRepositoryBuilder()
-      .withChangeRequests([buildDetailedChangeRequest(), buildMissingChangeRequest()])
+      .withChangeRequests([detailedChangeRequest, missingChangeRequest])
       .build();
     const changeRequestsService = new DefaultChangeRequestsService(
       repository,

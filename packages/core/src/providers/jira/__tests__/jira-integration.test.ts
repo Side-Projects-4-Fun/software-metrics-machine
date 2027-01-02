@@ -2,6 +2,10 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { JiraIssuesClient } from '../jira-client';
+import {
+  JiraIssueBatchBuilder,
+  JiraIssueJsonResponseBuilder,
+} from '../../../test/jira/jira-builders';
 import { MockLoggerBuilder } from '../../../test/infrastructure/mock-logger-builder';
 
 const JIRA_URL = 'https://jira.example.com';
@@ -33,31 +37,15 @@ function createClient(project = 'PROJ', storyPointsField?: string): JiraIssuesCl
   );
 }
 
-function createJiraIssue(key: string): Record<string, unknown> {
-  return {
-    key,
-    fields: {
-      summary: `Summary ${key}`,
-      status: { name: 'Done' },
-      created: '2026-05-01T10:00:00.000Z',
-      updated: '2026-05-02T11:00:00.000Z',
-      assignee: { displayName: 'Alice' },
-      creator: { displayName: 'Bob' },
-      labels: ['backend'],
-    },
-  };
-}
-
-function createJiraIssues(count: number, offset: number): Record<string, unknown>[] {
-  return Array.from({ length: count }, (_, index) => createJiraIssue(`PROJ-${offset + index}`));
-}
-
 describe('JiraIssuesClient with MSW', () => {
   describe('fetchIssues', () => {
     it('maps a Jira issue response to the domain shape', async () => {
       server.use(
         http.get(SEARCH_URL, () =>
-          HttpResponse.json({ issues: [createJiraIssue('PROJ-1')], total: 1 })
+          HttpResponse.json({
+            issues: [new JiraIssueJsonResponseBuilder().withKey('PROJ-1').build()],
+            total: 1,
+          })
         )
       );
 
@@ -86,13 +74,10 @@ describe('JiraIssuesClient with MSW', () => {
           requestedFields = new URL(request.url).searchParams.getAll('fields[]');
           return HttpResponse.json({
             issues: [
-              {
-                ...createJiraIssue('PROJ-1'),
-                fields: {
-                  ...(createJiraIssue('PROJ-1').fields as Record<string, unknown>),
-                  customfield_10016: 5,
-                },
-              },
+              new JiraIssueJsonResponseBuilder()
+                .withKey('PROJ-1')
+                .withField('customfield_10016', 5)
+                .build(),
             ],
             total: 1,
           });
@@ -112,13 +97,10 @@ describe('JiraIssuesClient with MSW', () => {
           requestedFields = new URL(request.url).searchParams.getAll('fields[]');
           return HttpResponse.json({
             issues: [
-              {
-                ...createJiraIssue('PROJ-1'),
-                fields: {
-                  ...(createJiraIssue('PROJ-1').fields as Record<string, unknown>),
-                  customfield_10042: '3.5',
-                },
-              },
+              new JiraIssueJsonResponseBuilder()
+                .withKey('PROJ-1')
+                .withField('customfield_10042', '3.5')
+                .build(),
             ],
             total: 1,
           });
@@ -137,20 +119,14 @@ describe('JiraIssuesClient with MSW', () => {
         http.get(SEARCH_URL, () =>
           HttpResponse.json({
             issues: [
-              {
-                ...createJiraIssue('PROJ-1'),
-                fields: {
-                  ...(createJiraIssue('PROJ-1').fields as Record<string, unknown>),
-                  customfield_10016: null,
-                },
-              },
-              {
-                ...createJiraIssue('PROJ-2'),
-                fields: {
-                  ...(createJiraIssue('PROJ-2').fields as Record<string, unknown>),
-                  customfield_10016: 'large',
-                },
-              },
+              new JiraIssueJsonResponseBuilder()
+                .withKey('PROJ-1')
+                .withField('customfield_10016', null)
+                .build(),
+              new JiraIssueJsonResponseBuilder()
+                .withKey('PROJ-2')
+                .withField('customfield_10016', 'large')
+                .build(),
             ],
             total: 2,
           })
@@ -211,10 +187,16 @@ describe('JiraIssuesClient with MSW', () => {
           const startAt = Number(new URL(request.url).searchParams.get('startAt') ?? '0');
 
           if (startAt === 0) {
-            return HttpResponse.json({ issues: createJiraIssues(100, 0), total: 150 });
+            return HttpResponse.json({
+              issues: new JiraIssueBatchBuilder().withCount(100).withStartNumber(0).build(),
+              total: 150,
+            });
           }
 
-          return HttpResponse.json({ issues: createJiraIssues(50, 100), total: 150 });
+          return HttpResponse.json({
+            issues: new JiraIssueBatchBuilder().withCount(50).withStartNumber(100).build(),
+            total: 150,
+          });
         })
       );
 
@@ -313,7 +295,10 @@ describe('JiraIssuesClient with MSW', () => {
       server.use(
         http.get(SEARCH_URL, ({ request }) => {
           receivedJql = new URL(request.url).searchParams.get('jql') ?? '';
-          return HttpResponse.json({ issues: [createJiraIssue('PROJ-1')], total: 1 });
+          return HttpResponse.json({
+            issues: [new JiraIssueJsonResponseBuilder().withKey('PROJ-1').build()],
+            total: 1,
+          });
         }),
         http.get(`${JIRA_URL}/rest/api/3/issue/PROJ-1/comment`, () =>
           HttpResponse.json({

@@ -1,4 +1,4 @@
-import type { Commit, CodeChange, Issue } from '../../domain-types';
+import type { Commit, CodeChange, Issue, IssueComment } from '../../domain-types';
 import type {
   PipelineJob,
   PipelineRun,
@@ -109,11 +109,6 @@ export class ChangeRequestBuilder {
 
   withAuthor(author: string, id: number = 1): ChangeRequestBuilder {
     this.changeRequest.author = { login: author, id };
-    return this;
-  }
-
-  withoutAuthor(): ChangeRequestBuilder {
-    this.changeRequest.author = { login: 'builder-1', id: 1 };
     return this;
   }
 
@@ -298,12 +293,6 @@ export class PipelineRunBuilder {
     return this;
   }
 
-  withDuration(seconds: number): PipelineRunBuilder {
-    const startDate = new Date(this.run.startedAt || this.run.createdAt);
-    this.run.completedAt = new Date(startDate.getTime() + seconds * 1000).toISOString();
-    return this;
-  }
-
   build(): PipelineRun {
     return { ...this.run };
   }
@@ -325,6 +314,11 @@ export class PipelineJobBuilder {
 
   withId(id: string): PipelineJobBuilder {
     this.job.id = id;
+    return this;
+  }
+
+  withRunId(runId: string): PipelineJobBuilder {
+    this.job.runId = runId;
     return this;
   }
 
@@ -428,11 +422,6 @@ export class ChangeRequestDescriptionAssessmentBuilder {
 
   withNumber(number: number): ChangeRequestDescriptionAssessmentBuilder {
     this.assessment.number = number;
-    return this;
-  }
-
-  withAuthor(author: string): ChangeRequestDescriptionAssessmentBuilder {
-    this.assessment.author = author;
     return this;
   }
 
@@ -577,49 +566,37 @@ export class IssueBuilder {
   }
 }
 
-/**
- * Factory for creating test data collections
- */
-export class TestDataFactory {
-  static createCommits(count: number): Commit[] {
-    const commits: Commit[] = [];
-    for (let i = 0; i < count; i++) {
-      commits.push(
-        new CommitBuilder()
-          .withHash(`commit${i}`)
-          .withAuthor(`author${i % 3}`)
-          .withMessage(`Commit message ${i}`)
-          .build()
-      );
-    }
-    return commits;
+export class IssueCommentBuilder {
+  private comment: IssueComment = {
+    id: 'comment-1',
+    issueKey: 'PROJ-1',
+    author: 'alice',
+    body: 'A comment',
+    createdAt: '2026-05-01T00:00:00.000Z',
+    updatedAt: '2026-05-01T00:00:00.000Z',
+  };
+
+  withId(id: string): IssueCommentBuilder {
+    this.comment.id = id;
+    return this;
   }
 
-  static createChangeRequests(count: number): ChangeRequestDetails[] {
-    const changeRequests: ChangeRequestDetails[] = [];
-    for (let i = 0; i < count; i++) {
-      changeRequests.push(
-        new ChangeRequestBuilder()
-          .withNumber(i + 1)
-          .withAuthor(`author${i % 3}`)
-          .withTitle(`Change request: Feature ${i}`)
-          .build()
-      );
-    }
-    return changeRequests;
+  withIssueKey(issueKey: string): IssueCommentBuilder {
+    this.comment.issueKey = issueKey;
+    return this;
   }
 
-  static createPipelineRuns(count: number): PipelineRun[] {
-    const runs: PipelineRun[] = [];
-    for (let i = 0; i < count; i++) {
-      runs.push(
-        new PipelineRunBuilder()
-          .withNumber(i + 1)
-          .withCommit(`commit${i}`)
-          .withDuration((crypto.getRandomValues(new Uint32Array(1))[0] / 0xffffffff) * 3600)
-          .build()
-      );
-    }
-    return runs;
+  withCreatedAt(createdAt: string): IssueCommentBuilder {
+    this.comment.createdAt = createdAt;
+    return this;
+  }
+
+  withUpdatedAt(updatedAt: string | undefined): IssueCommentBuilder {
+    this.comment.updatedAt = updatedAt;
+    return this;
+  }
+
+  build(): IssueComment {
+    return { ...this.comment };
   }
 }

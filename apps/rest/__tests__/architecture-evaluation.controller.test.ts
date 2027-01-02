@@ -1,64 +1,21 @@
 import { describe, it, expect, vi } from 'vitest';
+import { ArchitectureService, EnvironmentConfiguration } from '@smmachine/core';
 import {
-  ArchitectureService,
-  EnvironmentConfiguration,
-  type ArchitectureSnapshot,
-  type ArchitectureView,
-} from '@smmachine/core';
+  ArchitectureSnapshotBuilder,
+  ArchitectureViewBuilder,
+} from '@smmachine/core/test/domain/evaluation-builders';
 import { Logger } from '@smmachine/utils';
 import { ArchitectureEvaluationController } from '../src/controllers/architecture-evaluation.controller';
-
-function makeContainerView(): ArchitectureView {
-  return {
-    id: 'view-1',
-    level: 'container',
-    title: 'Container View',
-    nodes: [
-      {
-        id: 'c:api',
-        kind: 'container',
-        name: 'API',
-        technology: 'NestJS',
-      },
-      {
-        id: 'c:web',
-        kind: 'container',
-        name: 'Web App',
-        technology: 'Next.js',
-      },
-      { id: 'c:db', kind: 'container', name: 'Database' },
-      {
-        id: 'p:dev',
-        kind: 'person',
-        name: 'Developer',
-      },
-      { id: 's:sys', kind: 'system', name: 'GitHub' },
-    ],
-    edges: [
-      { id: 'e1', source: 'c:web', target: 'c:api', kind: 'uses', confidence: 0.9 },
-      { id: 'e2', source: 'c:api', target: 'c:db', kind: 'uses', confidence: 0.8 },
-      { id: 'e3', source: 'p:dev', target: 'c:web', kind: 'uses', confidence: 1.0 },
-    ],
-  };
-}
-
-function makeSnapshot(): ArchitectureSnapshot {
-  return {
-    snapshotId: 'snap-1',
-    generatedAt: '2025-01-01T00:00:00.000Z',
-    project: 'test/project',
-    commitCount: 42,
-    views: [makeContainerView()],
-  };
-}
 
 function makeController() {
   const mockService = new ArchitectureService(
     new EnvironmentConfiguration({ storeData: 'tmp' }),
     new Logger('test')
   );
-  const getSnapshot = vi.spyOn(mockService, 'getSnapshot').mockResolvedValue(makeSnapshot());
-  vi.spyOn(mockService, 'getView').mockResolvedValue(makeContainerView());
+  const getSnapshot = vi
+    .spyOn(mockService, 'getSnapshot')
+    .mockResolvedValue(new ArchitectureSnapshotBuilder().build());
+  vi.spyOn(mockService, 'getView').mockResolvedValue(new ArchitectureViewBuilder().build());
 
   const controller = new ArchitectureEvaluationController(mockService);
   return { controller, mockService, getSnapshot };

@@ -8,59 +8,17 @@ import {
   SqliteRepository,
   SonarqubeFetchMetricsRepository,
   type CodeMetric,
-  type SonarqubeMeasuresClient,
   type SonarqubeComponentMeasure,
   type SonarqubeComponentTreeMeasure,
 } from '../../..';
 import { MockLoggerBuilder } from '../../../test/infrastructure/mock-logger-builder';
 import { TestConfigurationBuilder } from '../../../test/domain/configuration-builder';
-
-function createSonarqubeClient(
-  overrides: Partial<SonarqubeMeasuresClient> = {}
-): SonarqubeMeasuresClient {
-  return {
-    fetchComponentMeasures: vi.fn(),
-    fetchHistoricalMeasures: vi.fn(),
-    fetchComponentTree: vi.fn(),
-    ...overrides,
-  };
-}
-
-function createComponentMeasure(
-  overrides: Partial<SonarqubeComponentMeasure> = {}
-): SonarqubeComponentMeasure {
-  return {
-    id: '1',
-    key: 'my-project',
-    name: 'My Project',
-    measures: [{ metric: 'coverage', value: '80.0', bestValue: false }],
-    ...overrides,
-  };
-}
-
-function createComponentTreeMeasure(
-  overrides: Partial<SonarqubeComponentTreeMeasure> = {}
-): SonarqubeComponentTreeMeasure {
-  return {
-    key: 'my-project:src/foo.ts',
-    name: 'foo.ts',
-    qualifier: 'FIL',
-    measures: [],
-    ...overrides,
-  };
-}
-
-function createCodeMetric(overrides: Partial<CodeMetric> = {}): CodeMetric {
-  return {
-    key: 'coverage_2026-05-01',
-    name: 'coverage on 2026-05-01',
-    metric: 'coverage',
-    value: '80.0',
-    formatter: 'PERCENT',
-    timestamp: '2026-05-01T00:00:00.000Z',
-    ...overrides,
-  };
-}
+import { SonarqubeMeasuresClientBuilder } from '../../../test/sonarqube/sonarqube-client-builder';
+import {
+  CodeMetricBuilder,
+  SonarqubeComponentMeasureBuilder,
+  SonarqubeComponentTreeMeasureBuilder,
+} from '../../../test/sonarqube/sonarqube-builders';
 
 async function seedHistoricalCache(cacheDir: string, entries: CodeMetric[][]): Promise<void> {
   const store = {
@@ -107,9 +65,11 @@ describe('SonarqubeFetchMetricsRepository', () => {
   describe('fetchQualityMetrics', () => {
     it('fetches metrics from the client and appends a timestamped entry to the cache', async () => {
       const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), 'smm-sq-measures-'));
-      const measures = createComponentMeasure();
-      const fetchComponentMeasures = vi.fn().mockResolvedValue(measures);
-      const sonarqubeClient = createSonarqubeClient({ fetchComponentMeasures });
+      const measures = new SonarqubeComponentMeasureBuilder().build();
+      const sonarqubeClient = new SonarqubeMeasuresClientBuilder().build();
+      const fetchComponentMeasures = vi
+        .spyOn(sonarqubeClient, 'fetchComponentMeasures')
+        .mockResolvedValue(measures);
       const configuration = createConfiguration(cacheDir);
 
       const repository = new SonarqubeFetchMetricsRepository(
@@ -138,9 +98,11 @@ describe('SonarqubeFetchMetricsRepository', () => {
   describe('fetchComponentTree', () => {
     it('fetches the component tree from the client and appends a timestamped entry to the cache', async () => {
       const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), 'smm-sq-tree-'));
-      const tree = [createComponentTreeMeasure()];
-      const fetchComponentTree = vi.fn().mockResolvedValue(tree);
-      const sonarqubeClient = createSonarqubeClient({ fetchComponentTree });
+      const tree = [new SonarqubeComponentTreeMeasureBuilder().build()];
+      const sonarqubeClient = new SonarqubeMeasuresClientBuilder().build();
+      const fetchComponentTree = vi
+        .spyOn(sonarqubeClient, 'fetchComponentTree')
+        .mockResolvedValue(tree);
       const configuration = createConfiguration(cacheDir);
 
       const repository = new SonarqubeFetchMetricsRepository(
@@ -174,8 +136,8 @@ describe('SonarqubeFetchMetricsRepository', () => {
 
     it('wraps client errors with a descriptive message', async () => {
       const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), 'smm-sq-tree-err-'));
-      const fetchComponentTree = vi.fn().mockRejectedValue(new Error('network down'));
-      const sonarqubeClient = createSonarqubeClient({ fetchComponentTree });
+      const sonarqubeClient = new SonarqubeMeasuresClientBuilder().build();
+      vi.spyOn(sonarqubeClient, 'fetchComponentTree').mockRejectedValue(new Error('network down'));
       const configuration = createConfiguration(cacheDir);
 
       const repository = new SonarqubeFetchMetricsRepository(
@@ -191,8 +153,10 @@ describe('SonarqubeFetchMetricsRepository', () => {
 
     it('logs that defaults will be applied when called without options', async () => {
       const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), 'smm-sq-tree-log-'));
-      const fetchComponentTree = vi.fn().mockResolvedValue([createComponentTreeMeasure()]);
-      const sonarqubeClient = createSonarqubeClient({ fetchComponentTree });
+      const sonarqubeClient = new SonarqubeMeasuresClientBuilder().build();
+      vi.spyOn(sonarqubeClient, 'fetchComponentTree').mockResolvedValue([
+        new SonarqubeComponentTreeMeasureBuilder().build(),
+      ]);
       const configuration = createConfiguration(cacheDir);
       const logger = new MockLoggerBuilder().build();
 
@@ -211,8 +175,10 @@ describe('SonarqubeFetchMetricsRepository', () => {
 
     it('logs the provided options as JSON when options are given', async () => {
       const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), 'smm-sq-tree-log-opt-'));
-      const fetchComponentTree = vi.fn().mockResolvedValue([createComponentTreeMeasure()]);
-      const sonarqubeClient = createSonarqubeClient({ fetchComponentTree });
+      const sonarqubeClient = new SonarqubeMeasuresClientBuilder().build();
+      vi.spyOn(sonarqubeClient, 'fetchComponentTree').mockResolvedValue([
+        new SonarqubeComponentTreeMeasureBuilder().build(),
+      ]);
       const configuration = createConfiguration(cacheDir);
       const logger = new MockLoggerBuilder().build();
 
@@ -233,9 +199,11 @@ describe('SonarqubeFetchMetricsRepository', () => {
   describe('fetchHistoricalMeasures', () => {
     it('plain fetch: calls the client as-is and caches the result when no cache, range or incremental flags are given', async () => {
       const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), 'smm-sq-hist-plain-'));
-      const fresh = [createCodeMetric()];
-      const fetchHistoricalMeasures = vi.fn().mockResolvedValue(fresh);
-      const sonarqubeClient = createSonarqubeClient({ fetchHistoricalMeasures });
+      const fresh = [new CodeMetricBuilder().build()];
+      const sonarqubeClient = new SonarqubeMeasuresClientBuilder().build();
+      const fetchHistoricalMeasures = vi
+        .spyOn(sonarqubeClient, 'fetchHistoricalMeasures')
+        .mockResolvedValue(fresh);
       const configuration = createConfiguration(cacheDir);
 
       const repository = new SonarqubeFetchMetricsRepository(
@@ -256,23 +224,25 @@ describe('SonarqubeFetchMetricsRepository', () => {
 
     it('incremental update with a non-empty cache: fetches from the latest cached date and merges, de-duping by metric+timestamp', async () => {
       const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), 'smm-sq-hist-incr-'));
-      const cachedMetric = createCodeMetric({
-        key: 'coverage_2026-05-01',
-        timestamp: '2026-05-01T00:00:00.000Z',
-      });
+      const cachedMetric = new CodeMetricBuilder()
+        .withKey('coverage_2026-05-01')
+        .withTimestamp('2026-05-01T00:00:00.000Z')
+        .build();
       await seedHistoricalCache(cacheDir, [[cachedMetric]]);
 
-      const freshDuplicate = createCodeMetric({
-        key: 'coverage_2026-05-01',
-        timestamp: '2026-05-01T00:00:00.000Z',
-        value: '99.9', // should be ignored: cached entry wins because key already present
-      });
-      const freshNew = createCodeMetric({
-        key: 'coverage_2026-05-10',
-        timestamp: '2026-05-10T00:00:00.000Z',
-      });
-      const fetchHistoricalMeasures = vi.fn().mockResolvedValue([freshDuplicate, freshNew]);
-      const sonarqubeClient = createSonarqubeClient({ fetchHistoricalMeasures });
+      const freshDuplicate = new CodeMetricBuilder()
+        .withKey('coverage_2026-05-01')
+        .withTimestamp('2026-05-01T00:00:00.000Z')
+        .withValue('99.9') // should be ignored: cached entry wins because key already present
+        .build();
+      const freshNew = new CodeMetricBuilder()
+        .withKey('coverage_2026-05-10')
+        .withTimestamp('2026-05-10T00:00:00.000Z')
+        .build();
+      const sonarqubeClient = new SonarqubeMeasuresClientBuilder().build();
+      const fetchHistoricalMeasures = vi
+        .spyOn(sonarqubeClient, 'fetchHistoricalMeasures')
+        .mockResolvedValue([freshDuplicate, freshNew]);
       const configuration = createConfiguration(cacheDir);
 
       const repository = new SonarqubeFetchMetricsRepository(
@@ -304,9 +274,11 @@ describe('SonarqubeFetchMetricsRepository', () => {
 
     it('incremental update with an empty cache falls through to plain fetch', async () => {
       const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), 'smm-sq-hist-incr-empty-'));
-      const fresh = [createCodeMetric()];
-      const fetchHistoricalMeasures = vi.fn().mockResolvedValue(fresh);
-      const sonarqubeClient = createSonarqubeClient({ fetchHistoricalMeasures });
+      const fresh = [new CodeMetricBuilder().build()];
+      const sonarqubeClient = new SonarqubeMeasuresClientBuilder().build();
+      const fetchHistoricalMeasures = vi
+        .spyOn(sonarqubeClient, 'fetchHistoricalMeasures')
+        .mockResolvedValue(fresh);
       const configuration = createConfiguration(cacheDir);
 
       const repository = new SonarqubeFetchMetricsRepository(
@@ -326,18 +298,20 @@ describe('SonarqubeFetchMetricsRepository', () => {
 
     it('manual date range with a non-empty cache: fetches for that range and merges with the cache', async () => {
       const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), 'smm-sq-hist-range-'));
-      const cachedMetric = createCodeMetric({
-        key: 'coverage_2026-04-01',
-        timestamp: '2026-04-01T00:00:00.000Z',
-      });
+      const cachedMetric = new CodeMetricBuilder()
+        .withKey('coverage_2026-04-01')
+        .withTimestamp('2026-04-01T00:00:00.000Z')
+        .build();
       await seedHistoricalCache(cacheDir, [[cachedMetric]]);
 
-      const freshMetric = createCodeMetric({
-        key: 'coverage_2026-04-15',
-        timestamp: '2026-04-15T00:00:00.000Z',
-      });
-      const fetchHistoricalMeasures = vi.fn().mockResolvedValue([freshMetric]);
-      const sonarqubeClient = createSonarqubeClient({ fetchHistoricalMeasures });
+      const freshMetric = new CodeMetricBuilder()
+        .withKey('coverage_2026-04-15')
+        .withTimestamp('2026-04-15T00:00:00.000Z')
+        .build();
+      const sonarqubeClient = new SonarqubeMeasuresClientBuilder().build();
+      const fetchHistoricalMeasures = vi
+        .spyOn(sonarqubeClient, 'fetchHistoricalMeasures')
+        .mockResolvedValue([freshMetric]);
       const configuration = createConfiguration(cacheDir);
 
       const repository = new SonarqubeFetchMetricsRepository(
@@ -367,9 +341,11 @@ describe('SonarqubeFetchMetricsRepository', () => {
 
     it('manual date range with an empty cache falls through to plain fetch', async () => {
       const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), 'smm-sq-hist-range-empty-'));
-      const fresh = [createCodeMetric()];
-      const fetchHistoricalMeasures = vi.fn().mockResolvedValue(fresh);
-      const sonarqubeClient = createSonarqubeClient({ fetchHistoricalMeasures });
+      const fresh = [new CodeMetricBuilder().build()];
+      const sonarqubeClient = new SonarqubeMeasuresClientBuilder().build();
+      const fetchHistoricalMeasures = vi
+        .spyOn(sonarqubeClient, 'fetchHistoricalMeasures')
+        .mockResolvedValue(fresh);
       const configuration = createConfiguration(cacheDir);
 
       const repository = new SonarqubeFetchMetricsRepository(
@@ -393,17 +369,22 @@ describe('SonarqubeFetchMetricsRepository', () => {
 
     it('forceRefresh bypasses the date-range merge branch even with a non-empty cache and dates set', async () => {
       const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), 'smm-sq-hist-force-'));
-      const cachedMetric = createCodeMetric({
-        key: 'coverage_2026-04-01',
-        timestamp: '2026-04-01T00:00:00.000Z',
-      });
+      const cachedMetric = new CodeMetricBuilder()
+        .withKey('coverage_2026-04-01')
+        .withTimestamp('2026-04-01T00:00:00.000Z')
+        .build();
       await seedHistoricalCache(cacheDir, [[cachedMetric]]);
 
       const fresh = [
-        createCodeMetric({ key: 'coverage_2026-06-01', timestamp: '2026-06-01T00:00:00.000Z' }),
+        new CodeMetricBuilder()
+          .withKey('coverage_2026-06-01')
+          .withTimestamp('2026-06-01T00:00:00.000Z')
+          .build(),
       ];
-      const fetchHistoricalMeasures = vi.fn().mockResolvedValue(fresh);
-      const sonarqubeClient = createSonarqubeClient({ fetchHistoricalMeasures });
+      const sonarqubeClient = new SonarqubeMeasuresClientBuilder().build();
+      const fetchHistoricalMeasures = vi
+        .spyOn(sonarqubeClient, 'fetchHistoricalMeasures')
+        .mockResolvedValue(fresh);
       const configuration = createConfiguration(cacheDir);
 
       const repository = new SonarqubeFetchMetricsRepository(
@@ -432,8 +413,8 @@ describe('SonarqubeFetchMetricsRepository', () => {
 
     it('wraps client errors with a descriptive message', async () => {
       const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), 'smm-sq-hist-err-'));
-      const fetchHistoricalMeasures = vi.fn().mockRejectedValue(new Error('timeout'));
-      const sonarqubeClient = createSonarqubeClient({ fetchHistoricalMeasures });
+      const sonarqubeClient = new SonarqubeMeasuresClientBuilder().build();
+      vi.spyOn(sonarqubeClient, 'fetchHistoricalMeasures').mockRejectedValue(new Error('timeout'));
       const configuration = createConfiguration(cacheDir);
 
       const repository = new SonarqubeFetchMetricsRepository(
@@ -449,8 +430,10 @@ describe('SonarqubeFetchMetricsRepository', () => {
 
     it('logs that defaults will be applied when called without options', async () => {
       const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), 'smm-sq-hist-log-'));
-      const fetchHistoricalMeasures = vi.fn().mockResolvedValue([createCodeMetric()]);
-      const sonarqubeClient = createSonarqubeClient({ fetchHistoricalMeasures });
+      const sonarqubeClient = new SonarqubeMeasuresClientBuilder().build();
+      vi.spyOn(sonarqubeClient, 'fetchHistoricalMeasures').mockResolvedValue([
+        new CodeMetricBuilder().build(),
+      ]);
       const configuration = createConfiguration(cacheDir);
       const logger = new MockLoggerBuilder().build();
 
@@ -469,8 +452,10 @@ describe('SonarqubeFetchMetricsRepository', () => {
 
     it('logs the provided options as JSON when options are given', async () => {
       const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), 'smm-sq-hist-log-opt-'));
-      const fetchHistoricalMeasures = vi.fn().mockResolvedValue([createCodeMetric()]);
-      const sonarqubeClient = createSonarqubeClient({ fetchHistoricalMeasures });
+      const sonarqubeClient = new SonarqubeMeasuresClientBuilder().build();
+      vi.spyOn(sonarqubeClient, 'fetchHistoricalMeasures').mockResolvedValue([
+        new CodeMetricBuilder().build(),
+      ]);
       const configuration = createConfiguration(cacheDir);
       const logger = new MockLoggerBuilder().build();
 

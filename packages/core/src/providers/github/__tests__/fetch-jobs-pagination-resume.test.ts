@@ -45,20 +45,25 @@ describe('Fetch jobs pipeline repository - pagination error handling and resume'
     );
   };
 
-  const buildRun = (id: string, createdAt: string): WorkflowJsonResponse =>
-    new PipelineGitHubRunBuilder()
-      .id(id)
+  it('should mark the run as processed and continue when fetchJobsPage rejects with status 404', async () => {
+    const run1 = new PipelineGitHubRunBuilder()
+      .id('run-1')
       .number('1')
       .name('CI')
       .status('completed')
-      .createdAt(createdAt)
+      .createdAt('2026-05-10T00:00:00Z')
       .branch('main')
       .path('.github/workflows/ci.yml')
       .build();
-
-  it('should mark the run as processed and continue when fetchJobsPage rejects with status 404', async () => {
-    const run1 = buildRun('run-1', '2026-05-10T00:00:00Z');
-    const run2 = buildRun('run-2', '2026-05-11T00:00:00Z');
+    const run2 = new PipelineGitHubRunBuilder()
+      .id('run-2')
+      .number('1')
+      .name('CI')
+      .status('completed')
+      .createdAt('2026-05-11T00:00:00Z')
+      .branch('main')
+      .path('.github/workflows/ci.yml')
+      .build();
     await pipelineRunRepository.saveAll([run1, run2]);
 
     const job2 = new PipelineGitHubJobBuilder().id('job-2').runId('run-2').name('build').build();
@@ -82,7 +87,15 @@ describe('Fetch jobs pipeline repository - pagination error handling and resume'
   });
 
   it('should mark the run as processed and continue when fetchJobsPage rejects with response.status 404', async () => {
-    const run1 = buildRun('run-1', '2026-05-10T00:00:00Z');
+    const run1 = new PipelineGitHubRunBuilder()
+      .id('run-1')
+      .number('1')
+      .name('CI')
+      .status('completed')
+      .createdAt('2026-05-10T00:00:00Z')
+      .branch('main')
+      .path('.github/workflows/ci.yml')
+      .build();
     await pipelineRunRepository.saveAll([run1]);
 
     const fetchJobsPage = vi.fn().mockRejectedValueOnce({ response: { status: 404 } });
@@ -96,8 +109,24 @@ describe('Fetch jobs pipeline repository - pagination error handling and resume'
   });
 
   it('should mark the run as processed and continue when fetchJobsPage rejects with status 502', async () => {
-    const run1 = buildRun('run-1', '2026-05-10T00:00:00Z');
-    const run2 = buildRun('run-2', '2026-05-11T00:00:00Z');
+    const run1 = new PipelineGitHubRunBuilder()
+      .id('run-1')
+      .number('1')
+      .name('CI')
+      .status('completed')
+      .createdAt('2026-05-10T00:00:00Z')
+      .branch('main')
+      .path('.github/workflows/ci.yml')
+      .build();
+    const run2 = new PipelineGitHubRunBuilder()
+      .id('run-2')
+      .number('1')
+      .name('CI')
+      .status('completed')
+      .createdAt('2026-05-11T00:00:00Z')
+      .branch('main')
+      .path('.github/workflows/ci.yml')
+      .build();
     await pipelineRunRepository.saveAll([run1, run2]);
 
     const job2 = new PipelineGitHubJobBuilder().id('job-2').runId('run-2').name('build').build();
@@ -120,7 +149,15 @@ describe('Fetch jobs pipeline repository - pagination error handling and resume'
   });
 
   it('should save partial progress and rethrow when fetchJobsPage rejects with a non-404/502 status', async () => {
-    const run1 = buildRun('run-1', '2026-05-10T00:00:00Z');
+    const run1 = new PipelineGitHubRunBuilder()
+      .id('run-1')
+      .number('1')
+      .name('CI')
+      .status('completed')
+      .createdAt('2026-05-10T00:00:00Z')
+      .branch('main')
+      .path('.github/workflows/ci.yml')
+      .build();
     await pipelineRunRepository.saveAll([run1]);
 
     const fetchJobsPage = vi.fn().mockRejectedValueOnce({ status: 500 });
@@ -131,7 +168,15 @@ describe('Fetch jobs pipeline repository - pagination error handling and resume'
   });
 
   it('should save partial progress and rethrow when fetchJobsPage rejects with no status at all', async () => {
-    const run1 = buildRun('run-1', '2026-05-10T00:00:00Z');
+    const run1 = new PipelineGitHubRunBuilder()
+      .id('run-1')
+      .number('1')
+      .name('CI')
+      .status('completed')
+      .createdAt('2026-05-10T00:00:00Z')
+      .branch('main')
+      .path('.github/workflows/ci.yml')
+      .build();
     await pipelineRunRepository.saveAll([run1]);
 
     const fetchJobsPage = vi.fn().mockRejectedValueOnce(new Error('boom'));
@@ -142,8 +187,24 @@ describe('Fetch jobs pipeline repository - pagination error handling and resume'
   });
 
   it('should persist partial jobs collected so far before rethrowing on a non-404/502 error', async () => {
-    const run1 = buildRun('run-1', '2026-05-10T00:00:00Z');
-    const run2 = buildRun('run-2', '2026-05-11T00:00:00Z');
+    const run1 = new PipelineGitHubRunBuilder()
+      .id('run-1')
+      .number('1')
+      .name('CI')
+      .status('completed')
+      .createdAt('2026-05-10T00:00:00Z')
+      .branch('main')
+      .path('.github/workflows/ci.yml')
+      .build();
+    const run2 = new PipelineGitHubRunBuilder()
+      .id('run-2')
+      .number('1')
+      .name('CI')
+      .status('completed')
+      .createdAt('2026-05-11T00:00:00Z')
+      .branch('main')
+      .path('.github/workflows/ci.yml')
+      .build();
     await pipelineRunRepository.saveAll([run1, run2]);
 
     const job1 = new PipelineGitHubJobBuilder().id('job-1').runId('run-1').name('build').build();
@@ -200,17 +261,6 @@ describe('Fetch jobs pipeline repository - resume from existing partial progress
     );
   };
 
-  const buildRun = (id: string, createdAt: string): WorkflowJsonResponse =>
-    new PipelineGitHubRunBuilder()
-      .id(id)
-      .number('1')
-      .name('CI')
-      .status('completed')
-      .createdAt(createdAt)
-      .branch('main')
-      .path('.github/workflows/ci.yml')
-      .build();
-
   const writeProgress = (progress: {
     processedRunIds: string[];
     partial?: { runId: string; page: number } | null;
@@ -221,8 +271,24 @@ describe('Fetch jobs pipeline repository - resume from existing partial progress
     writeFile(join(tempDir, 'jobs_incompleted.json'), JSON.stringify(jobs), 'utf-8');
 
   it('should skip a run already listed in processedRunIds without calling fetchJobsPage for it', async () => {
-    const run1 = buildRun('run-1', '2026-05-10T00:00:00Z');
-    const run2 = buildRun('run-2', '2026-05-11T00:00:00Z');
+    const run1 = new PipelineGitHubRunBuilder()
+      .id('run-1')
+      .number('1')
+      .name('CI')
+      .status('completed')
+      .createdAt('2026-05-10T00:00:00Z')
+      .branch('main')
+      .path('.github/workflows/ci.yml')
+      .build();
+    const run2 = new PipelineGitHubRunBuilder()
+      .id('run-2')
+      .number('1')
+      .name('CI')
+      .status('completed')
+      .createdAt('2026-05-11T00:00:00Z')
+      .branch('main')
+      .path('.github/workflows/ci.yml')
+      .build();
     await pipelineRunRepository.saveAll([run1, run2]);
 
     await writeProgress({ processedRunIds: ['run-1'], partial: null });
@@ -243,7 +309,15 @@ describe('Fetch jobs pipeline repository - resume from existing partial progress
   });
 
   it('should resume a run from partial.page rather than starting at page 1', async () => {
-    const run1 = buildRun('run-1', '2026-05-10T00:00:00Z');
+    const run1 = new PipelineGitHubRunBuilder()
+      .id('run-1')
+      .number('1')
+      .name('CI')
+      .status('completed')
+      .createdAt('2026-05-10T00:00:00Z')
+      .branch('main')
+      .path('.github/workflows/ci.yml')
+      .build();
     await pipelineRunRepository.saveAll([run1]);
 
     await writeProgress({ processedRunIds: [], partial: { runId: 'run-1', page: 3 } });
@@ -268,8 +342,24 @@ describe('Fetch jobs pipeline repository - resume from existing partial progress
   });
 
   it('should include jobs already in jobs_incompleted.json in the final merged result', async () => {
-    const run1 = buildRun('run-1', '2026-05-10T00:00:00Z');
-    const run2 = buildRun('run-2', '2026-05-11T00:00:00Z');
+    const run1 = new PipelineGitHubRunBuilder()
+      .id('run-1')
+      .number('1')
+      .name('CI')
+      .status('completed')
+      .createdAt('2026-05-10T00:00:00Z')
+      .branch('main')
+      .path('.github/workflows/ci.yml')
+      .build();
+    const run2 = new PipelineGitHubRunBuilder()
+      .id('run-2')
+      .number('1')
+      .name('CI')
+      .status('completed')
+      .createdAt('2026-05-11T00:00:00Z')
+      .branch('main')
+      .path('.github/workflows/ci.yml')
+      .build();
     await pipelineRunRepository.saveAll([run1, run2]);
 
     const priorJob = new PipelineGitHubJobBuilder()

@@ -309,21 +309,9 @@ export class PipelinesRepositoryBuilder {
  */
 export class RepositoryBuilder<Item> {
   private items: Item[] = [];
-  private singleItem: Item | null = null;
-  private existsResult: boolean = false;
 
   withLoadAll(items: Item[]): this {
     this.items = items;
-    return this;
-  }
-
-  withLoad(item: Item | null): this {
-    this.singleItem = item;
-    return this;
-  }
-
-  withExists(exists: boolean): this {
-    this.existsResult = exists;
     return this;
   }
 
@@ -331,10 +319,10 @@ export class RepositoryBuilder<Item> {
     return {
       save: async (_item: Item): Promise<void> => {},
       saveAll: async (_items: Item[]): Promise<void> => {},
-      load: async () => this.singleItem,
+      load: async () => null,
       loadAll: async () => [...this.items],
       delete: async (): Promise<void> => {},
-      exists: async () => this.existsResult,
+      exists: async () => false,
     };
   }
 }

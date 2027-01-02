@@ -8,29 +8,12 @@ import { TestSmellProviderRegistry } from '../test-smells-provider-factory';
 import { CachedTestSmellFetchRepository } from '../repositories/test-smells-fetch-repository';
 import { TestSmellRepository } from '../repositories/test-smells-repository';
 import type { TestSmellProvider } from '../test-smells-client';
-import type {
-  TestSmellFileAnalysis,
-  TestSmellFileResult,
-  TestSmellTimestampedStore,
-  TestSmellTarget,
-} from '../types';
+import type { TestSmellFileAnalysis, TestSmellTimestampedStore, TestSmellTarget } from '../types';
 import { buildSmell, buildTestAnalysis } from './test-smells-test-data';
 
 const logger = new MockLoggerBuilder().build();
 
 const JEST_TARGET: TestSmellTarget = { language: 'typescript', framework: 'jest' };
-
-function detectResult(): TestSmellFileResult {
-  return {
-    tests: [
-      buildTestAnalysis({
-        name: 'adds numbers',
-        suiteName: 'App',
-        smells: [buildSmell('AssertionRoulette', { startLine: 6 })],
-      }),
-    ],
-  };
-}
 
 function createProvider(
   detectFileTestSmells: TestSmellProvider['detectFileTestSmells']
@@ -90,7 +73,15 @@ describe('TestSmellFetchRepository', () => {
   it('analyzes discovered test files and persists the normalized result', async () => {
     const detectFileTestSmells = vi
       .fn<TestSmellProvider['detectFileTestSmells']>()
-      .mockResolvedValue(detectResult());
+      .mockResolvedValue({
+        tests: [
+          buildTestAnalysis({
+            name: 'adds numbers',
+            suiteName: 'App',
+            smells: [buildSmell('AssertionRoulette', { startLine: 6 })],
+          }),
+        ],
+      });
     const repository = createRepository(createProvider(detectFileTestSmells));
 
     const analyses = await repository.fetchTestSmells();
@@ -115,7 +106,15 @@ describe('TestSmellFetchRepository', () => {
     await writeTestFile('src/broken.spec.ts');
     const detectFileTestSmells = vi
       .fn<TestSmellProvider['detectFileTestSmells']>()
-      .mockResolvedValueOnce(detectResult())
+      .mockResolvedValueOnce({
+        tests: [
+          buildTestAnalysis({
+            name: 'adds numbers',
+            suiteName: 'App',
+            smells: [buildSmell('AssertionRoulette', { startLine: 6 })],
+          }),
+        ],
+      })
       .mockRejectedValueOnce(new Error('unsupported syntax'));
     const repository = createRepository(createProvider(detectFileTestSmells));
 
@@ -137,7 +136,15 @@ describe('TestSmellFetchRepository', () => {
     await writeTestFile('src/test/java/AppTest.java');
     const detectFileTestSmells = vi
       .fn<TestSmellProvider['detectFileTestSmells']>()
-      .mockResolvedValue(detectResult());
+      .mockResolvedValue({
+        tests: [
+          buildTestAnalysis({
+            name: 'adds numbers',
+            suiteName: 'App',
+            smells: [buildSmell('AssertionRoulette', { startLine: 6 })],
+          }),
+        ],
+      });
     const repository = createRepository(createProvider(detectFileTestSmells));
 
     const analyses = await repository.fetchTestSmells();
@@ -153,7 +160,15 @@ describe('TestSmellFetchRepository', () => {
   it('filters discovered files by language', async () => {
     const detectFileTestSmells = vi
       .fn<TestSmellProvider['detectFileTestSmells']>()
-      .mockResolvedValue(detectResult());
+      .mockResolvedValue({
+        tests: [
+          buildTestAnalysis({
+            name: 'adds numbers',
+            suiteName: 'App',
+            smells: [buildSmell('AssertionRoulette', { startLine: 6 })],
+          }),
+        ],
+      });
     const repository = createRepository(createProvider(detectFileTestSmells));
 
     const analyses = await repository.fetchTestSmells({ language: 'java' });
